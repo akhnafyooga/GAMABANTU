@@ -9,8 +9,19 @@ public static partial class Validation
     {
         var e = email?.Trim() ?? "";
         if (!EmailPattern().IsMatch(e)) return "Enter a valid email address.";
-        return e.EndsWith("ugm.ac.id", StringComparison.OrdinalIgnoreCase) ? null : "Use your UGM email (ending in ugm.ac.id).";
+        return IsUgmAddress(e) ? null : "Use your UGM email (ending in ugm.ac.id).";
     }
+
+    /// <summary>Exact UGM domains only, so look-alikes such as x@notugm.ac.id are rejected.</summary>
+    public static bool IsUgmAddress(string? email)
+    {
+        var at = email?.Trim().LastIndexOf('@') ?? -1;
+        if (at <= 0) return false;
+        var domain = email!.Trim()[(at + 1)..];
+        return UgmDomains.Any(d => domain.Equals(d, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static readonly string[] UgmDomains = ["mail.ugm.ac.id", "ugm.ac.id"];
 
     public static string? Password(string? password) =>
         (password?.Length ?? 0) >= 8 ? null : "Password must be at least 8 characters.";
