@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Endpoints;
+using GAMABANTU.Api.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,15 +11,18 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
 builder.Services.AddSessionAuth(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>();
+builder.Services.AddSingleton<IProofStore, FileProofStore>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// SQLite for local development and tests. "Database:InMemory" keeps one open in-memory connection.
+// SQLite for local development and tests. "Database:InMemory" uses a private shared-cache database that lives
+// as long as the kept-open connection; each request gets its own connection, so concurrent requests are safe.
 if (builder.Configuration.GetValue<bool>("Database:InMemory"))
 {
-    var keepAlive = new SqliteConnection("DataSource=:memory:");
+    var inMemory = $"Data Source=gamabantu-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+    var keepAlive = new SqliteConnection(inMemory);
     keepAlive.Open();
     builder.Services.AddSingleton(keepAlive);
-    builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlite(sp.GetRequiredService<SqliteConnection>()));
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(inMemory));
 }
 else
 {
@@ -40,6 +44,7 @@ app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 app.MapMarketplace();
+app.MapTasks();
 // Name-and-email sign-in without Google. Never enabled in Production.
 app.MapAccount(devSignIn: !app.Environment.IsProduction() && app.Configuration.GetValue<bool>("Auth:DevSignIn"));
 

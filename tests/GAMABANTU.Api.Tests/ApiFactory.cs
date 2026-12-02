@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GAMABANTU.Api.Auth;
+using GAMABANTU.Api.Data;
+using GAMABANTU.Shared;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -21,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:InMemory", "true");
         builder.UseSetting("Database:Seed", "true");
         builder.UseSetting("Auth:DevSignIn", "true");
+        builder.UseSetting("Storage:ProofsPath", ProofsPath);
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<IGoogleIdTokenValidator>(Google);
@@ -29,6 +32,30 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     public FakeGoogle Google { get; } = new();
+
+    public string ProofsPath { get; } = Path.Combine(Path.GetTempPath(), $"gamabantu-proofs-{Guid.NewGuid():N}");
+
+    /// <summary>Signs in a seeded or new user through the dev sign-in and returns a client holding their session cookie.</summary>
+    public async Task<HttpClient> SignInAsync(string email, string? name = null)
+    {
+        var client = CreateClient();
+        var response = await client.PostJsonAsync("/api/auth/dev", new DevSignInRequest(name ?? Validation.NameFromEmail(email), email));
+        response.EnsureSuccessStatusCode();
+        return client;
+    }
+
+    /// <summary>Direct database access, for state the API can't reach yet (payments).</summary>
+    public async Task WithDbAsync(Func<AppDbContext, Task> action)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        try { if (Directory.Exists(ProofsPath)) Directory.Delete(ProofsPath, recursive: true); } catch (IOException) { }
+    }
 }
 
 /// <summary>Stands in for Google: a token is valid only if a test registered it.</summary>

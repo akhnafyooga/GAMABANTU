@@ -148,6 +148,8 @@ namespace GAMABANTU.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("TaskId");
+
                     b.ToTable("Reports");
                 });
 
@@ -244,6 +246,7 @@ namespace GAMABANTU.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("TaskerId")

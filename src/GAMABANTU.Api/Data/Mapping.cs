@@ -15,9 +15,14 @@ public static class Mapping
     /// <summary>The signed-in user's own account.</summary>
     public static UserAccount ToAccount(this UserEntity u) => new()
     {
-        Name = u.Name, Email = u.Email, WhatsApp = u.WhatsApp, Faculty = u.Faculty, Mode = u.Mode, Onboarded = u.Onboarded, JoinedAt = u.JoinedAt,
+        Id = u.Id, Name = u.Name, Email = u.Email, WhatsApp = u.WhatsApp, Faculty = u.Faculty, Mode = u.Mode, Onboarded = u.Onboarded, JoinedAt = u.JoinedAt,
         Prefs = new NotificationPrefs { Payments = u.NotifyPayments, Claims = u.NotifyClaims, Payouts = u.NotifyPayouts, NearbyJobs = u.NotifyNearbyJobs },
         Payout = u.PayoutBank is null ? null : new PayoutAccount { Bank = u.PayoutBank, AccountNumber = u.PayoutAccountNumber ?? "", AccountName = u.PayoutAccountName ?? "" },
+    };
+
+    public static Review ToDto(this ReviewEntity r) => new()
+    {
+        Id = r.Id, TaskId = r.TaskId ?? 0, FromId = r.FromId, ToId = r.ToId, Stars = r.Stars, Comment = r.Comment, At = r.At,
     };
 
     /// <summary>Public view of a person. The WhatsApp number is never included here; see the contact rule in TaskRules.</summary>

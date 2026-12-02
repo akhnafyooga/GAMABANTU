@@ -26,6 +26,8 @@ public sealed class Person
 
 public sealed class UserAccount
 {
+    /// <summary>The id other records use for this person (RequesterId, TaskerId, review FromId/ToId).</summary>
+    public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Email { get; set; } = "";
     public string WhatsApp { get; set; } = "";
