@@ -1,0 +1,134 @@
+@page "/jobs/{Id:int}"
+
+@if (job is not null)
+{
+    var requester = Market.PersonOf(job.RequesterId);
+    var mine = job.TaskerId == Me;
+    <PageTitle>@job.Title · GAMABANTU</PageTitle>
+
+    <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My Active Jobs" : "Find Jobs")">
+        <div class="g-head">
+            <div>
+                <div class="g-row" style="margin-bottom:10px">
+                    <CategoryPill Category="job.Category" />
+                    <StatusBadge Status="job.Status" TaskerView="true" />
+                    @if (mine && job.ProblemReported)
+                    {
+                        <span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span>
+                    }
+                </div>
+                <h1 class="g-title">@job.Title</h1>
+                <p class="g-small g-muted" style="margin-top:8px"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name</p>
+            </div>
+            <span class="g-price lg">@Fmt.Rp(job.Price)</span>
+        </div>
+
+        <div class="g-split">
+            <div class="g-stack">
+                @if (mine)
+                {
+                    <TaskProgress Status="job.Status" />
+                }
+                <div class="g-card">
+                    <p class="g-card-title">Details</p>
+                    <p class="g-body">@job.Details</p>
+                </div>
+                @if (mine && job.ProofSubmitted)
+                {
+                    <div class="g-card">
+                        <p class="g-card-title">Your completion photos</p>
+                        <ProofGallery Task="job" />
+                    </div>
+                }
+                <div class="g-card">
+                    <p class="g-card-title">Location</p>
+                    <CampusMap Value="@job.Location" />
+                    <p class="g-small g-muted" style="margin-top:8px">@job.Location, around the UGM campus</p>
+                </div>
+            </div>
+
+            <aside class="g-stack g-aside-first">
+                @if (job.Status == JobStatus.Open)
+                {
+                    <div class="g-card dark">
+                        <p class="g-card-title">Want this job?</p>
+                        <ul class="checks">
+                            <li><Icon Name="check" /> Make sure you can do it soon.</li>
+                            <li><Icon Name="check" /> Wait until the payment is in before you start.</li>
+                            <li><Icon Name="check" /> You get paid once @requester.FirstName confirms the work.</li>
+                        </ul>
+                        <button type="button" class="g-btn blue lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                        <p class="g-hint" style="margin-top:8px;text-align:center"><Icon Name="lock" Size="13" /> WhatsApp unlocks after the payment is verified.</p>
+                    </div>
+                }
+                else if (!mine)
+                {
+                    <div class="g-card">
+                        <p class="g-card-title">No longer available</p>
+                        <p class="g-small g-muted">Another Tasker claimed this job first.</p>
+                        <a class="g-btn block" style="margin-top:14px" href="find-jobs">Find other jobs</a>
+                    </div>
+                }
+                else
+                {
+                    <JobActions Job="job" />
+                    @if (TaskRules.CanReview(job))
+                    {
+                        <ReviewPanel Task="job" OtherId="@job.RequesterId" />
+                    }
+                }
+
+                <PersonCard PersonId="@job.RequesterId" Caption="Posted by" />
+
+                @if (mine && TaskRules.CanReport(job))
+                {
+                    <button type="button" class="g-link danger" style="align-self:center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
+                }
+                else if (mine && job.ProblemReported)
+                {
+                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Support will reply on WhatsApp within one working day.</p>
+                }
+            </aside>
+        </div>
+    </AppPage>
+
+    @if (mine)
+    {
+        <ReportProblemModal Task="job" @bind-Open="reportOpen" />
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private TaskItem? job;
+    private bool claiming, reportOpen;
+
+    protected override void OnParametersSet()
+    {
+        job = Market.Find(Id);
+        if (job is null || job.Status == JobStatus.Cancelled) { Nav.NavigateTo("not-found", replace: true); return; }
+        if (job.RequesterId == Me) Nav.NavigateTo($"tasks/{Id}", replace: true);
+    }
+
+    private async Task Claim()
+    {
+        if (RequireSignIn()) return;
+        claiming = true;
+        var result = await Market.ClaimAsync(job!.Id);
+        claiming = false;
+        switch (result)
+        {
+            case ClaimResult.Claimed:
+                Toasts.Show($"It's yours! We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
+                break;
+            case ClaimResult.Taken:
+                Toasts.Show("Too late, someone else claimed it first. Try another job.", isError: true);
+                Nav.NavigateTo("find-jobs");
+                break;
+            default:
+                Toasts.Show("This job is no longer available.", isError: true);
+                break;
+        }
+    }
+}

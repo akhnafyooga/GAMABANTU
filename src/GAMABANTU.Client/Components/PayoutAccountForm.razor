@@ -1,0 +1,58 @@
+@inherits AppComponent
+
+@* Bank account for withdrawals. Used in Account & settings and in the Withdraw dialog. *@
+<form @onsubmit="Save" novalidate>
+    <div class="g-field">
+        <span class="g-label" id="bank-label">Bank</span>
+        <div class="g-chips" role="radiogroup" aria-labelledby="bank-label">
+            @foreach (var b in Catalog.Banks)
+            {
+                <button type="button" role="radio" aria-checked="@(bank == b ? "true" : "false")" class="g-chip @(bank == b ? "active" : null)" @onclick="() => bank = b">@b</button>
+            }
+        </div>
+    </div>
+    <label class="g-field">
+        <span class="g-label">Account number</span>
+        <input class="g-input" inputmode="numeric" autocomplete="off" placeholder="10–16 digits" @bind="number" aria-invalid="@(numberError is null ? null : "true")" />
+        @if (numberError is not null)
+        {
+            <span class="g-error"><Icon Name="alert" Size="14" /> @numberError</span>
+        }
+    </label>
+    <label class="g-field">
+        <span class="g-label">Account holder name</span>
+        <input class="g-input" autocomplete="name" @bind="holder" aria-invalid="@(holderError ? "true" : null)" />
+        <span class="g-hint">Must match the name on the bank account.</span>
+    </label>
+    <button type="submit" class="g-btn block" style="margin-top:18px">Save bank account</button>
+</form>
+
+@code {
+    [Parameter] public EventCallback Saved { get; set; }
+
+    private string bank = Catalog.Banks[0];
+    private string number = "";
+    private string holder = "";
+    private string? numberError;
+    private bool holderError;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        var current = Account.User?.Payout;
+        bank = current?.Bank ?? Catalog.Banks[0];
+        number = current?.AccountNumber ?? "";
+        holder = current?.AccountName ?? Account.User?.Name ?? "";
+    }
+
+    private async Task Save()
+    {
+        numberError = Validation.BankAccount(number);
+        holderError = holder.Trim().Length < 3;
+        if (numberError is not null || holderError) return;
+        var digits = new string(number.Where(char.IsDigit).ToArray());
+        await Account.SavePayoutAccountAsync(new PayoutAccount { Bank = bank, AccountNumber = digits, AccountName = holder.Trim() });
+        Toasts.Show($"Bank account saved: {bank} •••• {digits[^4..]}.");
+        await Saved.InvokeAsync();
+    }
+}

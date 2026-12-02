@@ -1,0 +1,67 @@
+@page "/my-posts"
+
+<PageTitle>My Posts · GAMABANTU</PageTitle>
+
+@if (Account.User is { Onboarded: true })
+{
+    <AppPage Title="My Posts">
+        <Actions><a class="g-btn blue" href="post-task"><Icon Name="plus" /> Post a Task</a></Actions>
+        <ChildContent>
+            <div class="g-chips" role="tablist" aria-label="Filter by status" style="margin-bottom:18px">
+                @foreach (var (key, label, match) in filters)
+                {
+                    var count = Market.MyRequests.Count(match);
+                    <button type="button" role="tab" aria-selected="@(filter == key ? "true" : "false")" class="g-chip @(filter == key ? "active" : null)" @onclick="() => SetFilter(key)">
+                        @label <span class="g-count">@count</span>
+                    </button>
+                }
+            </div>
+
+            @{ var list = Market.MyRequests.Where(filters.First(f => f.Key == filter).Match).ToList(); }
+            @if (list.Count == 0)
+            {
+                <div class="g-empty">
+                    <span class="g-icon-tile"><Icon Name="list" /></span>
+                    <p class="g-h2">Nothing here</p>
+                    <p class="g-muted">No tasks with this status yet.</p>
+                    <a class="g-btn" style="margin-top:14px" href="post-task">Post a Task</a>
+                </div>
+            }
+            <ul class="g-list">
+                @foreach (var t in list)
+                {
+                    <li><TaskRow Task="t" Href="@($"tasks/{t.Id}")" Meta="@Fmt.Ago(t.CreatedAt)" /></li>
+                }
+            </ul>
+        </ChildContent>
+    </AppPage>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusParam { get; set; }
+
+    private static readonly (string Key, string Label, Func<TaskItem, bool> Match)[] filters =
+    [
+        ("all", "All", _ => true),
+        ("open", "Finding a Tasker", t => t.Status == JobStatus.Open),
+        ("awaiting", "Awaiting payment", t => t.Status == JobStatus.AwaitingPayment),
+        ("progress", "In progress", t => t.Status == JobStatus.InProgress),
+        ("done", "Completed", t => t.Status == JobStatus.Completed),
+        ("cancelled", "Cancelled", t => t.Status == JobStatus.Cancelled),
+    ];
+
+    private string filter = "all";
+
+    protected override void OnParametersSet()
+    {
+        filter = filters.Any(f => f.Key == StatusParam) ? StatusParam! : "all";
+    }
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        RequireSignIn();
+    }
+
+    private void SetFilter(string key) => Nav.NavigateTo(key == "all" ? "my-posts" : $"my-posts?status={key}", replace: true);
+}

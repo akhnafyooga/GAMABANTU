@@ -1,0 +1,12 @@
+.unread {
+    border-color: var(--gb-gold);
+    background: #fbf1dc;
+}
+
+.dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--gb-green);
+}

@@ -1,0 +1,14 @@
+.jobs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+}
+
+.job ::deep .g-card {
+    padding: 0;
+    border: 0;
+}
+
+@media (max-width: 420px) {
+    .jobs { grid-template-columns: minmax(0, 1fr); }
+}

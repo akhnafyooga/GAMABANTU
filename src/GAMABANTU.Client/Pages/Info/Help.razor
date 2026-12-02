@@ -1,0 +1,76 @@
+@page "/help"
+
+<PageTitle>Help / FAQ · GAMABANTU</PageTitle>
+
+<AppPage Title="Help / FAQ">
+    <div class="g-split">
+        <div class="g-stack">
+            <input class="g-input" type="search" placeholder="Search help, e.g. refund or WhatsApp" aria-label="Search help" @bind="query" @bind:event="oninput" />
+            @if (!Matches.Any())
+            {
+                <div class="g-empty"><span class="g-icon-tile"><Icon Name="search" /></span><p class="g-h2">No answers match “@query”</p><p class="g-muted">Try another word, or contact us on the right.</p></div>
+            }
+            @foreach (var group in Matches.GroupBy(f => f.Topic))
+            {
+                <section>
+                    <h2 class="g-h2" style="margin:12px 0 10px">@group.Key</h2>
+                    <div class="g-stack" style="gap:10px">
+                        @foreach (var faq in group)
+                        {
+                            <details class="g-card tight faq" open="@(!string.IsNullOrWhiteSpace(query))">
+                                <summary>@faq.Question</summary>
+                                <p>@faq.Answer</p>
+                            </details>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <aside class="g-stack">
+            <div class="g-card dark">
+                <p class="g-card-title">Still stuck?</p>
+                <p class="g-muted" style="font-size:14px;line-height:1.5">Our student support team replies on WhatsApp between 08:00 and 21:00 WIB.</p>
+                <a class="g-btn whatsapp block" style="margin-top:16px" target="_blank" rel="noopener" href="https://wa.me/6281200000000?text=@Uri.EscapeDataString("Hi GAMABANTU support, I need help with ")">
+                    <Icon Name="chat" /> Chat with support
+                </a>
+            </div>
+            <a class="g-card lime" href="how-payments-work">
+                <p class="g-card-title">How payments work</p>
+                <p class="g-small">Escrow, QRIS and Virtual Account, refunds and payouts, step by step.</p>
+            </a>
+            <div class="g-card">
+                <p class="g-card-title">Report a problem</p>
+                <p class="g-small g-muted">Open the task and choose “Report a problem”, or email <strong>support@gamabantu.id</strong> with the task title. Read our <a class="g-link" href="terms">Terms</a> and <a class="g-link" href="privacy">Privacy Policy</a>.</p>
+            </div>
+        </aside>
+    </div>
+</AppPage>
+
+@code {
+    private sealed record Faq(string Topic, string Question, string Answer);
+
+    private string query = "";
+
+    private static readonly Faq[] faqs =
+    [
+        new("Payments", "When do I pay for a task?", "Only after a Tasker claims it. Until then your task is just a post and you can cancel it for free."),
+        new("Payments", "Where does my money go?", "Into escrow. GAMABANTU holds it through Midtrans and releases it to the Tasker only when you confirm the job is done."),
+        new("Payments", "Which payment methods can I use?", "QRIS from any e-wallet or banking app, or a Virtual Account transfer from BCA, BNI, BRI or Mandiri."),
+        new("Payments", "Can I get a refund?", "If the Tasker cancels or the job can't be done, the escrow payment is returned to you in full. Contact support if you and the Tasker disagree."),
+        new("Claiming jobs", "Why did a job disappear when I tried to claim it?", "First claim wins. Another Tasker claimed it a moment before you, so it was taken off the feed. No double bookings."),
+        new("Claiming jobs", "When can I start working?", "Wait for the “Payment received” update. Starting before payment is verified means the money isn't protected yet."),
+        new("Claiming jobs", "When do I get paid?", "As soon as the requester confirms completion. The amount lands in Earnings, and you can withdraw it to your bank account."),
+        new("Trust & ratings", "How do ratings work?", "After a task is completed, the requester and the Tasker can each leave a 1–5 star review. Ratings show on profiles and next to every job, so you can see who you're dealing with."),
+        new("Trust & ratings", "Something went wrong. How do I report it?", "Open the task and choose “Report a problem”. Escrow stays on hold while support looks into it, and they reply on WhatsApp within one working day."),
+        new("Claiming jobs", "Can I back out after claiming a job?", "Yes, until the requester pays. Open the job and choose “I can’t do this job anymore”. It goes back to the feed for someone else."),
+        new("Payments", "Can I change a task after posting it?", "Yes, while nobody has claimed it. Open the task and choose “Edit task”."),
+        new("WhatsApp & safety", "When can I chat on WhatsApp?", "After the escrow payment is verified. Before that, phone numbers stay hidden on both sides."),
+        new("WhatsApp & safety", "Who can use GAMABANTU?", "Students and staff with a verified UGM Google account."),
+        new("WhatsApp & safety", "What should I do if someone asks me to pay outside the app?", "Don't. Payments outside escrow aren't protected. Report the task and we'll look into it."),
+    ];
+
+    private IEnumerable<Faq> Matches => string.IsNullOrWhiteSpace(query)
+        ? faqs
+        : faqs.Where(f => f.Question.Contains(query, StringComparison.OrdinalIgnoreCase) || f.Answer.Contains(query, StringComparison.OrdinalIgnoreCase));
+}

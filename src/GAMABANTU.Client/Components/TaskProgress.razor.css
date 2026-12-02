@@ -1,0 +1,41 @@
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+li {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.bar {
+    height: 5px;
+    margin-bottom: 6px;
+    border-radius: 3px;
+    background: var(--gb-line);
+}
+
+.done .bar { background: var(--gb-ink); }
+.current .bar { background: var(--gb-green); }
+
+.name {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.todo .name { color: var(--gb-text-3); }
+
+.note {
+    color: var(--gb-text-3);
+    font-size: 11px;
+}
+
+@media (max-width: 520px) {
+    .note { display: none; }
+    .name { font-size: 11px; }
+}

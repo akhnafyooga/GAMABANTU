@@ -1,0 +1,19 @@
+@inherits ComponentBase
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toasts" role="status" aria-live="polite">
+    @foreach (var toast in Toasts.Items)
+    {
+        <div class="toast @(toast.IsError ? "error" : null)" @key="toast.Id">
+            @toast.Text
+            <button type="button" aria-label="Dismiss" @onclick="() => Toasts.Dismiss(toast.Id)"><Icon Name="x" Size="16" /></button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += Refresh;
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Toasts.Changed -= Refresh;
+}

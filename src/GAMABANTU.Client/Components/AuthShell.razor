@@ -1,0 +1,33 @@
+@inherits ComponentBase
+
+@* Split layout for log in, sign up and onboarding: a pitch panel next to the form. *@
+<div class="g-page">
+    <div class="auth">
+        <section class="pitch">
+            @if (Tag is not null)
+            {
+                <span class="tag">@Tag</span>
+            }
+            <h1>@Headline</h1>
+            @if (Lede is not null)
+            {
+                <p class="lede">@Lede</p>
+            }
+            <ul>
+                <li><span class="ic"><Icon Name="shield" /></span>Money is held in escrow until the job is done</li>
+                <li><span class="ic"><Icon Name="pin" /></span>Help from students around UGM</li>
+                <li><span class="ic"><Icon Name="chat" /></span>WhatsApp unlocks after payment is verified</li>
+            </ul>
+        </section>
+        <section class="form">
+            <div class="form-inner">@ChildContent</div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Tag { get; set; }
+    [Parameter, EditorRequired] public string Headline { get; set; } = "";
+    [Parameter] public string? Lede { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

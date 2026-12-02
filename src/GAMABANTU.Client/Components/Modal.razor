@@ -1,0 +1,45 @@
+@inherits ComponentBase
+
+@if (Open)
+{
+    <div class="backdrop" @onclick="Close"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" @onkeydown="OnKey" tabindex="-1" @ref="dialog">
+        <header>
+            <div>
+                <h2 id="modal-title">@Title</h2>
+                @if (!string.IsNullOrEmpty(Subtitle))
+                {
+                    <p>@Subtitle</p>
+                }
+            </div>
+            <button type="button" class="close" aria-label="Close" @onclick="Close"><Icon Name="x" /></button>
+        </header>
+        <div class="body">@ChildContent</div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private ElementReference dialog;
+    private bool focusPending;
+
+    protected override void OnParametersSet() => focusPending = Open;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusPending && Open)
+        {
+            focusPending = false;
+            try { await dialog.FocusAsync(); } catch (InvalidOperationException) { }
+        }
+    }
+
+    private Task Close() => OpenChanged.InvokeAsync(false);
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+}

@@ -5,27 +5,35 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GAMABANTU</title>
+    <meta name="description" content="Help around campus, paid safely. Post fixed-price tasks or find paid work around UGM, with escrow payments and WhatsApp handoff." />
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <base href="/" />
     <link rel="preload" id="webassembly" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" />
     <link rel="stylesheet" href="css/app.css" />
-    <!-- If you add any scoped CSS files, uncomment the following to load them
-    <link href="GAMABANTU.Client.styles.css" rel="stylesheet" /> -->
+    <link rel="stylesheet" href="css/ui.css" />
+    <link href="GAMABANTU.Client.styles.css" rel="stylesheet" />
     <script type="importmap"></script>
 </head>
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="boot" role="status" aria-label="Loading GAMABANTU">
+            <span class="boot-mark">G</span>
+            <span class="boot-name">GAMABANTU</span>
+            <span class="boot-bar"><span></span></span>
+        </div>
     </div>
 
-    <div id="blazor-error-ui">
-        An unhandled error has occurred.
+    <div id="blazor-error-ui" role="alert">
+        <strong>Something went wrong.</strong> Reload the page to keep going. Your data is saved in this browser.
         <a href="." class="reload">Reload</a>
-        <span class="dismiss">🗙</span>
+        <button type="button" class="dismiss" aria-label="Dismiss">✕</button>
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>

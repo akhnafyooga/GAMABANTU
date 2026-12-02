@@ -1,0 +1,75 @@
+@page "/onboarding"
+
+<PageTitle>Finish your account · GAMABANTU</PageTitle>
+
+<AuthShell Headline="Two quick things first.">
+    <div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
+    <p class="g-eyebrow">Step 2 of 2</p>
+    <h2 class="g-title" style="font-size:40px">Finish your account</h2>
+
+    <form @onsubmit="Submit" novalidate style="margin-top:22px">
+        <label class="g-field">
+            <span class="g-label">WhatsApp number</span>
+            <span class="g-input-group">
+                <span class="g-prefix">+62</span>
+                <input class="g-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="812-3456-7890" @bind="phone" />
+            </span>
+            <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
+        </label>
+
+        <fieldset class="g-field" style="border:0;padding:0;margin-top:22px">
+            <legend class="g-label" style="margin-bottom:10px">How do you want to start?</legend>
+            @foreach (var (value, title, text, icon) in modes)
+            {
+                <button type="button" class="g-choice @(mode == value ? "selected" : null)" aria-label="@title: @text" aria-pressed="@(mode == value ? "true" : "false")" @onclick="() => mode = value">
+                    <span class="g-icon-tile"><img src="@icon" width="22" height="22" alt="" /></span>
+                    <span class="g-choice-body"><span class="g-choice-title">@title</span><span class="g-hint">@text</span></span>
+                    <span class="g-radio"></span>
+                </button>
+            }
+        </fieldset>
+
+        @if (error is not null)
+        {
+            <p class="g-error" style="margin-top:10px" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+        }
+        <button type="submit" class="g-btn lg block" style="margin-top:22px">Continue</button>
+    </form>
+</AuthShell>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private static readonly (StartMode, string, string, string)[] modes =
+    [
+        (StartMode.Requester, "Get help", "Post tasks and pay into escrow.", "img/icons/menu-request.svg"),
+        (StartMode.Tasker, "Find work", "Claim paid jobs around campus.", "img/icons/menu-search.svg"),
+        (StartMode.Both, "Both", "Switch any time from the menu.", "img/icons/menu-guide.svg"),
+    ];
+
+    private string phone = "";
+    private StartMode mode = StartMode.Both;
+    private string? error;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (!Account.SignedIn)
+        {
+            Nav.NavigateTo("login", replace: true);
+            return;
+        }
+        phone = Validation.FormatPhone(Account.User!.WhatsApp);
+        mode = Account.User.Mode;
+    }
+
+    private async Task Submit()
+    {
+        error = Validation.WhatsApp(phone);
+        if (error is not null) return;
+        await Account.CompleteOnboardingAsync(Validation.NormalizePhone(phone), mode);
+        Toasts.Show("Your account is ready.");
+        var fallback = mode == StartMode.Tasker ? "find-jobs" : "dashboard";
+        Nav.NavigateTo(Validation.SafeReturnUrl(ReturnUrl) is { } r && r != "dashboard" ? r : fallback);
+    }
+}

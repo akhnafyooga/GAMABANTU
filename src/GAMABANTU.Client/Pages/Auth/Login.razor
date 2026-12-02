@@ -1,0 +1,64 @@
+@page "/login"
+
+<PageTitle>Log In · GAMABANTU</PageTitle>
+
+<AuthShell Headline="Log in to keep things moving.">
+    <h2 class="g-title" style="font-size:40px">Log In</h2>
+    <div style="height:24px"></div>
+
+    <button type="button" class="g-btn ghost lg block" @onclick="Google">
+        <span class="google" aria-hidden="true">G</span> Continue with Google (UGM)
+    </button>
+
+    <div class="divider"><span>or use your UGM email</span></div>
+
+    <form @onsubmit="Submit" novalidate>
+        <label class="g-field">
+            <span class="g-label">UGM email</span>
+            <input class="g-input" type="email" autocomplete="email" placeholder="name@mail.ugm.ac.id" @bind="email" />
+        </label>
+        <label class="g-field">
+            <span class="g-label">Password</span>
+            <input class="g-input" type="password" autocomplete="current-password" placeholder="At least 8 characters" @bind="password" />
+        </label>
+        @if (error is not null)
+        {
+            <p class="g-error" style="margin-top:10px" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+        }
+        <button type="submit" class="g-btn lg block" style="margin-top:20px">Log In</button>
+    </form>
+
+    <p class="g-small g-muted switch">New to GAMABANTU? <a class="g-link" href="@SignupHref">Create an account</a></p>
+</AuthShell>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string email = "";
+    private string password = "";
+    private string? error;
+
+    private string SignupHref => string.IsNullOrEmpty(ReturnUrl) ? "signup" : $"signup?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
+
+    private async Task Google()
+    {
+        await Account.SignInWithUgmAsync();
+        Continue();
+    }
+
+    private async Task Submit()
+    {
+        error = Validation.UgmEmail(email) ?? Validation.Password(password);
+        if (error is not null) return;
+        var name = Account.User?.Email == email.Trim() ? Account.User.Name : Validation.NameFromEmail(email);
+        await Account.SignInAsync(name, email.Trim().ToLowerInvariant());
+        Continue();
+    }
+
+    private void Continue()
+    {
+        Toasts.Show($"Welcome, {Account.User!.FirstName}.");
+        var target = Validation.SafeReturnUrl(ReturnUrl) ?? "dashboard";
+        Nav.NavigateTo(Account.User.Onboarded ? target : $"onboarding?returnUrl={Uri.EscapeDataString(target)}");
+    }
+}

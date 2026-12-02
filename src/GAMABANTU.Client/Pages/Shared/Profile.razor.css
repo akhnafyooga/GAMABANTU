@@ -1,0 +1,17 @@
+.profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gb-sp-6);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gb-sp-4);
+    margin-top: var(--gb-sp-4);
+}
+
+@media (max-width: 560px) {
+    .stats { grid-template-columns: minmax(0, 1fr); }
+}

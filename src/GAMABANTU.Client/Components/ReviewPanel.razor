@@ -1,0 +1,41 @@
+@inherits AppComponent
+
+@* After a completed task: leave a rating for the other person, or show the one you left. *@
+@{ var mine = Market.MyReviewFor(Task.Id); var other = Market.PersonOf(OtherId); }
+<div class="g-card">
+    @if (mine is not null)
+    {
+        <p class="g-card-title">Your review</p>
+        <div class="g-row"><Stars Value="mine.Stars" Size="18" /><span class="g-small g-muted">@Fmt.Date(mine.At)</span></div>
+        @if (!string.IsNullOrEmpty(mine.Comment))
+        {
+            <p class="g-body g-quote" style="margin-top:8px">“@mine.Comment”</p>
+        }
+    }
+    else
+    {
+        <p class="g-card-title">How was @other.FirstName?</p>
+        <StarInput @bind-Value="stars" Label="@($"Rate {other.FirstName}")" />
+        <label class="g-field" style="margin-top:12px">
+            <span class="g-label">Comment (optional)</span>
+            <textarea class="g-textarea" maxlength="280" style="min-height:80px" placeholder="What went well?" @bind="comment"></textarea>
+        </label>
+        <button type="button" class="g-btn block" style="margin-top:14px" disabled="@(stars == 0)" @onclick="Submit">
+            <Icon Name="star" /> Post review
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    [Parameter, EditorRequired] public string? OtherId { get; set; }
+
+    private int stars;
+    private string comment = "";
+
+    private async Task Submit()
+    {
+        await Market.ReviewAsync(Task.Id, stars, comment);
+        Toasts.Show($"Thanks! Your review for {Market.PersonOf(OtherId).FirstName} is posted.");
+    }
+}

@@ -1,0 +1,178 @@
+@inherits AppComponent
+@inject IJSRuntime JS
+
+@* Escrow checkout (Midtrans in production): choose QRIS or Virtual Account → pending → paid or expired. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Escrow payment" Subtitle="Sandbox: no real money is charged.">
+    <dl class="g-kv-list boxed">
+        <div class="g-kv"><dt>Task</dt><dd>@Task.Title</dd></div>
+        <div class="g-kv"><dt>Tasker</dt><dd>@Market.PersonOf(Task.TaskerId).Name</dd></div>
+        <div class="g-kv"><dt>Held in escrow</dt><dd>@Fmt.Rp(Task.Price)</dd></div>
+    </dl>
+
+    @if (Current is null)
+    {
+        <p class="g-label" style="margin:18px 0 10px">Payment method</p>
+        <button type="button" class="g-choice @(method == PayMethod.Qris ? "selected" : null)" aria-pressed="@(method == PayMethod.Qris ? "true" : "false")" @onclick="() => method = PayMethod.Qris">
+            <span class="g-icon-tile"><Icon Name="qr" /></span>
+            <span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan with any e-wallet or banking app</span></span>
+            <span class="g-radio"></span>
+        </button>
+        <button type="button" class="g-choice @(method == PayMethod.VirtualAccount ? "selected" : null)" aria-pressed="@(method == PayMethod.VirtualAccount ? "true" : "false")" @onclick="() => method = PayMethod.VirtualAccount">
+            <span class="g-icon-tile"><Icon Name="bank" /></span>
+            <span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">Transfer from an ATM or banking app</span></span>
+            <span class="g-radio"></span>
+        </button>
+        @if (method == PayMethod.VirtualAccount)
+        {
+            <div class="g-chips" role="radiogroup" aria-label="Bank" style="margin-top:12px">
+                @foreach (var b in Catalog.Banks)
+                {
+                    <button type="button" role="radio" aria-checked="@(bank == b ? "true" : "false")" class="g-chip @(bank == b ? "active" : null)" @onclick="() => bank = b">@b</button>
+                }
+            </div>
+        }
+        <button type="button" class="g-btn blue lg block" style="margin-top:18px" disabled="@starting" @onclick="Start">Pay @Fmt.Rp(Task.Price)</button>
+    }
+    else if (Current.Status == CheckoutStatus.Expired)
+    {
+        <div class="state">
+            <span class="g-icon-tile amber"><Icon Name="clock" Size="22" /></span>
+            <p class="g-h2">Payment expired</p>
+            <p class="g-small g-muted">The 15 minutes ran out. Nothing was charged.</p>
+        </div>
+        <button type="button" class="g-btn lg block" @onclick="Restart"><Icon Name="refresh" /> Start a new payment</button>
+    }
+    else
+    {
+        <div class="state">
+            <span class="g-badge awaiting"><span class="dot"></span>Waiting for payment</span>
+            @if (Current.Method == PayMethod.Qris)
+            {
+                <svg class="qr" viewBox="0 0 29 29" role="img" aria-label="QRIS code for @Fmt.Rp(Task.Price)">
+                    <rect width="29" height="29" fill="#fff" />
+                    @foreach (var (x, y) in qrCells)
+                    {
+                        <rect x="@x" y="@y" width="1" height="1" fill="#111" />
+                    }
+                </svg>
+                <p class="g-small g-muted">Scan with any e-wallet or banking app.</p>
+            }
+            else
+            {
+                <div class="va">
+                    <span class="g-small g-muted">@Current.Bank virtual account number</span>
+                    <strong>@Current.VaNumber</strong>
+                    <button type="button" class="g-btn ghost sm" @onclick="CopyVa"><Icon Name="copy" Size="16" /> Copy number</button>
+                </div>
+            }
+            <p class="g-small" aria-live="polite">Pay within <strong>@Remaining</strong></p>
+            <p class="g-xs g-muted">Reference @Current.Id</p>
+        </div>
+        <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Settle">Simulate a successful payment</button></div>
+        <button type="button" class="g-link change" @onclick="Restart">Change payment method</button>
+    }
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private PayMethod method = PayMethod.Qris;
+    private string bank = "BCA";
+    private string? sessionId;
+    private bool starting;
+    private Timer? timer;
+    private List<(int X, int Y)> qrCells = [];
+
+    private CheckoutSession? Current => sessionId is null ? null : Payments.Session(sessionId);
+
+    private string Remaining
+    {
+        get
+        {
+            var left = (Current?.ExpiresAt ?? DateTime.Now) - DateTime.Now;
+            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+            return $"{(int)left.TotalMinutes:00}:{left.Seconds:00}";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!Open) Stop();
+    }
+
+    private async Task Start()
+    {
+        starting = true;
+        var session = await Payments.StartCheckoutAsync(Task.Id, method, bank);
+        sessionId = session.Id;
+        qrCells = BuildQr(Task.Id);
+        timer?.Dispose();
+        timer = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
+        starting = false;
+    }
+
+    private void Restart() => Stop();
+
+    private void Stop()
+    {
+        timer?.Dispose();
+        timer = null;
+        sessionId = null;
+    }
+
+    private async Task Settle()
+    {
+        if (sessionId is null) return;
+        await Sandbox.SettleCheckoutAsync(sessionId);
+        Toasts.Show($"Payment verified. {Fmt.Rp(Task.Price)} is held safely in escrow.");
+        Stop();
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    private async Task CopyVa()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Current?.VaNumber?.Replace(" ", ""));
+            Toasts.Show("Virtual account number copied.");
+        }
+        catch (JSException)
+        {
+            Toasts.Show("Couldn't copy automatically. Select the number instead.", isError: true);
+        }
+    }
+
+    /// <summary>Deterministic QR-like pattern with the three finder squares (decorative in the sandbox).</summary>
+    private static List<(int, int)> BuildQr(int seed)
+    {
+        var cells = new List<(int, int)>();
+        var rng = new Random(seed * 7919);
+        (int X, int Y)[] finders = [(X: 0, Y: 0), (X: 22, Y: 0), (X: 0, Y: 22)];
+        for (var y = 0; y < 29; y++)
+        {
+            for (var x = 0; x < 29; x++)
+            {
+                var f = finders.FirstOrDefault(f => x >= f.X - 1 && x <= f.X + 7 && y >= f.Y - 1 && y <= f.Y + 7, (X: -99, Y: -99));
+                if (f.X != -99)
+                {
+                    int dx = x - f.X, dy = y - f.Y;
+                    var inside = dx is >= 0 and <= 6 && dy is >= 0 and <= 6;
+                    if ((inside && (dx is 0 or 6 || dy is 0 or 6)) || (dx is >= 2 and <= 4 && dy is >= 2 and <= 4)) cells.Add((x, y));
+                }
+                else if (rng.NextDouble() < 0.47)
+                {
+                    cells.Add((x, y));
+                }
+            }
+        }
+        return cells;
+    }
+
+    public override void Dispose()
+    {
+        timer?.Dispose();
+        base.Dispose();
+    }
+}

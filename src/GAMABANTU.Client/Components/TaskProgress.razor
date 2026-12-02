@@ -1,0 +1,44 @@
+@inherits ComponentBase
+
+<div class="g-card tight">
+    <p class="g-h3">Task progress</p>
+    @if (Status == JobStatus.Cancelled)
+    {
+        <p class="g-notice grey" style="margin-top:12px">This task was cancelled@(string.IsNullOrEmpty(Reason) ? "." : $": {Reason}")</p>
+    }
+    else
+    {
+        <ol class="steps">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                var state = i < Current ? "done" : i == Current ? "current" : "todo";
+                <li class="@state">
+                    <span class="bar"></span>
+                    <span class="name">@steps[i].Name</span>
+                    <span class="note">@steps[i].Note</span>
+                </li>
+            }
+        </ol>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public JobStatus Status { get; set; }
+    [Parameter] public string? Reason { get; set; }
+
+    private static readonly (string Name, string Note)[] steps =
+    [
+        ("Open", "Task posted"),
+        ("Awaiting payment", "A Tasker claimed it"),
+        ("In progress", "Paid into escrow"),
+        ("Completed", "Payment released"),
+    ];
+
+    private int Current => Status switch
+    {
+        JobStatus.Open => 0,
+        JobStatus.AwaitingPayment => 1,
+        JobStatus.InProgress => 2,
+        _ => 4,
+    };
+}

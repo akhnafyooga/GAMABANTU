@@ -1,0 +1,44 @@
+@inherits ComponentBase
+
+@* Paper sheet that hosts every app screen under the landing-page navbar. *@
+<div class="g-page">
+    <div class="g-sheet">
+        <div class="g-container @(Narrow ? "narrow" : null)">
+            @if (BackHref is not null)
+            {
+                <a class="g-back" href="@BackHref">← @BackLabel</a>
+            }
+            @if (Title is not null)
+            {
+                <div class="g-head">
+                    <div>
+                        @if (Eyebrow is not null)
+                        {
+                            <p class="g-eyebrow">@Eyebrow</p>
+                        }
+                        <h1 class="g-title">@Title</h1>
+                        @if (Subtitle is not null)
+                        {
+                            <p class="g-subtitle">@Subtitle</p>
+                        }
+                        @HeaderExtra
+                    </div>
+                    @Actions
+                </div>
+            }
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? BackHref { get; set; }
+    [Parameter] public string BackLabel { get; set; } = "Back";
+    [Parameter] public bool Narrow { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public RenderFragment? HeaderExtra { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

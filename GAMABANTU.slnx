@@ -2,5 +2,6 @@
   <Folder Name="/src/">
     <Project Path="src/GAMABANTU.Api/GAMABANTU.Api.csproj" />
     <Project Path="src/GAMABANTU.Client/GAMABANTU.Client.csproj" />
+    <Project Path="src/GAMABANTU.Shared/GAMABANTU.Shared.csproj" />
   </Folder>
 </Solution>
