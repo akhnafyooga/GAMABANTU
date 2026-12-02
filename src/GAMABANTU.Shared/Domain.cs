@@ -146,7 +146,7 @@ public sealed record CategoryInfo(Category Key, string Name, string Blurb, strin
 /// <summary>Rating summary shown next to a person.</summary>
 public sealed record RatingSummary(double Average, int Count)
 {
-    public string Label => Count == 0 ? "New" : $"{Average:0.0}";
+    public string Label => Count == 0 ? "New" : Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 internal static class Names

@@ -4,4 +4,7 @@
     <Project Path="src/GAMABANTU.Client/GAMABANTU.Client.csproj" />
     <Project Path="src/GAMABANTU.Shared/GAMABANTU.Shared.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GAMABANTU.Api.Tests/GAMABANTU.Api.Tests.csproj" />
+  </Folder>
 </Solution>

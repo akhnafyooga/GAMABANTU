@@ -20,6 +20,8 @@ jobs:
         run: dotnet restore GAMABANTU.slnx
       - name: Build
         run: dotnet build GAMABANTU.slnx --configuration Release --no-restore
+      - name: Test
+        run: dotnet test --solution GAMABANTU.slnx --configuration Release --no-build
       - name: Publish API
         run: dotnet publish src/GAMABANTU.Api --configuration Release --no-build
       - name: Publish client

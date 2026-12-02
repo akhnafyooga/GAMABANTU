@@ -1,15 +1,41 @@
-using GAMABANTU.Shared;
+using System.Text.Json.Serialization;
+using GAMABANTU.Api.Data;
+using GAMABANTU.Api.Endpoints;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddHealthChecks();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// SQLite for local development and tests. "Database:InMemory" keeps one open in-memory connection.
+if (builder.Configuration.GetValue<bool>("Database:InMemory"))
+{
+    var keepAlive = new SqliteConnection("DataSource=:memory:");
+    keepAlive.Open();
+    builder.Services.AddSingleton(keepAlive);
+    builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlite(sp.GetRequiredService<SqliteConnection>()));
+}
+else
+{
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=gamabantu.db"));
+}
 
 var app = builder.Build();
-app.MapHealthChecks("/health");
 
-// Reference data comes from GAMABANTU.Shared, the same contracts the client uses.
-// Task, payment, notification and earnings endpoints are planned in docs/02-architecture.md.
-var api = app.MapGroup("/api");
-api.MapGet("/catalog/categories", () => Catalog.Categories.Select(c => new { c.Key, c.Name, c.Blurb, c.FromPrice }));
-api.MapGet("/catalog/spots", () => Catalog.Spots.Select(s => s.Name));
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (app.Configuration.GetValue<bool>("Database:InMemory")) await db.Database.EnsureCreatedAsync();
+    else await db.Database.MigrateAsync();
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:Seed")) await DevSeed.RunAsync(db);
+}
+
+app.MapHealthChecks("/health");
+app.MapMarketplace();
 
 app.Run();
+
+/// <summary>Exposed for integration tests.</summary>
+public partial class Program;
