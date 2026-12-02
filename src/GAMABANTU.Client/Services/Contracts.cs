@@ -53,8 +53,6 @@ public interface IMarketplaceService
     Task ReportProblemAsync(int taskId, string reason, string details);
 }
 
-public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price);
-
 public enum ClaimResult { Claimed, Taken, NotAvailable }
 
 /// <summary>/api/payments (Midtrans). The webhook moves the task to In progress.</summary>

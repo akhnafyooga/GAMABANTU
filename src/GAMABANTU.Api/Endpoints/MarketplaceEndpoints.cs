@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -13,10 +15,11 @@ public static class MarketplaceEndpoints
         api.MapGet("/catalog/categories", () => Catalog.Categories.Select(c => new { c.Key, c.Name, c.Blurb, c.FromPrice }));
         api.MapGet("/catalog/spots", () => Catalog.Spots.Select(s => s.Name));
 
-        // Open jobs feed for Taskers.
-        api.MapGet("/tasks", async (AppDbContext db, string? q, Category? category, int? minPrice, int? maxPrice, string? sort) =>
+        // Open jobs feed for Taskers. Signed-in users don't see their own tasks here.
+        api.MapGet("/tasks", async (ClaimsPrincipal principal, AppDbContext db, string? q, Category? category, int? minPrice, int? maxPrice, string? sort) =>
         {
             var query = db.Tasks.AsNoTracking().Where(t => t.Status == JobStatus.Open);
+            if (principal.UserId() is { } me) query = query.Where(t => t.RequesterId != me);
             if (category is { } c) query = query.Where(t => t.Category == c);
             if (minPrice is { } min) query = query.Where(t => t.Price >= min);
             if (maxPrice is { } max) query = query.Where(t => t.Price <= max);
@@ -35,8 +38,11 @@ public static class MarketplaceEndpoints
             return list.Select(t => t.ToDto());
         });
 
-        api.MapGet("/tasks/{id:int}", async (AppDbContext db, int id) =>
-            await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id) is { } t ? Results.Ok(t.ToDto()) : Results.NotFound());
+        // Open tasks are public. Once claimed, only the requester and the Tasker can see one.
+        api.MapGet("/tasks/{id:int}", async (ClaimsPrincipal principal, AppDbContext db, int id) =>
+            await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id) is { } t && (t.Status == JobStatus.Open || TaskEndpoints.IsParticipant(t, principal.UserId()))
+                ? Results.Ok(t.ToDto())
+                : Results.NotFound());
 
         api.MapGet("/people/{id}", async (AppDbContext db, string id) =>
         {
