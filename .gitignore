@@ -488,3 +488,8 @@ CLAUDE.local.md
 .mcp.json
 docs/01-audit.md
 docs/proof/
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal

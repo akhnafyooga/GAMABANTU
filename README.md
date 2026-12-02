@@ -57,6 +57,12 @@ Run the projects in separate terminals:
 | [Blazor WebAssembly client](src/GAMABANTU.Client) | `dotnet run --project src/GAMABANTU.Client --launch-profile http` | [localhost:5062](http://localhost:5062/) |
 | [ASP.NET Core API](src/GAMABANTU.Api) | `dotnet run --project src/GAMABANTU.Api --launch-profile http` | [localhost:5038/health](http://localhost:5038/health) |
 
+The API uses SQLite (`src/GAMABANTU.Api/gamabantu.db`). In Development it applies migrations and seeds the demo marketplace on startup. Run the API tests with:
+
+```sh
+dotnet test --solution GAMABANTU.slnx
+```
+
 The [build workflow](.github/workflows/build.yml) restores, builds in Release mode, and publishes both projects on pull requests and pushes to `main`.
 
 ## Implementation order
