@@ -1,0 +1,17 @@
+.checks {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+}
+
+.checks li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.checks ::deep .gb-icon { margin-top: 2px; color: var(--gb-green); }

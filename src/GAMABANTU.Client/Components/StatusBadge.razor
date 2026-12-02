@@ -1,0 +1,17 @@
+@inherits ComponentBase
+
+<span class="g-badge @Css"><span class="dot"></span>@Fmt.StatusLabel(Status, TaskerView)</span>
+
+@code {
+    [Parameter, EditorRequired] public JobStatus Status { get; set; }
+    [Parameter] public bool TaskerView { get; set; }
+
+    private string Css => Status switch
+    {
+        JobStatus.Open => "open",
+        JobStatus.AwaitingPayment => "awaiting",
+        JobStatus.InProgress => "progress",
+        JobStatus.Completed => "done",
+        _ => "cancelled",
+    };
+}

@@ -1,0 +1,29 @@
+@inherits AppComponent
+
+@* Who you're dealing with: avatar, name, faculty, rating, link to their profile. *@
+@{ var p = Market.PersonOf(PersonId); var r = Market.RatingOf(PersonId ?? ""); }
+<div class="g-card tight">
+    <p class="g-xs g-muted g-strong" style="margin-bottom:10px">@Caption</p>
+    <a class="g-row person" href="people/@p.Id">
+        <span class="g-avatar @(p.Id == Me ? "me" : null)">@p.Initials</span>
+        <span class="g-stack tight" style="gap:2px">
+            <strong>@p.Name</strong>
+            <span class="g-rating">
+                @if (r.Count > 0)
+                {
+                    <Stars Value="r.Average" /> <span>@r.Label</span> <span class="g-muted">(@r.Count)</span>
+                }
+                else
+                {
+                    <span class="g-badge neutral">New on GAMABANTU</span>
+                }
+            </span>
+            <span class="g-xs g-muted">@p.Faculty · @p.TasksDone tasks done</span>
+        </span>
+    </a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string? PersonId { get; set; }
+    [Parameter] public string Caption { get; set; } = "";
+}

@@ -1,0 +1,43 @@
+@inherits AppComponent
+
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Report a problem" Subtitle="Support replies on WhatsApp within one working day. Escrow stays on hold meanwhile.">
+    <fieldset class="g-field" style="border:0;padding:0;margin:0">
+        <legend class="g-label" style="margin-bottom:10px">What happened?</legend>
+        @foreach (var r in reasons)
+        {
+            <button type="button" class="g-choice @(reason == r ? "selected" : null)" aria-pressed="@(reason == r ? "true" : "false")" @onclick="() => reason = r">
+                <span class="g-choice-body"><span class="g-choice-title">@r</span></span>
+                <span class="g-radio"></span>
+            </button>
+        }
+    </fieldset>
+    <label class="g-field" style="margin-top:16px">
+        <span class="g-label">Details</span>
+        <textarea class="g-textarea" maxlength="500" placeholder="What happened, and when?" @bind="details" @bind:event="oninput" aria-invalid="@(showError ? "true" : null)"></textarea>
+        @if (showError)
+        {
+            <span class="g-error"><Icon Name="alert" Size="14" /> Add a few words so support can help.</span>
+        }
+    </label>
+    <button type="button" class="g-btn danger lg block" style="margin-top:18px" @onclick="Submit"><Icon Name="flag" /> Send report</button>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private static readonly string[] reasons = ["The other person didn't show up", "The work wasn't done as described", "Payment or payout problem", "Safety or behaviour concern", "Something else"];
+    private string reason = reasons[0];
+    private string details = "";
+    private bool showError;
+
+    private async Task Submit()
+    {
+        showError = details.Trim().Length < 5;
+        if (showError) return;
+        await Market.ReportProblemAsync(Task.Id, reason, details);
+        Toasts.Show("Report sent. Support will reply on WhatsApp within one working day.");
+        await OpenChanged.InvokeAsync(false);
+    }
+}

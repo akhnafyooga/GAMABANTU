@@ -1,0 +1,18 @@
+@inherits ComponentBase
+
+<div class="g-star-input" role="radiogroup" aria-label="@Label">
+    @for (var i = 1; i <= 5; i++)
+    {
+        var stars = i;
+        <button type="button" role="radio" aria-checked="@(Value == stars ? "true" : "false")" aria-label="@($"{stars} star{(stars == 1 ? "" : "s")}")"
+                class="@(stars <= Value ? "on" : null)" @onclick="() => ValueChanged.InvokeAsync(stars)">
+            <Icon Name="star" Size="28" Class="@(stars <= Value ? "filled" : null)" />
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Rating";
+}

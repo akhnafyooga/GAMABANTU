@@ -1,0 +1,48 @@
+@page "/terms"
+@page "/privacy"
+
+@{ var privacy = Nav.ToBaseRelativePath(Nav.Uri).StartsWith("privacy"); var doc = privacy ? Privacy : Terms; }
+<PageTitle>@doc.Title · GAMABANTU</PageTitle>
+
+<AppPage Narrow="true" Title="@doc.Title" Subtitle="@doc.Intro">
+    <nav class="g-chips" aria-label="Legal" style="margin-bottom:24px">
+        <a class="g-chip @(privacy ? null : "active")" href="terms">Terms of Use</a>
+        <a class="g-chip @(privacy ? "active" : null)" href="privacy">Privacy Policy</a>
+    </nav>
+    <div class="g-card legal">
+        @foreach (var (heading, body) in doc.Sections)
+        {
+            <section>
+                <h2 class="g-h3">@heading</h2>
+                <p class="g-body">@body</p>
+            </section>
+        }
+    </div>
+    <p class="g-xs g-muted" style="margin-top:16px">Last updated 1 December 2026 · Draft for the course project</p>
+</AppPage>
+
+@code {
+    private sealed record Doc(string Title, string Intro, (string, string)[] Sections);
+
+    private static readonly Doc Terms = new("Terms of Use", "The rules for posting tasks, claiming jobs and paying through GAMABANTU.",
+    [
+        ("Who can use GAMABANTU", "Students and staff with a verified UGM Google account. One account per person. You can post tasks, claim jobs, or both."),
+        ("Fixed prices", "Requesters set one price when they post. Taskers accept that price by claiming. Haggling or asking for extra payment outside the app isn't allowed."),
+        ("First claim wins", "The first Tasker to claim an open task gets it. A Tasker can release a job before it's paid; after payment, cancellations go through support."),
+        ("Escrow payments", "Requesters pay into escrow through Midtrans once a task is claimed. GAMABANTU holds the money and releases it to the Tasker when the requester confirms the work. If the work can't be done, the payment is refunded."),
+        ("Your responsibilities", "Describe tasks honestly, keep appointments, treat each other with respect, and don't post anything illegal, unsafe or academically dishonest (for example, doing someone's graded assignment)."),
+        ("Disputes", "Report a problem from the task page. Escrow stays on hold while support reviews messages, photos and payment records, and the decision is shared with both sides."),
+        ("Ratings", "After a completed task, both sides can leave a 1–5 star rating. Reviews must be about the task and can be removed if they're abusive."),
+    ]);
+
+    private static readonly Doc Privacy = new("Privacy Policy", "What we collect, why, and who can see it.",
+    [
+        ("What we collect", "Your name, UGM email and faculty from sign-in; your WhatsApp number from onboarding; the tasks you post or claim, completion photos, ratings and reports; and payment status from Midtrans. We never see card or bank login details."),
+        ("Your WhatsApp number", "It stays hidden until a payment for a shared task is verified. Then only the other person on that task can see it."),
+        ("Payout details", "Your bank account is used only to send withdrawals and is shown back to you masked."),
+        ("Location", "Tasks use named spots around campus, not live GPS. We don't track your location."),
+        ("Who sees what", "Other students see your name, faculty, rating and reviews. Canteen admin and finance staff can see task and payment records to resolve disputes."),
+        ("How long we keep it", "Task and payment records are kept for 2 years for financial reconciliation. Delete your account from Account & settings and we remove your profile within 30 days."),
+        ("Contact", "Questions about your data: support@gamabantu.id."),
+    ]);
+}

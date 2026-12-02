@@ -1,0 +1,14 @@
+.side {
+    position: sticky;
+    top: calc(var(--gb-nav-height) + 16px);
+}
+
+.price-input .g-input {
+    font-family: var(--gb-font-display);
+    font-size: 28px;
+    font-weight: 600;
+}
+
+@media (max-width: 960px) {
+    .side { position: static; }
+}

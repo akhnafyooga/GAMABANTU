@@ -1,0 +1,198 @@
+@page "/post-task"
+
+<PageTitle>@(editing is null ? "Post a Task" : "Edit task") · GAMABANTU</PageTitle>
+
+@if (Account.User is { Onboarded: true })
+{
+    <AppPage Title="@(editing is null ? "Post a Task" : "Edit task")"
+             Subtitle="@(editing is null ? null : "You can change it until someone claims it.")"
+             BackHref="@(editing is null ? "dashboard" : $"tasks/{editing.Id}")" BackLabel="@(editing is null ? "Dashboard" : "Back to task")">
+        @if (source is not null)
+        {
+            <p class="g-notice blue" style="margin-bottom:20px"><Icon Name="refresh" /> Pre-filled from “@source.Title”. Change anything before posting.</p>
+        }
+        <form class="g-split" @onsubmit="Submit" novalidate>
+            <div class="g-card">
+                <div class="g-field">
+                    <span class="g-label" id="cat-label">Category</span>
+                    <div class="g-chips" role="radiogroup" aria-labelledby="cat-label">
+                        @foreach (var c in Catalog.Categories)
+                        {
+                            <button type="button" role="radio" aria-checked="@(category == c.Key ? "true" : "false")" class="g-chip @(category == c.Key ? "active" : null)" @onclick="() => PickCategory(c.Key)">
+                                <img src="@c.Icon" width="14" height="14" alt="" />@c.Name
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <label class="g-field">
+                    <span class="g-label">Title</span>
+                    <input class="g-input" maxlength="70" placeholder="@Placeholder.Title" @bind="title" @bind:event="oninput" aria-invalid="@Invalid("title")" />
+                    <span class="g-hint">@title.Length/70</span>
+                </label>
+
+                <label class="g-field">
+                    <span class="g-label">Details</span>
+                    <textarea class="g-textarea" maxlength="500" placeholder="@Placeholder.Details" @bind="details" @bind:event="oninput" aria-invalid="@Invalid("details")"></textarea>
+                    
+                </label>
+
+                <div class="g-field">
+                    <span class="g-label">Location around UGM</span>
+                    <CampusMap Interactive="true" @bind-Value="location" />
+                    <span class="g-small g-strong"><Icon Name="pin" Size="14" /> @(location ?? "No spot selected yet")</span>
+                </div>
+            </div>
+
+            <div class="g-stack side">
+                <div class="g-card">
+                    <label class="g-field">
+                        <span class="g-label">Fixed price</span>
+                        <span class="g-input-group price-input">
+                            <span class="g-prefix">Rp</span>
+                            <input class="g-input" inputmode="numeric" aria-label="Price in rupiah" value="@PriceText" @onchange="OnPriceChanged" aria-invalid="@Invalid("price")" />
+                        </span>
+                    </label>
+                    <div class="g-chips" style="margin-top:12px">
+                        @foreach (var p in Catalog.PricePresets)
+                        {
+                            <button type="button" class="g-chip @(price == p ? "active" : null)" @onclick="() => price = p">@Fmt.Rp(p)</button>
+                        }
+                    </div>
+                    @if (Catalog.Of(category).FromPrice > 0)
+                    {
+                        <p class="g-hint" style="margin-top:12px">Usually from @Fmt.Rp(Catalog.Of(category).FromPrice)</p>
+                    }
+                </div>
+
+                <div class="g-card">
+                    <p class="g-card-title">Summary</p>
+                    <dl class="g-kv-list">
+                        <div class="g-kv"><dt>Category</dt><dd>@Catalog.Of(category).Name</dd></div>
+                        <div class="g-kv"><dt>Location</dt><dd>@(location ?? "—")</dd></div>
+                        <div class="g-kv"><dt>Price</dt><dd>@Fmt.Rp(price)</dd></div>
+                    </dl>
+                    <p class="g-notice green" style="margin-top:12px"><Icon Name="shield" /> You pay only after someone claims it.</p>
+                </div>
+
+                @if (errors.Count > 0)
+                {
+                    <div class="g-notice red" role="alert">
+                        <Icon Name="alert" />
+                        <ul style="margin:0;padding-left:18px">
+                            @foreach (var e in errors.Values)
+                            {
+                                <li>@e</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                <button type="submit" class="g-btn blue lg block" disabled="@saving">@(editing is null ? "Post task" : "Save changes")</button>
+                @if (editing is not null)
+                {
+                    <a class="g-btn ghost block" href="tasks/@editing.Id">Discard changes</a>
+                }
+            </div>
+        </form>
+    </AppPage>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "category")] public string? CategoryParam { get; set; }
+    [SupplyParameterFromQuery(Name = "edit")] public int? EditId { get; set; }
+    [SupplyParameterFromQuery(Name = "from")] public int? FromId { get; set; }
+
+    private TaskItem? editing, source;
+    private Category category = Category.Cleaning;
+    private string title = "";
+    private string details = "";
+    private string? location;
+    private int price = 50_000;
+    private bool saving;
+    private Dictionary<string, string> errors = [];
+
+    private string PriceText => price.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', '.');
+    private string? Invalid(string key) => errors.ContainsKey(key) ? "true" : null;
+
+    private (string Title, string Details) Placeholder => category switch
+    {
+        Category.Cleaning => ("e.g. Clean my kos room before Friday", "e.g. Sweep and mop a 3 × 4 m room and tidy the desk. Supplies are there."),
+        Category.Pets => ("e.g. Bathe and brush my cat", "e.g. Calm short-haired cat. Shampoo and towels provided."),
+        Category.Delivery => ("e.g. Pick up laundry from Kinanti", "e.g. Two bags, receipt A-2231. Bring them to my kos before 5 pm."),
+        Category.Tutoring => ("e.g. Calculus 1 study session, 2 hours", "e.g. Limits and derivatives before Friday's quiz, at the library."),
+        _ => ("e.g. Help me move boxes to my new kos", "e.g. About 8 boxes, from Jl. Kaliurang to Pogung."),
+    };
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (RequireSignIn()) return;
+
+        if (EditId is { } e)
+        {
+            editing = Market.Find(e);
+            if (editing is null || editing.RequesterId != Me || !TaskRules.CanEdit(editing))
+            {
+                Toasts.Show("This task can’t be edited anymore. A Tasker already claimed it.", isError: true);
+                Nav.NavigateTo(editing is null ? "my-posts" : $"tasks/{e}", replace: true);
+                return;
+            }
+            Load(editing);
+        }
+        else if (FromId is { } f && Market.Find(f) is { } past && past.RequesterId == Me)
+        {
+            source = past;
+            Load(past);
+        }
+        else if (Enum.TryParse<Category>(CategoryParam, ignoreCase: true, out var c))
+        {
+            PickCategory(c);
+        }
+    }
+
+    private void Load(TaskItem t)
+    {
+        category = t.Category;
+        title = t.Title;
+        details = t.Details;
+        location = t.Location;
+        price = t.Price;
+    }
+
+    private void PickCategory(Category c)
+    {
+        category = c;
+        if (Catalog.Of(c).FromPrice > price) price = Catalog.Of(c).FromPrice;
+    }
+
+    private void OnPriceChanged(ChangeEventArgs e)
+    {
+        var digits = new string((e.Value?.ToString() ?? "").Where(char.IsDigit).ToArray());
+        price = int.TryParse(digits, out var p) ? Math.Min(p, Catalog.MaxPrice) : 0;
+    }
+
+    private async Task Submit()
+    {
+        errors = [];
+        if (title.Trim().Length < 5) errors["title"] = "Give the task a title (at least 5 characters).";
+        if (details.Trim().Length < 10) errors["details"] = "Add a few details so Taskers know what to expect.";
+        if (location is null) errors["location"] = "Pick a spot on the map or from the list.";
+        if (price < Catalog.MinPrice) errors["price"] = $"Set a price of at least {Fmt.Rp(Catalog.MinPrice)}.";
+        if (errors.Count > 0) return;
+
+        saving = true;
+        var draft = new TaskDraft(title, details, category, location!, price);
+        if (editing is not null)
+        {
+            await Market.UpdateTaskAsync(editing.Id, draft);
+            Toasts.Show("Changes saved.");
+            Nav.NavigateTo($"tasks/{editing.Id}");
+        }
+        else
+        {
+            var task = await Market.PostTaskAsync(draft);
+            Toasts.Show("Task posted. We'll tell you as soon as a Tasker claims it.");
+            Nav.NavigateTo($"tasks/{task.Id}");
+        }
+    }
+}

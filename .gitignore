@@ -480,3 +480,11 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Claude Code and AI-generated audit artifacts
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+docs/01-audit.md
+docs/proof/

@@ -1,0 +1,100 @@
+using GAMABANTU.Shared;
+
+namespace GAMABANTU.Client.Services.Local;
+
+/// <summary>Demo marketplace around UGM: other students, their tasks, and the signed-in user's history.</summary>
+internal static class SeedData
+{
+    private const string Me = IMarketplaceService.Me;
+
+    public static readonly Dictionary<string, Person> People = new[]
+    {
+        new Person { Id = "raka", Name = "Raka Aditya", Faculty = "Teknik", TasksDone = 27, WhatsApp = "81234560001", JoinedAt = new(2026, 2, 1) },
+        new Person { Id = "salsa", Name = "Salsa Nabila", Faculty = "FEB", TasksDone = 27, WhatsApp = "81234564471", JoinedAt = new(2026, 3, 1) },
+        new Person { Id = "bayu", Name = "Bayu Santoso", Faculty = "Peternakan", TasksDone = 19, WhatsApp = "81234560003", JoinedAt = new(2026, 4, 1) },
+        new Person { Id = "nadia", Name = "Nadia Putri", Faculty = "Hukum", TasksDone = 23, WhatsApp = "81234560004", JoinedAt = new(2026, 1, 1) },
+        new Person { Id = "putri", Name = "Putri Kirana", Faculty = "MIPA", TasksDone = 4, WhatsApp = "81234560005", JoinedAt = new(2026, 8, 1) },
+        new Person { Id = "reza", Name = "Reza Hakim", Faculty = "Psikologi", TasksDone = 9, WhatsApp = "81234560006", JoinedAt = new(2026, 6, 1) },
+        new Person { Id = "ayu", Name = "Ayu Lestari", Faculty = "Teknik", TasksDone = 12, WhatsApp = "81234560007", JoinedAt = new(2026, 5, 1) },
+        new Person { Id = "fajar", Name = "Fajar Nugroho", Faculty = "Geografi", TasksDone = 6, WhatsApp = "81234560008", JoinedAt = new(2026, 7, 1) },
+        new Person { Id = "other", Name = "Another Tasker", TasksDone = 31, JoinedAt = new(2026, 1, 1) },
+    }.ToDictionary(p => p.Id);
+
+    public static LocalBackend.Snapshot Create()
+    {
+        var now = DateTime.Now;
+        var id = 100;
+        TaskItem T(string title, string details, Category c, string loc, int price, JobStatus s, TimeSpan age, string requester, string? tasker = null) => new()
+        {
+            Id = ++id, Title = title, Details = details, Category = c, Location = loc, Price = price, Status = s,
+            CreatedAt = now - age, RequesterId = requester, TaskerId = tasker,
+            PaidAt = s is JobStatus.InProgress or JobStatus.Completed ? now - age + TimeSpan.FromMinutes(20) : null,
+            CompletedAt = s == JobStatus.Completed ? now - age + TimeSpan.FromHours(3) : null,
+        };
+
+        var tasks = new List<TaskItem>
+        {
+            // My requests (101–104)
+            T("Clean my kos room", "Sweep, mop and tidy a 3 × 4 m kos room, including under the bed and the window. Cleaning supplies are there.", Category.Cleaning, "Pogung Kidul", 75_000, JobStatus.AwaitingPayment, TimeSpan.FromHours(2), Me, "raka"),
+            T("Pick up laundry from Kinanti", "Two laundry bags (receipt A-2231). Bring them to my kos in Sendowo before 5 pm.", Category.Delivery, "Sendowo", 25_000, JobStatus.InProgress, TimeSpan.FromHours(5), Me, "salsa"),
+            T("Calculus 1 study session, 2 hours", "Looking for a senior to walk me through limits and derivatives before Friday's quiz.", Category.Tutoring, "Perpustakaan UGM", 120_000, JobStatus.Open, TimeSpan.FromHours(20), Me),
+            T("Bathe & groom my cat", "Short-haired, calm cat. Shampoo and towels provided.", Category.Pets, "Karangmalang", 60_000, JobStatus.Completed, TimeSpan.FromDays(3), Me, "bayu"),
+
+            // Open jobs from other students (105–111)
+            T("Deliver documents to the Faculty of Law", "One sealed envelope from my kos in Sekip to the Law faculty admin office before 3 pm.", Category.Delivery, "Sekip", 20_000, JobStatus.Open, TimeSpan.FromMinutes(5), "nadia"),
+            T("Clean kitchen and bathroom", "Shared kitchen and one bathroom in a 3-person house. Supplies provided.", Category.Cleaning, "Pogung Kidul", 50_000, JobStatus.Open, TimeSpan.FromMinutes(18), "fajar"),
+            T("Walk and brush my dog", "Friendly golden retriever, 30 minute walk around Karangmalang plus brushing.", Category.Pets, "Karangmalang", 40_000, JobStatus.Open, TimeSpan.FromMinutes(32), "putri"),
+            T("English speaking practice, 1 hour", "Conversation practice for an IELTS speaking test next week.", Category.Tutoring, "Perpustakaan UGM", 90_000, JobStatus.Open, TimeSpan.FromHours(1), "ayu"),
+            T("Help move boxes to my new kos", "About 8 boxes and a small shelf, from Jl. Kaliurang km 5 to Pogung. I have a pickup truck.", Category.Custom, "Jl. Kaliurang", 100_000, JobStatus.Open, TimeSpan.FromHours(1.2), "reza"),
+            T("Buy and bring lunch from the Teknik canteen", "Two portions of nasi ayam geprek. I'll pay for the food separately.", Category.Delivery, "Fakultas Teknik", 15_000, JobStatus.Open, TimeSpan.FromHours(2), "raka"),
+            T("Statistics study buddy", "Need help with hypothesis testing exercises, 2 hours.", Category.Tutoring, "Balairung", 70_000, JobStatus.Open, TimeSpan.FromHours(3), "salsa"),
+
+            // Jobs I claimed as a Tasker (112–114)
+            T("Clean 2 kos rooms", "Two small rooms next to each other. Sweep, mop and take out the trash.", Category.Cleaning, "Sendowo", 85_000, JobStatus.AwaitingPayment, TimeSpan.FromHours(1), "putri", Me),
+            T("Grocery run to Asrama Kinanti", "Pick up a list of groceries from Mirota Kampus and deliver to Asrama Kinanti.", Category.Delivery, "Karangmalang", 30_000, JobStatus.InProgress, TimeSpan.FromHours(4), "reza", Me),
+            T("TPB Physics study session", "Kinematics and Newton's laws review before the midterm.", Category.Tutoring, "Fakultas Teknik", 100_000, JobStatus.Completed, TimeSpan.FromDays(1), "ayu", Me),
+        };
+
+        var laundry = tasks.First(t => t.Id == 102);
+        laundry.ProofSubmitted = true;
+        laundry.ProofNote = "Both bags are at your door. The receipt is inside the first bag.";
+        tasks.First(t => t.Id == 104).ProofSubmitted = true;
+        tasks.First(t => t.Id == 111).LosesClaimRace = true;
+
+        var notices = new List<Notice>
+        {
+            new() { Id = ++id, Kind = NoticeKind.Claim, Text = "Raka is ready to clean your kos room. Pay Rp 75.000 so the work can start.", Href = "tasks/101", At = now - TimeSpan.FromMinutes(2) },
+            new() { Id = ++id, Kind = NoticeKind.Proof, Text = "Salsa sent photos for “Pick up laundry from Kinanti”. Check them and confirm.", Href = "tasks/102", At = now - TimeSpan.FromMinutes(20) },
+            new() { Id = ++id, Kind = NoticeKind.Payment, Text = "Payment for the laundry pickup is verified. You can chat on WhatsApp now.", Href = "tasks/102", At = now - TimeSpan.FromHours(1), Read = true },
+            new() { Id = ++id, Kind = NoticeKind.Payout, Text = "Payment for “Bathe & groom my cat” was released to Bayu. Leave a review to help other students.", Href = "tasks/104", At = now - TimeSpan.FromDays(2), Read = true },
+        };
+
+        var payouts = new List<Payout>
+        {
+            new() { Id = ++id, Title = "TPB Physics study session", Amount = 100_000, At = now - TimeSpan.FromHours(20) },
+            new() { Id = ++id, Title = "Bathe two cats in Pogung", Amount = 70_000, At = now - TimeSpan.FromDays(2), Withdrawn = true },
+            new() { Id = ++id, Title = "Calculus 2 study session", Amount = 150_000, At = now - TimeSpan.FromDays(3), Withdrawn = true },
+            new() { Id = ++id, Title = "Tidy up a kos room", Amount = 85_000, At = now - TimeSpan.FromDays(4), Withdrawn = true },
+            new() { Id = ++id, Title = "Deliver documents to the Law faculty", Amount = 45_000, At = now - TimeSpan.FromDays(5), Withdrawn = true },
+            new() { Id = ++id, Title = "Move a desk to Sendowo", Amount = 20_000, At = now - TimeSpan.FromDays(6), Withdrawn = true },
+        };
+
+        // Reviews: a few per person so ratings and profile pages have history.
+        var reviews = new List<Review>();
+        void R(string from, string to, int stars, string comment, int daysAgo, int taskId = 0) =>
+            reviews.Add(new Review { Id = ++id, TaskId = taskId, FromId = from, ToId = to, Stars = stars, Comment = comment, At = now - TimeSpan.FromDays(daysAgo) });
+        R("nadia", "raka", 5, "Room was spotless and he was on time.", 4);
+        R("ayu", "raka", 5, "Fast, friendly, brought his own mop.", 9);
+        R("reza", "raka", 4, "Good job, a little late but kept me updated.", 15);
+        R("putri", "salsa", 5, "Laundry arrived folded. Lifesaver during finals.", 3);
+        R("fajar", "salsa", 5, "Very careful with my documents.", 11);
+        R(Me, "bayu", 5, "My cat was calm the whole time. Would book again.", 2, 104);
+        R("putri", "bayu", 4, "Gentle with my dog, took a bit longer than planned.", 20);
+        R("raka", "nadia", 5, "Clear instructions and paid right away.", 6);
+        R("ayu", Me, 5, "Explained kinematics really clearly. Thank you!", 0, 114);
+        R("reza", Me, 5, "Reliable and quick with the groceries.", 8);
+        R("salsa", Me, 4, "Great tutoring session, ran 10 minutes over.", 14);
+
+        return new LocalBackend.Snapshot { Tasks = tasks, Notices = notices, Payouts = payouts, Reviews = reviews, LastId = id };
+    }
+}

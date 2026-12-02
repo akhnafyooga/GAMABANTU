@@ -1,0 +1,47 @@
+@page "/how-payments-work"
+
+<PageTitle>How Payments Work · GAMABANTU</PageTitle>
+
+<AppPage Title="How Payments Work" Subtitle="You pay once a Tasker claims your job. The money waits in escrow until you confirm it’s done.">
+    <ol class="flow">
+        @foreach (var (n, title, text, tone) in steps)
+        {
+            <li class="g-card @tone">
+                <span class="num">@n</span>
+                <p class="g-card-title" style="margin-top:28px">@title</p>
+                <p class="g-small" style="line-height:1.5">@text</p>
+            </li>
+        }
+    </ol>
+
+    <div class="g-split g-section">
+        <div class="g-card">
+            <p class="g-card-title">Payment methods</p>
+            <div class="g-stack" style="gap:10px">
+                <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/qris.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">GoPay, OVO, DANA, ShopeePay or any banking app. Verified in seconds.</span></span></div>
+                <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/bank.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">BCA, BNI, BRI and Mandiri. Pay from an ATM, mobile or internet banking.</span></span></div>
+            </div>
+            <p class="g-notice blue" style="margin-top:16px">Payments are processed by Midtrans. GAMABANTU never sees your card or banking details.</p>
+        </div>
+        <div class="g-card dark">
+            <p class="g-card-title">Good to know</p>
+            <ul class="facts">
+                <li>No upfront transfers to strangers and no haggling: the price is fixed when the task is posted.</li>
+                <li>You have 15 minutes to finish a payment. If it expires, just start a new one.</li>
+                <li>WhatsApp numbers are only shared after the payment is verified.</li>
+                <li>Cancel for free while the task is open or before you pay.</li>
+            </ul>
+            <a class="g-btn lime block" style="margin-top:16px" href="post-task">Post a Task</a>
+        </div>
+    </div>
+</AppPage>
+
+@code {
+    private static readonly (string, string, string, string)[] steps =
+    [
+        ("1", "Post at a fixed price", "Describe the task, pin a spot around UGM and set one price. Posting is free.", "lime"),
+        ("2", "A Tasker claims it", "The first claim wins. You'll get a notification asking you to pay.", "blue"),
+        ("3", "Pay into escrow", "Pay with QRIS or Virtual Account. We hold the money while the work happens.", "dark"),
+        ("4", "Confirm and release", "Check the photos, confirm it's done, and the Tasker gets paid.", "lavender"),
+    ];
+}

@@ -1,0 +1,25 @@
+.attention-panel { padding: var(--gb-sp-5) var(--gb-sp-6); }
+
+.attention {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.attention li {
+    display: flex;
+    align-items: center;
+    gap: var(--gb-sp-4);
+    padding: var(--gb-sp-4) 0;
+}
+
+.attention li + li { border-top: 1px solid var(--gb-ink-3); }
+
+.cat { height: 40px; }
+
+@media (max-width: 640px) {
+    .attention li { flex-wrap: wrap; }
+    .attention li .g-btn { width: 100%; }
+}

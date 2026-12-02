@@ -1,0 +1,14 @@
+@inherits ComponentBase
+
+@* Read-only star rating, e.g. 4.7 → 5 stars with the first four filled. *@
+<span class="g-stars" role="img" aria-label="@($"{Value:0.0} out of 5 stars")">
+    @for (var i = 1; i <= 5; i++)
+    {
+        <Icon Name="star" Size="Size" Class="@(i <= Math.Round(Value) ? "filled" : "off")" />
+    }
+</span>
+
+@code {
+    [Parameter] public double Value { get; set; }
+    [Parameter] public int Size { get; set; } = 14;
+}

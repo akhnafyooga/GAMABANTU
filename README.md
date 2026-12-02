@@ -26,7 +26,18 @@ Search for laundry, filter to cleaning, or try the Rp 50.000 price cap to see ho
 3. **In progress** — Verified payment unlocks the WhatsApp handoff. The tasker can submit completion proof.
 4. **Completed** — The requester confirms the work, and the tasker can track earnings and payout status.
 
-The repository currently contains the application starter and the API health endpoint. The prototype covers the planned experience. Sign-in, marketplace data, task claiming, payments, and payouts are future implementation work.
+### Frontend status
+
+The Blazor client implements the whole journey in the New Design style, with the landing-page navbar on every screen:
+
+| Area | Routes |
+| --- | --- |
+| Public | `/`, `/login`, `/signup`, `/onboarding`, `/help`, `/how-payments-work` |
+| Requester | `/dashboard`, `/post-task`, `/my-posts`, `/tasks/{id}` (pay, WhatsApp handoff, confirm, cancel) |
+| Tasker | `/find-jobs` (search, category, price, sort), `/jobs/{id}` (claim), `/my-jobs`, `/my-jobs/{id}/proof`, `/earnings` |
+| Shared | `/notifications`, `/account` |
+
+Until the API exists, `State/AppState.cs` holds the data in the browser (`localStorage`) and stands in for the server. Controls labelled **Sandbox** play the other side, for example a Tasker claiming your task, Midtrans confirming a payment, or a requester confirming your work. Reset the demo data from **Account & settings**. Server-side sign-in, marketplace data, atomic claiming, Midtrans payments, and payouts are still future work. The API currently has only the health endpoint.
 
 ## Build and run
 

@@ -1,0 +1,115 @@
+@page "/dashboard"
+
+<PageTitle>Dashboard · GAMABANTU</PageTitle>
+
+@if (Account.User is { Onboarded: true } user)
+{
+    var needsPayment = Market.MyRequests.Where(t => t.Status == JobStatus.AwaitingPayment).ToList();
+    var needsConfirm = Market.MyRequests.Where(t => t.Status == JobStatus.InProgress && t.ProofSubmitted).ToList();
+    var tasker = Market.MyJobs.ToList();
+    var myRating = Market.RatingOf(Me);
+
+    <AppPage Title="@($"Hi, {user.FirstName}")">
+        <Actions>
+            <div class="g-row">
+                <a class="g-btn outline" href="find-jobs">Find Jobs</a>
+                <a class="g-btn blue" href="post-task"><Icon Name="plus" /> Post a Task</a>
+            </div>
+        </Actions>
+        <ChildContent>
+            <div class="g-ledger">
+                <a class="em" href="my-posts?status=progress">
+                    <span class="g-stat-label">Held in escrow</span>
+                    <span class="g-stat" style="display:block">@Fmt.Rp(Market.HeldInEscrow)</span>
+                    <span class="note">@Market.MyRequests.Count(t => t.Status == JobStatus.InProgress) in progress</span>
+                </a>
+                <a href="my-posts?status=awaiting">
+                    <span class="g-stat-label">Needs payment</span>
+                    <span class="g-stat" style="display:block">@needsPayment.Count</span>
+                </a>
+                <a href="my-posts?status=open">
+                    <span class="g-stat-label">Finding a Tasker</span>
+                    <span class="g-stat" style="display:block">@Market.MyRequests.Count(t => t.Status == JobStatus.Open)</span>
+                </a>
+                <a href="earnings">
+                    <span class="g-stat-label">Earnings to withdraw</span>
+                    <span class="g-stat" style="display:block">@Fmt.Rp(Earnings.NotWithdrawn)</span>
+                </a>
+            </div>
+
+            @if (needsPayment.Count + needsConfirm.Count > 0)
+            {
+                <section class="g-card dark attention-panel g-section">
+                    <p class="g-card-title">Needs your attention</p>
+                    <ul class="attention">
+                        @foreach (var t in needsPayment)
+                        {
+                            <li>
+                                <span class="g-icon-tile"><Icon Name="card" /></span>
+                                <span class="g-list-main">
+                                    <strong>@Market.PersonOf(t.TaskerId).FirstName is ready for “@t.Title”</strong>
+                                    <span class="g-small g-muted">Pay @Fmt.Rp(t.Price) to start</span>
+                                </span>
+                                <a class="g-btn blue" href="tasks/@t.Id?pay=1">Pay @Fmt.Rp(t.Price)</a>
+                            </li>
+                        }
+                        @foreach (var t in needsConfirm)
+                        {
+                            <li>
+                                <span class="g-icon-tile"><Icon Name="camera" /></span>
+                                <span class="g-list-main">
+                                    <strong>@Market.PersonOf(t.TaskerId).FirstName sent photos for “@t.Title”</strong>
+                                    <span class="g-small g-muted">Check them and confirm</span>
+                                </span>
+                                <a class="g-btn" href="tasks/@t.Id">Review</a>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            <div class="g-split g-section">
+                <section>
+                    <div class="g-section-head"><h2 class="g-h2">Your recent posts</h2><a class="g-link" href="my-posts">See all</a></div>
+                    @if (!Market.MyRequests.Any())
+                    {
+                        <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No posts yet</p><a class="g-btn blue" style="margin-top:14px" href="post-task">Post a Task</a></div>
+                    }
+                    <ul class="g-list">
+                        @foreach (var t in Market.MyRequests.Take(4))
+                        {
+                            <li><TaskRow Task="t" Href="@($"tasks/{t.Id}")" /></li>
+                        }
+                    </ul>
+
+                    <div class="g-section-head" style="margin-top:var(--gb-sp-10)"><h2 class="g-h2">Post a task</h2></div>
+                    <div class="g-chips">
+                        @foreach (var c in Catalog.Categories)
+                        {
+                            <a class="g-chip cat" href="post-task?category=@c.Key"><img src="@c.Icon" width="16" height="16" alt="" />@c.Name</a>
+                        }
+                    </div>
+                </section>
+
+                <section>
+                    <div class="g-section-head"><h2 class="g-h2">As a Tasker</h2><a class="g-link" href="my-jobs">My jobs</a></div>
+                    <dl class="g-kv-list">
+                        <div class="g-kv"><dt>Awaiting payment</dt><dd>@tasker.Count(t => t.Status == JobStatus.AwaitingPayment)</dd></div>
+                        <div class="g-kv"><dt>In progress</dt><dd>@tasker.Count(t => t.Status == JobStatus.InProgress)</dd></div>
+                        <div class="g-kv"><dt>Completed</dt><dd>@tasker.Count(t => t.Status == JobStatus.Completed)</dd></div>
+                        <div class="g-kv" style="align-items:center"><dt>Your rating</dt><dd><a class="g-rating" href="people/me"><Stars Value="myRating.Average" /> @myRating.Label <span class="g-muted">(@myRating.Count)</span></a></dd></div>
+                    </dl>
+                    <a class="g-btn outline block" style="margin-top:16px" href="find-jobs">@Market.OpenJobs.Count() open jobs nearby <Icon Name="arrow-right" /></a>
+                </section>
+            </div>
+        </ChildContent>
+    </AppPage>
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        RequireSignIn();
+    }
+}

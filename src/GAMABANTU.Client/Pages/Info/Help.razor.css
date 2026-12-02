@@ -1,0 +1,13 @@
+.faq summary {
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style-position: outside;
+}
+
+.faq p {
+    margin-top: 10px;
+    color: var(--gb-text-2);
+    font-size: 14px;
+    line-height: 1.55;
+}

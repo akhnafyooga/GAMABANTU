@@ -1,3 +1,13 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-@Body
+<a class="g-skip" href="#content">Skip to content</a>
+
+<NavBar />
+
+<main id="content" tabindex="-1">
+    @Body
+</main>
+
+<SiteFooter />
+
+<ToastHost />

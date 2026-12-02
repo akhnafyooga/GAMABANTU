@@ -1,6 +1,267 @@
 @page "/"
 
-<PageTitle>GAMABANTU</PageTitle>
+<PageTitle>GAMABANTU · Help around campus, paid safely</PageTitle>
 
-<h1>GAMABANTU</h1>
-<p>A marketplace for everyday tasks around Universitas Gadjah Mada.</p>
+<div class="landing">
+    @* Hero ---------------------------------------------------------------- *@
+    <section class="hero" aria-labelledby="hero-title">
+        <img class="hero-photo" src="img/hero-student.png" alt="A UGM student smiling at his phone" />
+
+        <div class="hero-copy">
+            <p class="badge">
+                <span class="badge-icon"><img src="img/icons/check.svg" width="13" height="13" alt="" /></span>
+                Made for the UGM community
+            </p>
+            <h1 id="hero-title">Help around <br class="br-wide" />campus, paid <br class="br-wide" />safely.</h1>
+            <p class="hero-lede">
+                <span class="lede-wide">Post a task at a fixed price, get matched with a student Tasker nearby, and let escrow hold the money until the job is done.</span>
+                <span class="lede-compact">Post a task or find paid work around UGM.</span>
+            </p>
+            <div class="hero-actions">
+                <a class="btn btn-blue" href="post-task">
+                    Post a Task <img src="img/icons/arrow-right-white.svg" width="18" height="18" alt="" />
+                </a>
+                <a class="btn btn-outline btn-find" href="find-jobs">Find Jobs</a>
+            </div>
+        </div>
+
+        <div class="toasts" aria-hidden="true">
+            @foreach (var message in toastMessages)
+            {
+                <div class="toast">
+                    <span class="toast-avatar"><span class="toast-g">G</span></span>
+                    <span class="toast-app">GAMABANTU</span>
+                    <span class="toast-text">@message</span>
+                    <span class="toast-time">now</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    @* How it works ----------------------------------------------------------- *@
+    <section id="how-it-works" class="panel" aria-labelledby="how-title">
+        <header class="section-head centered">
+            <p class="label-pill">HOW IT WORKS</p>
+            <h2 id="how-title">From post to paid in four steps</h2>
+            <p class="section-lede">One simple flow for both sides: Open, Awaiting Payment, In Progress, Completed.</p>
+        </header>
+
+        <div class="steps">
+            @* Step 1 *@
+            <article class="step step-lime">
+                <div class="step-copy">
+                    <h3>Post a task</h3>
+                    <p>Pick a category, describe the job, pin a spot around UGM, and set one fixed price.</p>
+                </div>
+                <a class="step-btn btn-dark" href="post-task">Post a Task</a>
+                <div class="mock mock-form" aria-hidden="true">
+                    <div class="mock-row">
+                        <span class="mock-title">New Task</span>
+                        <span class="mock-meta">1 of 1</span>
+                    </div>
+                    <div class="pills">
+                        <span class="pill pill-dark"><img src="img/icons/cat-cleaning-sm-white.svg" width="14" height="14" alt="" />Room Cleaning</span>
+                        <span class="pill"><img src="img/icons/cat-delivery-sm.svg" width="14" height="14" alt="" />Delivery</span>
+                        <span class="pill"><img src="img/icons/cat-tutoring-sm.svg" width="14" height="14" alt="" />Tutoring</span>
+                    </div>
+                    <div class="field">
+                        <span class="mock-meta">Title</span>
+                        <span class="input">Clean my kos room</span>
+                    </div>
+                    <div class="field">
+                        <span class="mock-meta">Location</span>
+                        <span class="input"><img src="img/icons/pin.svg" width="15" height="15" alt="" />Pogung Baru, near Teknik</span>
+                    </div>
+                    <div class="field">
+                        <span class="mock-meta">Fixed price</span>
+                        <span class="input input-price">Rp 50.000</span>
+                    </div>
+                </div>
+            </article>
+
+            @* Step 2 *@
+            <article class="step step-blue">
+                <div class="step-copy wide">
+                    <h3>A Tasker claims it</h3>
+                    <p>Nearby Taskers see it in their feed. First claim wins, no double bookings.</p>
+                </div>
+                <a class="step-btn btn-white" href="find-jobs">Browse Jobs</a>
+                <div class="mock mock-job" aria-hidden="true">
+                    <div class="mock-row">
+                        <span class="pill"><img src="img/icons/cat-delivery-sm.svg" width="14" height="14" alt="" />Delivery</span>
+                        <span class="mock-meta">5 min ago</span>
+                    </div>
+                    <span class="mock-title">Pick up laundry from Kuningan</span>
+                    <span class="mock-meta with-icon"><img src="img/icons/pin-sm.svg" width="13" height="13" alt="" />Kuningan · 1.1 km</span>
+                    <div class="mock-row job-foot">
+                        <span class="price">Rp 25.000</span>
+                        <span class="mini-btn">Claim Offer</span>
+                    </div>
+                </div>
+            </article>
+
+            @* Step 3 *@
+            <article class="step step-dark">
+                <div class="step-copy wide">
+                    <h3>Pay into escrow</h3>
+                    <p>Pay with QRIS or Virtual Account. We hold it until you are happy.</p>
+                </div>
+                <a class="step-btn btn-lime" href="how-payments-work">Learn More</a>
+                <div class="mock mock-checkout" aria-hidden="true">
+                    <div class="mock-row">
+                        <span class="mock-title small">Escrow Checkout</span>
+                        <span class="badge-status verified"><img src="img/icons/check-circle-green.svg" width="13" height="13" alt="" />Verified</span>
+                    </div>
+                    <span class="amount">Rp 50.000</span>
+                    <div class="options">
+                        <span class="option selected"><img src="img/icons/qris.svg" width="16" height="16" alt="" />QRIS</span>
+                        <span class="option"><img src="img/icons/bank.svg" width="16" height="16" alt="" />VA</span>
+                    </div>
+                </div>
+            </article>
+
+            @* Step 4 *@
+            <article class="step step-lavender">
+                <div class="step-copy">
+                    <h3>Chat, finish, release</h3>
+                    <p>WhatsApp unlocks after payment. Confirm completion and the Tasker gets paid.</p>
+                </div>
+                <a class="step-btn btn-dark" href="my-posts">See an Example</a>
+                <div class="mock mock-progress" aria-hidden="true">
+                    <div class="mock-row">
+                        <span class="mock-title">Bathe &amp; groom my cat</span>
+                        <span class="badge-status in-progress"><span class="dot"></span>In Progress</span>
+                    </div>
+                    <div class="person">
+                        <span class="avatar">NP</span>
+                        <span>
+                            <span class="person-name">Nadia P.</span>
+                            <span class="mock-meta">Tasker · 23 tasks done</span>
+                        </span>
+                    </div>
+                    <span class="wide-btn whatsapp"><img src="img/icons/whatsapp.svg" width="18" height="18" alt="" />Chat with Tasker on WhatsApp</span>
+                    <span class="wide-btn">Confirm Completion</span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    @* Categories ------------------------------------------------------------- *@
+    <section id="categories" class="panel" aria-labelledby="categories-title">
+        <div class="categories-head">
+            <header class="section-head">
+                <p class="label-pill">CATEGORIES</p>
+                <h2 id="categories-title">What do you need help with?</h2>
+                <p class="section-lede">Five preset categories keep posting fast. Pick one, add details, done.</p>
+            </header>
+            <a class="btn btn-outline btn-sm" href="find-jobs">
+                See open jobs <img src="img/icons/arrow-up-right.svg" width="18" height="18" alt="" />
+            </a>
+        </div>
+
+        <ul class="categories">
+            @foreach (var category in categories)
+            {
+                <li>
+                    <a class="category" href="post-task">
+                        <span class="category-icon" style="background:@category.Tint">
+                            <img src="@category.Icon" width="26" height="26" alt="" />
+                        </span>
+                        <span class="category-body">
+                            <span class="category-name">@category.Name</span>
+                            <span class="category-text">@category.Text</span>
+                            <span class="category-price">@category.Price</span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+
+    @* Escrow trust ----------------------------------------------------------- *@
+    <section id="escrow" class="panel" aria-labelledby="escrow-title">
+        <header class="section-head centered">
+            <p class="label-pill">PAYMENT SECURITY</p>
+            <h2 id="escrow-title">Your money waits until the job is done</h2>
+            <p class="section-lede">No upfront transfers to strangers and no haggling over price. Every task runs through the same protected lifecycle.</p>
+        </header>
+
+        <ul class="trust">
+            @foreach (var (pill, text) in trustPoints)
+            {
+                <li>
+                    <span class="trust-pill">@pill</span>
+                    <span class="trust-stem" aria-hidden="true"></span>
+                    <span class="trust-rail" aria-hidden="true"></span>
+                    <span class="trust-text">@text</span>
+                </li>
+            }
+        </ul>
+
+        <p class="callout">
+            <span class="callout-icon"><img src="img/icons/shield.svg" width="20" height="20" alt="" /></span>
+            Your money is held safely by GAMABANTU until you confirm job completion.
+        </p>
+    </section>
+
+    @* Join CTA --------------------------------------------------------------- *@
+    <section class="join" aria-label="Get started">
+        <div class="cta cta-requester">
+            <div class="cta-copy">
+                <h2>Need a hand?</h2>
+                <p>Post your task in under a minute and pay only into escrow. No more chasing helpers on group chats.</p>
+            </div>
+            <a class="btn btn-lime" href="post-task">
+                Post a Task <img src="img/icons/arrow-right-dark.svg" width="18" height="18" alt="" />
+            </a>
+        </div>
+
+        <div class="cta cta-tasker">
+            <div class="cta-copy">
+                <h2>Free between classes?</h2>
+                <p>Claim nearby jobs and get paid the moment the customer confirms.</p>
+            </div>
+            <a class="btn btn-ink" href="find-jobs">Become a Tasker</a>
+            <div class="mock mock-earnings" aria-hidden="true">
+                <span class="mock-meta caps">THIS WEEK</span>
+                <span class="amount">Rp 350.000</span>
+                <div class="bars">
+                    @foreach (var (height, tone) in earningBars)
+                    {
+                        <span class="bar @tone" style="height:@(height)px"></span>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+@code {
+    private static readonly string[] toastMessages = ["Task posted.", "Raka claimed your task.", "Task completed."];
+
+    private sealed record Category(string Name, string Text, string Price, string Icon, string Tint);
+
+    private static readonly Category[] categories =
+    [
+        new("Room Cleaning", "Kos rooms, dorms, and small apartments.", "From Rp 40.000", "img/icons/cat-cleaning.svg", "var(--gb-sand)"),
+        new("Pet Grooming", "Bathing, brushing, and pet sitting.", "From Rp 50.000", "img/icons/cat-pet.svg", "var(--gb-green-soft)"),
+        new("Delivery", "Laundry, documents, groceries, food.", "From Rp 15.000", "img/icons/cat-delivery.svg", "var(--gb-sunken)"),
+        new("Tutoring", "Course help from senior students.", "From Rp 50.000", "img/icons/cat-tutoring.svg", "var(--gb-sand)"),
+        new("Custom", "Anything else you need a hand with.", "You set the price", "img/icons/cat-custom.svg", "var(--gb-sunken)"),
+    ];
+
+    private static readonly (string Pill, string Text)[] trustPoints =
+    [
+        ("Escrow", "Midtrans-secured payments"),
+        ("QRIS · VA", "Payment methods"),
+        ("1 Click", "Customer ⇄ Tasker switch"),
+        ("First Claim", "Wins the job, no double booking"),
+        ("UGM SSO", "Verified Google accounts"),
+    ];
+
+    private static readonly (int Height, string Tone)[] earningBars =
+    [
+        (40, "light"), (64, "dark"), (52, "light"), (88, "dark"), (70, "dark"), (34, "light"), (96, "blue"),
+    ];
+}
