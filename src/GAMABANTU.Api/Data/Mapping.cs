@@ -12,6 +12,14 @@ public static class Mapping
         ProofNote = t.ProofNote, ProofSubmitted = t.ProofSubmitted, CancelReason = t.CancelReason, ProblemReported = t.ProblemReported,
     };
 
+    /// <summary>The signed-in user's own account.</summary>
+    public static UserAccount ToAccount(this UserEntity u) => new()
+    {
+        Name = u.Name, Email = u.Email, WhatsApp = u.WhatsApp, Faculty = u.Faculty, Mode = u.Mode, Onboarded = u.Onboarded, JoinedAt = u.JoinedAt,
+        Prefs = new NotificationPrefs { Payments = u.NotifyPayments, Claims = u.NotifyClaims, Payouts = u.NotifyPayouts, NearbyJobs = u.NotifyNearbyJobs },
+        Payout = u.PayoutBank is null ? null : new PayoutAccount { Bank = u.PayoutBank, AccountNumber = u.PayoutAccountNumber ?? "", AccountName = u.PayoutAccountName ?? "" },
+    };
+
     /// <summary>Public view of a person. The WhatsApp number is never included here; see the contact rule in TaskRules.</summary>
     public static Person ToPerson(this UserEntity u, int tasksDone) => new()
     {

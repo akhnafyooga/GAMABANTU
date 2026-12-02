@@ -17,6 +17,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<UserEntity>(e =>
         {
             e.HasIndex(u => u.Email).IsUnique();
+            e.HasIndex(u => u.GoogleSubject).IsUnique();
+            e.Property(u => u.GoogleSubject).HasMaxLength(255);
             e.Property(u => u.Id).HasMaxLength(64);
             e.Property(u => u.Email).HasMaxLength(254);
             e.Property(u => u.Name).HasMaxLength(100);

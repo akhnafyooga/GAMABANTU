@@ -63,6 +63,14 @@ The API uses SQLite (`src/GAMABANTU.Api/gamabantu.db`). In Development it applie
 dotnet test --solution GAMABANTU.slnx
 ```
 
+Sign-in settings:
+
+| Setting | Purpose |
+| --- | --- |
+| `Auth:Google:ClientId` | OAuth client ID the client uses with Google Identity Services. `POST /api/auth/ugm` only accepts ID tokens issued for it. |
+| `Auth:DevSignIn` | Enables `POST /api/auth/dev` (name and UGM email, no Google). On in Development, never mapped in Production. |
+| `DataProtection:KeysPath` | Folder for the keys that encrypt session cookies. Set it to durable storage in deployment so restarts keep users signed in. |
+
 The [build workflow](.github/workflows/build.yml) restores, builds in Release mode, and publishes both projects on pull requests and pushes to `main`.
 
 ## Implementation order

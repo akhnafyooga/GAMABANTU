@@ -6,6 +6,8 @@ public sealed class UserEntity
 {
     public string Id { get; set; } = "";
     public string Email { get; set; } = "";
+    /// <summary>Google's stable account id ("sub"). Null for seeded users until they first sign in.</summary>
+    public string? GoogleSubject { get; set; }
     public string Name { get; set; } = "";
     public string Faculty { get; set; } = "UGM student";
     public string WhatsApp { get; set; } = "";
