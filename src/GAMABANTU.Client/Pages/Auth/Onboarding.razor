@@ -5,9 +5,9 @@
 <AuthShell Headline="Two quick things first.">
     <div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
     <p class="g-eyebrow">Step 2 of 2</p>
-    <h2 class="g-title" style="font-size:40px">Finish your account</h2>
+    <h2 class="g-title sm">Finish your account</h2>
 
-    <form @onsubmit="Submit" novalidate style="margin-top:22px">
+    <form @onsubmit="Submit" novalidate class="g-mt-6">
         <label class="g-field">
             <span class="g-label">WhatsApp number</span>
             <span class="g-input-group">
@@ -17,8 +17,8 @@
             <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
         </label>
 
-        <fieldset class="g-field" style="border:0;padding:0;margin-top:22px">
-            <legend class="g-label" style="margin-bottom:10px">How do you want to start?</legend>
+        <fieldset class="g-field g-fieldset g-mt-6">
+            <legend class="g-label g-mb-3">How do you want to start?</legend>
             @foreach (var (value, title, text, icon) in modes)
             {
                 <button type="button" class="g-choice @(mode == value ? "selected" : null)" aria-label="@title: @text" aria-pressed="@(mode == value ? "true" : "false")" @onclick="() => mode = value">
@@ -31,9 +31,9 @@
 
         @if (error is not null)
         {
-            <p class="g-error" style="margin-top:10px" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+            <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p>
         }
-        <button type="submit" class="g-btn lg block" style="margin-top:22px">Continue</button>
+        <button type="submit" class="g-btn lg block g-mt-6">Continue</button>
     </form>
 </AuthShell>
 

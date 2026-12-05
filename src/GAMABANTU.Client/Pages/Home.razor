@@ -164,7 +164,7 @@
             {
                 <li>
                     <a class="category" href="post-task">
-                        <span class="category-icon" style="background:@category.Tint">
+                        <span class="category-icon">
                             <img src="@category.Icon" width="26" height="26" alt="" />
                         </span>
                         <span class="category-body">
@@ -240,15 +240,15 @@
 @code {
     private static readonly string[] toastMessages = ["Task posted.", "Raka claimed your task.", "Task completed."];
 
-    private sealed record Category(string Name, string Text, string Price, string Icon, string Tint);
+    private sealed record Category(string Name, string Text, string Price, string Icon);
 
     private static readonly Category[] categories =
     [
-        new("Room Cleaning", "Kos rooms, dorms, and small apartments.", "From Rp 40.000", "img/icons/cat-cleaning.svg", "var(--gb-sand)"),
-        new("Pet Grooming", "Bathing, brushing, and pet sitting.", "From Rp 50.000", "img/icons/cat-pet.svg", "var(--gb-green-soft)"),
-        new("Delivery", "Laundry, documents, groceries, food.", "From Rp 15.000", "img/icons/cat-delivery.svg", "var(--gb-sunken)"),
-        new("Tutoring", "Course help from senior students.", "From Rp 50.000", "img/icons/cat-tutoring.svg", "var(--gb-sand)"),
-        new("Custom", "Anything else you need a hand with.", "You set the price", "img/icons/cat-custom.svg", "var(--gb-sunken)"),
+        new("Room Cleaning", "Kos rooms, dorms, and small apartments.", "From Rp 40.000", "img/icons/cat-cleaning.svg"),
+        new("Pet Grooming", "Bathing, brushing, and pet sitting.", "From Rp 50.000", "img/icons/cat-pet.svg"),
+        new("Delivery", "Laundry, documents, groceries, food.", "From Rp 15.000", "img/icons/cat-delivery.svg"),
+        new("Tutoring", "Course help from senior students.", "From Rp 50.000", "img/icons/cat-tutoring.svg"),
+        new("Custom", "Anything else you need a hand with.", "You set the price", "img/icons/cat-custom.svg"),
     ];
 
     private static readonly (string Pill, string Text)[] trustPoints =

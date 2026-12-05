@@ -2,7 +2,7 @@
 
 @* WhatsApp handoff: only reachable once the escrow payment is verified. Opens wa.me with an editable message. *@
 <Modal Open="Open" OpenChanged="OpenChanged" Title="Chat on WhatsApp" Subtitle="Opens in a new tab.">
-    <div class="g-row" style="margin-bottom:12px">
+    <div class="g-row g-mb-3">
         <span class="g-avatar sm">@Contact.Initials</span>
         <span>
             <strong>@Contact.Name</strong><br />
@@ -14,7 +14,7 @@
         <textarea class="g-textarea" @bind="message" @bind:event="oninput"></textarea>
         
     </label>
-    <a class="g-btn whatsapp lg block" style="margin-top:16px" href="@Link" target="_blank" rel="noopener" @onclick="() => OpenChanged.InvokeAsync(false)">
+    <a class="g-btn whatsapp lg block g-mt-4" href="@Link" target="_blank" rel="noopener" @onclick="() => OpenChanged.InvokeAsync(false)">
         <img src="img/icons/whatsapp.svg" width="18" height="18" alt="" /> Open WhatsApp
     </a>
 </Modal>

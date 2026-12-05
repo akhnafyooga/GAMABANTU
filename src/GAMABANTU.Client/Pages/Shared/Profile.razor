@@ -7,9 +7,9 @@
     <div class="profile">
         <span class="g-avatar xl @(isMe ? "me" : null)">@p.Initials</span>
         <div class="g-stack tight">
-            <h1 class="g-title" style="font-size:40px">@p.Name</h1>
+            <h1 class="g-title sm">@p.Name</h1>
             <p class="g-small g-muted">UGM student · @p.Faculty · Member since @Fmt.Month(p.JoinedAt)</p>
-            <div class="g-row" style="margin-top:6px">
+            <div class="g-row g-mt-2">
                 <span class="g-badge done"><Icon Name="shield" Size="12" /> Verified UGM account</span>
                 @if (isMe)
                 {
@@ -19,10 +19,10 @@
         </div>
     </div>
 
-    <div class="g-ledger" style="margin-top:24px">
+    <div class="g-ledger g-mt-6">
         <div class="em">
             <span class="g-stat-label">Rating</span>
-            <span class="g-stat" style="display:block">@r.Label</span>
+            <span class="g-stat g-block">@r.Label</span>
             @if (r.Count > 0)
             {
                 <span class="note"><Stars Value="r.Average" Size="14" /></span>
@@ -30,11 +30,11 @@
         </div>
         <div>
             <span class="g-stat-label">Tasks done</span>
-            <span class="g-stat" style="display:block">@p.TasksDone</span>
+            <span class="g-stat g-block">@p.TasksDone</span>
         </div>
         <div>
             <span class="g-stat-label">Reviews</span>
-            <span class="g-stat" style="display:block">@r.Count</span>
+            <span class="g-stat g-block">@r.Count</span>
         </div>
     </div>
 
@@ -59,7 +59,7 @@
                     </div>
                     @if (!string.IsNullOrEmpty(review.Comment))
                     {
-                        <p class="g-body g-quote" style="margin-top:8px">“@review.Comment”</p>
+                        <p class="g-body g-quote g-mt-2">“@review.Comment”</p>
                     }
                 </li>
             }

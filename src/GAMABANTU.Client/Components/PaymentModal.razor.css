@@ -10,7 +10,7 @@
 .qr {
     width: 190px;
     height: 190px;
-    padding: 10px;
+    padding: var(--gb-sp-3);
     border: 1px solid var(--gb-line);
     border-radius: var(--gb-r-md);
     background: var(--gb-surface);
@@ -23,9 +23,9 @@
     align-items: center;
     gap: var(--gb-sp-2);
     width: 100%;
-    padding: 18px;
+    padding: var(--gb-sp-5);
     border-radius: var(--gb-r-md);
-    background: #fbf1dc;
+    background: var(--gb-sunken);
 }
 
 .va strong {

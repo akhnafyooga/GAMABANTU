@@ -13,8 +13,8 @@
             @foreach (var group in Matches.GroupBy(f => f.Topic))
             {
                 <section>
-                    <h2 class="g-h2" style="margin:12px 0 10px">@group.Key</h2>
-                    <div class="g-stack" style="gap:10px">
+                    <h2 class="g-h2 g-mt-3 g-mb-3">@group.Key</h2>
+                    <div class="g-stack tight">
                         @foreach (var faq in group)
                         {
                             <details class="g-card tight faq" open="@(!string.IsNullOrWhiteSpace(query))">
@@ -30,8 +30,8 @@
         <aside class="g-stack">
             <div class="g-card dark">
                 <p class="g-card-title">Still stuck?</p>
-                <p class="g-muted" style="font-size:14px;line-height:1.5">Our student support team replies on WhatsApp between 08:00 and 21:00 WIB.</p>
-                <a class="g-btn whatsapp block" style="margin-top:16px" target="_blank" rel="noopener" href="https://wa.me/6281200000000?text=@Uri.EscapeDataString("Hi GAMABANTU support, I need help with ")">
+                <p class="g-small g-muted">Our student support team replies on WhatsApp between 08:00 and 21:00 WIB.</p>
+                <a class="g-btn whatsapp block g-mt-4" target="_blank" rel="noopener" href="https://wa.me/6281200000000?text=@Uri.EscapeDataString("Hi GAMABANTU support, I need help with ")">
                     <Icon Name="chat" /> Chat with support
                 </a>
             </div>

@@ -12,7 +12,7 @@ svg {
 }
 
 .campus {
-    fill: var(--gb-green-dark);
+    fill: var(--gb-ink-2);
     font: 700 11px var(--gb-font-body);
     letter-spacing: 0.08em;
 }
@@ -22,7 +22,7 @@ svg {
     stroke: rgba(17, 17, 17, 0.08);
 }
 
-.pip { fill: var(--gb-brown); }
+.pip { fill: var(--gb-text-3); }
 
 .label-text {
     fill: var(--gb-ink);
@@ -32,20 +32,20 @@ svg {
 .interactive .spot { cursor: pointer; }
 .interactive .spot:hover .label { stroke: var(--gb-ink); }
 .spot:focus { outline: none; }
-.spot:focus-visible .label { stroke: var(--gb-green); stroke-width: 2; }
+.spot:focus-visible .label { stroke: var(--gb-ink); stroke-width: 2; }
 
 .spot.selected .label { fill: var(--gb-ink); }
 .spot.selected .label-text { fill: #fff; }
-.spot.selected .pip { fill: var(--gb-gold); }
+.spot.selected .pip { fill: var(--gb-lime); }
 
 .hint {
     position: absolute;
     left: 10px;
     bottom: 10px;
-    padding: 5px 10px;
+    padding: var(--gb-sp-1) var(--gb-sp-3);
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.92);
     font-size: 12px;
 }
 
-.spot-select { margin-top: 10px; }
+.spot-select { margin-top: var(--gb-sp-3); }

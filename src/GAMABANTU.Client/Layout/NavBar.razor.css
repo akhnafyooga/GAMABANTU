@@ -7,7 +7,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 0 21px 0 23px;
+    padding: 0 var(--gb-edge);
     background: var(--gb-ink);
     font-family: var(--gb-font-nav);
 }
@@ -26,7 +26,7 @@
     width: 33px;
     height: 33px;
     border-radius: 50%;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     color: var(--gb-ink);
     font-size: 19px;
     font-weight: 700;
@@ -104,7 +104,7 @@
 
 .login {
     width: 99px;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     color: var(--gb-ink);
     transition: filter 0.15s ease;
 }
@@ -259,7 +259,7 @@
 /* Below the desktop pill width, switch to the compact mobile navbar. */
 @media (max-width: 1000px) {
     .navbar {
-        padding: 0 16px 0 13px;
+        padding: 0 var(--gb-edge);
     }
 
     .brand {
@@ -333,7 +333,7 @@
     padding: 0 4px;
     border: 2px solid var(--gb-ink);
     border-radius: 9px;
-    background: var(--gb-brown);
+    background: var(--gb-text-3);
     color: #fff;
     font-size: 10px;
 }
@@ -344,7 +344,7 @@
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     color: var(--gb-ink);
     font-size: 12px;
     font-weight: 800;
@@ -384,7 +384,7 @@
 .text-button {
     border: 0;
     background: none;
-    color: var(--gb-gold);
+    color: var(--gb-lime);
     font: 700 12px var(--gb-font-nav);
     cursor: pointer;
 }
@@ -409,7 +409,7 @@
     background: transparent;
 }
 
-.unread-item .notice-dot { background: var(--gb-gold); }
+.unread-item .notice-dot { background: var(--gb-lime); }
 
 .notice-text {
     display: block;
@@ -470,12 +470,12 @@
 }
 
 .account-link:hover { background: rgba(60, 60, 60, 0.95); }
-.logout { margin-top: 6px; color: var(--gb-gold); }
+.logout { margin-top: 6px; color: var(--gb-lime); }
 
 .mobile-item.dashboard {
     justify-content: center;
     margin-bottom: 8px;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     color: var(--gb-ink);
 }
 
@@ -488,4 +488,11 @@
 
 @media (max-width: 420px) {
     .brand-name { display: none; }
+}
+
+/* Finger-sized controls on touch screens and phones. */
+@media (pointer: coarse), (max-width: 640px) {
+    .login, .mobile-menu-button, .icon-button, .avatar-button { height: 44px; border-radius: 22px; }
+    .icon-button, .avatar-button { width: 44px; }
+    .brand { min-height: 44px; }
 }

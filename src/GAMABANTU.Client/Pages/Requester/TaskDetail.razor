@@ -8,8 +8,7 @@
     <AppPage BackHref="my-posts" BackLabel="My Posts">
         <div class="g-head">
             <div>
-                <div class="g-row" style="margin-bottom:10px">
-                    <CategoryPill Category="task.Category" />
+                <div class="g-row g-mb-3">
                     <StatusBadge Status="task.Status" />
                     @if (task.ProblemReported)
                     {
@@ -17,11 +16,11 @@
                     }
                 </div>
                 <h1 class="g-title">@task.Title</h1>
-                <p class="g-small g-muted" style="margin-top:8px">
+                <p class="g-small g-muted g-mt-2">
                     <Icon Name="pin" Size="14" /> @task.Location · Posted @Fmt.Ago(task.CreatedAt)@(task.UpdatedAt is { } u && task.Status == JobStatus.Open ? $" · edited {Fmt.Ago(u)}" : "")
                 </p>
             </div>
-            <div class="g-stack tight" style="align-items:flex-end">
+            <div class="g-stack tight end">
                 <span class="g-price lg">@Fmt.Rp(task.Price)</span>
                 @if (TaskRules.CanEdit(task))
                 {
@@ -46,16 +45,10 @@
                         <ProofGallery Task="task" />
                         @if (!string.IsNullOrEmpty(task.ProofNote))
                         {
-                            <p class="g-notice grey g-quote" style="margin-top:12px">“@task.ProofNote”</p>
+                            <p class="g-notice grey g-quote g-mt-3">“@task.ProofNote”</p>
                         }
                     </div>
                 }
-
-                <div class="g-card">
-                    <p class="g-card-title">Location</p>
-                    <CampusMap Value="@task.Location" />
-                    <p class="g-small g-muted" style="margin-top:8px">@task.Location, around the UGM campus</p>
-                </div>
             </div>
 
             <aside class="g-stack g-aside-first">
@@ -65,7 +58,7 @@
                         <div class="g-card dark">
                             <p class="g-card-title">Waiting for a Tasker</p>
                             <p class="g-small g-muted">Nothing to pay yet. We’ll notify you when someone claims it.</p>
-                            <button type="button" class="g-btn ghost block" style="margin-top:16px" @onclick="() => cancelOpen = true">Cancel task</button>
+                            <button type="button" class="g-btn ghost block g-mt-4" @onclick="() => cancelOpen = true">Cancel task</button>
                             <div class="g-sandbox"><strong>Sandbox</strong> Auto-claims in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Claim it now</button></div>
                         </div>
                         break;
@@ -74,27 +67,20 @@
                         <div class="g-card dark">
                             <p class="g-card-title">@tasker.FirstName is ready to help</p>
                             <p class="g-small g-muted"><Icon Name="shield" Size="14" /> Held in escrow until you confirm the job is done.</p>
-                            <button type="button" class="g-btn blue lg block" style="margin-top:16px" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
-                            <button type="button" class="g-btn locked block" style="margin-top:10px" disabled><Icon Name="lock" /> Chat on WhatsApp</button>
-                            <p class="g-hint" style="margin-top:8px;text-align:center">Unlocks after payment</p>
-                            <button type="button" class="g-link" style="display:block;margin:14px auto 0" @onclick="() => cancelOpen = true">Cancel task</button>
+                            <button type="button" class="g-btn primary lg block g-mt-4" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
+                            <button type="button" class="g-link g-block g-mt-4 g-mx-auto" @onclick="() => cancelOpen = true">Cancel task</button>
                         </div>
                         break;
 
                     case JobStatus.InProgress:
                         <div class="g-card dark">
-                            <div class="g-row top">
-                                <span class="g-icon-tile green"><Icon Name="check-circle" /></span>
-                                <span class="g-list-main">
-                                    <strong>Payment received</strong>
-                                    <span class="g-small g-muted">@Fmt.Rp(task.Price) held in escrow</span>
-                                </span>
-                            </div>
-                            <button type="button" class="g-btn blue block" style="margin-top:16px" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
-                            <button type="button" class="g-btn ghost block" style="margin-top:10px" @onclick="() => chatOpen = true"><Icon Name="chat" /> Chat on WhatsApp</button>
+                            <p class="g-card-title">Payment received</p>
+                            <p class="g-small g-muted">@Fmt.Rp(task.Price) held in escrow</p>
+                            <button type="button" class="g-btn primary block g-mt-4" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
+                            <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => chatOpen = true"><Icon Name="chat" /> Chat on WhatsApp</button>
                             @if (!task.ProofSubmitted)
                             {
-                                <p class="g-hint" style="margin-top:10px">No photos from @tasker.FirstName yet.</p>
+                                <p class="g-hint g-mt-3">No photos from @tasker.FirstName yet.</p>
                                 <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">@tasker.FirstName sends proof photos</button></div>
                             }
                         </div>
@@ -104,8 +90,8 @@
                         <div class="g-card done-card">
                             <span class="big-check"><Icon Name="check" Size="30" /></span>
                             <StatusBadge Status="task.Status" />
-                            <p class="g-small g-muted" style="margin-top:10px">@Fmt.Rp(task.Price) was released to @tasker.Name@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
-                            <a class="g-btn ghost block" style="margin-top:16px" href="post-task?from=@task.Id"><Icon Name="refresh" /> Request again</a>
+                            <p class="g-small g-muted g-mt-3">@Fmt.Rp(task.Price) was released to @tasker.Name@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
+                            <a class="g-btn ghost block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Request again</a>
                         </div>
                         <ReviewPanel Task="task" OtherId="@task.TaskerId" />
                         break;
@@ -114,7 +100,7 @@
                         <div class="g-card">
                             <p class="g-card-title">Task cancelled</p>
                             <p class="g-small g-muted">Nothing was charged.</p>
-                            <a class="g-btn block" style="margin-top:16px" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post again</a>
+                            <a class="g-btn block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post again</a>
                         </div>
                         break;
                 }
@@ -126,7 +112,7 @@
 
                 @if (TaskRules.CanReport(task))
                 {
-                    <button type="button" class="g-link danger" style="align-self:center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
+                    <button type="button" class="g-link danger g-self-center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
                 }
                 else if (task.ProblemReported)
                 {
@@ -154,12 +140,12 @@
         {
             <ProofGallery Task="task" />
         }
-        <dl class="g-kv-list boxed" style="margin-top:14px">
+        <dl class="g-kv-list boxed g-mt-4">
             <div class="g-kv"><dt>Paid to</dt><dd>@tasker.Name</dd></div>
             <div class="g-kv"><dt>Amount</dt><dd>@Fmt.Rp(task.Price)</dd></div>
         </dl>
-        <button type="button" class="g-btn lg block" style="margin-top:18px" @onclick="Confirm">Yes, it’s done</button>
-        <button type="button" class="g-btn ghost block" style="margin-top:10px" @onclick="() => confirmOpen = false">Not yet</button>
+        <button type="button" class="g-btn lg block g-mt-5" @onclick="Confirm">Yes, it’s done</button>
+        <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => confirmOpen = false">Not yet</button>
     </Modal>
 
     <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "It’s removed from the feed. No charge." : $"{tasker.FirstName} will be told. No charge.")">
@@ -172,8 +158,8 @@
                 }
             </select>
         </label>
-        <button type="button" class="g-btn danger lg block" style="margin-top:18px" @onclick="CancelTask">Yes, cancel</button>
-        <button type="button" class="g-btn ghost block" style="margin-top:10px" @onclick="() => cancelOpen = false">Keep it</button>
+        <button type="button" class="g-btn danger lg block g-mt-5" @onclick="CancelTask">Yes, cancel</button>
+        <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => cancelOpen = false">Keep it</button>
     </Modal>
 }
 

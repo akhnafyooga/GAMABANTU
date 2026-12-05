@@ -8,7 +8,7 @@
     <AppPage BackHref="my-jobs" BackLabel="My Active Jobs" Title="Send completion photos">
         <div class="g-split">
             <div class="g-card">
-                <div class="g-row" style="margin-bottom:18px">
+                <div class="g-row g-mb-5">
                     <CategoryIcon Category="job.Category" />
                     <span><strong>@job.Title</strong><br /><span class="g-small g-muted">@job.Location · @Fmt.Rp(job.Price)</span></span>
                 </div>
@@ -28,21 +28,21 @@
                         {
                             <label class="g-photo add">
                                 <InputFile accept="image/*" OnChange="Add" class="file" />
-                                <span class="g-stack tight" style="align-items:center"><Icon Name="camera" Size="24" />@(index == 0 ? "Add a photo" : "Add a second photo (optional)")</span>
+                                <span class="g-stack tight center"><Icon Name="camera" Size="24" />@(index == 0 ? "Add a photo" : "Add a second photo (optional)")</span>
                             </label>
                         }
                     }
                 </div>
                 @if (loading)
                 {
-                    <p class="g-hint" style="margin-top:8px">Preparing photo…</p>
+                    <p class="g-hint g-mt-2">Preparing photo…</p>
                 }
                 @if (error is not null)
                 {
-                    <p class="g-error" style="margin-top:8px" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+                    <p class="g-error g-mt-2" role="alert"><Icon Name="alert" Size="14" /> @error</p>
                 }
 
-                <label class="g-field" style="margin-top:20px">
+                <label class="g-field g-mt-5">
                     <span class="g-label">Note for @requester.FirstName (optional)</span>
                     <textarea class="g-textarea" maxlength="300" placeholder="e.g. Where you left things, or anything they should check." @bind="note"></textarea>
                 </label>
@@ -51,7 +51,7 @@
             <aside class="g-stack">
                 <div class="g-card dark">
                     <p class="g-h3"><Icon Name="shield" /> @Fmt.Rp(job.Price) is ready for you</p>
-                    <p class="g-small g-muted" style="margin-top:6px">Paid out when @requester.FirstName confirms.</p>
+                    <p class="g-small g-muted g-mt-2">Paid out when @requester.FirstName confirms.</p>
                 </div>
                 <button type="button" class="g-btn lg block" disabled="@(photos.Count == 0 || loading)" @onclick="Submit"><Icon Name="camera" /> Send photos</button>
             </aside>

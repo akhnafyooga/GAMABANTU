@@ -3,9 +3,9 @@
 @* Stylised map of the area around UGM. Interactive when Selected has a callback, otherwise shows one pin. *@
 <div class="map @(Interactive ? "interactive" : null)">
     <svg viewBox="0 0 600 320" role="@(Interactive ? "group" : "img")" aria-label="@(Interactive ? "Pick a spot around UGM" : $"Map showing {Value}")">
-        <rect width="600" height="320" fill="#ece6d8" />
-        <rect x="200" y="92" width="230" height="140" rx="26" fill="#d6e7c8" />
-        <rect x="420" y="190" width="150" height="80" rx="20" fill="#dbe9cd" />
+        <rect width="600" height="320" fill="#efeee9" />
+        <rect x="200" y="92" width="230" height="140" rx="26" fill="#e3e2dc" />
+        <rect x="420" y="190" width="150" height="80" rx="20" fill="#e3e2dc" />
         <g stroke="#fff" stroke-linecap="round">
             <path d="M0 82 H600" stroke-width="12" />
             <path d="M0 246 H600" stroke-width="12" />
@@ -28,7 +28,7 @@
                    @onclick="() => Pick(spot.Name)" @onkeydown="e => OnKey(e, spot.Name)">
                     @if (selected)
                     {
-                        <path d="M0 -6 c-8 -10 -12 -15 -12 -21 a12 12 0 1 1 24 0 c0 6 -4 11 -12 21z" fill="var(--gb-brown)" stroke="#fff" stroke-width="2" />
+                        <path d="M0 -6 c-8 -10 -12 -15 -12 -21 a12 12 0 1 1 24 0 c0 6 -4 11 -12 21z" fill="var(--gb-text-3)" stroke="#fff" stroke-width="2" />
                         <circle cx="0" cy="-27" r="4.5" fill="#fff" />
                     }
                     <rect x="@(-LabelWidth(spot.Name) / 2)" y="2" width="@LabelWidth(spot.Name)" height="24" rx="12" class="label" />

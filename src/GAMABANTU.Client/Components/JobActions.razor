@@ -11,7 +11,7 @@
                 <p class="g-card-title">Waiting for payment</p>
             }
             <p class="g-small"><Icon Name="clock" Size="15" /> Don’t start until @requester.FirstName has paid.</p>
-            <button type="button" class="g-link danger" style="margin-top:12px" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
+            <button type="button" class="g-link danger g-mt-3" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
             <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Paid">@requester.FirstName completes the payment</button></div>
         </div>
         <Modal @bind-Open="releaseOpen" Title="Release this job?" Subtitle="It goes back to the feed. No money has moved.">
@@ -24,8 +24,8 @@
                     }
                 </select>
             </label>
-            <button type="button" class="g-btn danger lg block" style="margin-top:18px" @onclick="Release">Release job</button>
-            <button type="button" class="g-btn ghost block" style="margin-top:10px" @onclick="() => releaseOpen = false">Keep it</button>
+            <button type="button" class="g-btn danger lg block g-mt-5" @onclick="Release">Release job</button>
+            <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => releaseOpen = false">Keep it</button>
         </Modal>
         break;
 
@@ -34,14 +34,14 @@
             @if (!Compact)
             {
                 <p class="g-card-title">Payment received</p>
-                <p class="g-small g-muted" style="margin-bottom:14px">@Fmt.Rp(Job.Price) held in escrow</p>
+                <p class="g-small g-muted g-mb-4">@Fmt.Rp(Job.Price) held in escrow</p>
             }
             @if (Job.ProofSubmitted)
             {
                 <p class="g-notice green"><Icon Name="check-circle" /> Photos sent. Waiting for @requester.FirstName to confirm.</p>
                 <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Confirmed">@requester.FirstName confirms the job</button></div>
             }
-            <div class="g-row" style="margin-top:12px">
+            <div class="g-row g-mt-3">
                 <button type="button" class="g-btn whatsapp sm" @onclick="() => chatOpen = true"><Icon Name="chat" Size="16" /> Chat on WhatsApp</button>
                 @if (TaskRules.CanSubmitProof(Job))
                 {
@@ -58,7 +58,7 @@
             <p class="g-small g-strong"><Icon Name="wallet" Size="15" /> @Fmt.Rp(Job.Price) added to your earnings</p>
             @if (!Compact)
             {
-                <a class="g-btn lime block" style="margin-top:14px" href="earnings">View earnings</a>
+                <a class="g-btn primary block g-mt-4" href="earnings">View earnings</a>
             }
         </div>
         break;

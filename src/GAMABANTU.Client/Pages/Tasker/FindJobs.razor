@@ -6,48 +6,31 @@
     <div class="filters">
         <span class="g-input-group search"><span class="g-prefix" aria-hidden="true"><Icon Name="search" /></span><input class="g-input" type="search" placeholder="Search jobs, e.g. laundry" aria-label="Search jobs" @bind="query" @bind:event="oninput" /></span>
         <div class="g-chips" role="radiogroup" aria-label="Category">
-            <button type="button" role="radio" aria-checked="@(category is null ? "true" : "false")" class="g-chip @(category is null ? "active" : null)" @onclick="() => category = null">All categories</button>
+            <button type="button" role="radio" aria-checked="@(category is null ? "true" : "false")" class="g-chip @(category is null ? "active" : null)" @onclick="() => category = null">All</button>
             @foreach (var c in Catalog.Categories)
             {
                 <button type="button" role="radio" aria-checked="@(category == c.Key ? "true" : "false")" class="g-chip @(category == c.Key ? "active" : null)" @onclick="() => category = c.Key">
-                    <img src="@c.Icon" width="14" height="14" alt="" />@c.Name
+                    @c.Name
                 </button>
             }
-        </div>
-        <div class="g-chips" role="radiogroup" aria-label="Price">
-            @foreach (var (key, label, _) in priceBands)
-            {
-                <button type="button" role="radio" aria-checked="@(band == key ? "true" : "false")" class="g-chip @(band == key ? "active" : null)" @onclick="() => band = key">@label</button>
-            }
-            <label class="sort">
-                <span class="g-small g-muted">Sort</span>
-                <select class="g-input" @bind="sort" aria-label="Sort jobs">
-                    <option value="new">Newest</option>
-                    <option value="high">Highest pay</option>
-                    <option value="low">Lowest pay</option>
-                </select>
-            </label>
         </div>
     </div>
 
     @{ var jobs = Results.ToList(); }
-    <p class="g-small g-muted" style="margin:18px 0 12px" aria-live="polite">@jobs.Count result@(jobs.Count == 1 ? "" : "s")</p>
+    <p class="g-small g-muted g-mt-5 g-mb-3" aria-live="polite">@jobs.Count result@(jobs.Count == 1 ? "" : "s")</p>
 
     @if (jobs.Count == 0)
     {
         <div class="g-empty">
-            <span class="g-icon-tile"><Icon Name="search" /></span>
             <p class="g-h2">No jobs match</p>
-            <p class="g-muted">Try another keyword, category or price range.</p>
-            <button type="button" class="g-btn outline" style="margin-top:14px" @onclick="Reset">Clear filters</button>
+            <p class="g-muted">Try another keyword or category.</p>
+            <button type="button" class="g-btn outline g-mt-4" @onclick="Reset">Clear filters</button>
         </div>
     }
 
     <div class="g-grid-3">
         @foreach (var job in jobs)
         {
-            var poster = Market.PersonOf(job.RequesterId);
-            var pr = Market.RatingOf(job.RequesterId);
             <a class="g-ticket v" href="jobs/@job.Id">
                 <span class="g-ticket-main">
                     <span class="g-row between">
@@ -56,17 +39,9 @@
                     </span>
                     <span class="g-h3 job-title">@job.Title</span>
                     <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location</span>
-                    <span class="g-row" style="gap:8px">
-                        <span class="g-small">@poster.Name</span>
-                        @if (pr.Count > 0)
-                        {
-                            <span class="g-rating g-xs"><Stars Value="pr.Average" Size="12" /> @pr.Label</span>
-                        }
-                    </span>
                 </span>
                 <span class="g-ticket-stub">
                     <span class="g-price">@Fmt.Rp(job.Price)</span>
-                    <span class="g-btn sm">View job</span>
                 </span>
             </a>
         }
@@ -76,18 +51,8 @@
 @code {
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
 
-    private static readonly (string Key, string Label, Func<int, bool> Match)[] priceBands =
-    [
-        ("any", "Any pay", _ => true),
-        ("lt50", "Up to Rp 50.000", p => p <= 50_000),
-        ("50to100", "Rp 50.000 – 100.000", p => p is > 50_000 and <= 100_000),
-        ("gt100", "Over Rp 100.000", p => p > 100_000),
-    ];
-
     private string query = "";
     private Category? category;
-    private string band = "any";
-    private string sort = "new";
 
     protected override void OnParametersSet() => query = Query ?? query;
 
@@ -95,17 +60,11 @@
     {
         get
         {
-            var match = priceBands.First(b => b.Key == band).Match;
             var q = query.Trim();
-            var jobs = Market.OpenJobs.Where(j =>
-                (category is null || j.Category == category) && match(j.Price) &&
-                (q.Length == 0 || j.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Details.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Location.Contains(q, StringComparison.OrdinalIgnoreCase)));
-            return sort switch
-            {
-                "high" => jobs.OrderByDescending(j => j.Price),
-                "low" => jobs.OrderBy(j => j.Price),
-                _ => jobs.OrderByDescending(j => j.CreatedAt),
-            };
+            return Market.OpenJobs.Where(j =>
+                (category is null || j.Category == category) &&
+                (q.Length == 0 || j.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Details.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Location.Contains(q, StringComparison.OrdinalIgnoreCase)))
+                .OrderByDescending(j => j.CreatedAt);
         }
     }
 
@@ -113,6 +72,5 @@
     {
         query = "";
         category = null;
-        band = "any";
     }
 }

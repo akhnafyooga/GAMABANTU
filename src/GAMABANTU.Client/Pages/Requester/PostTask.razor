@@ -9,7 +9,7 @@
              BackHref="@(editing is null ? "dashboard" : $"tasks/{editing.Id}")" BackLabel="@(editing is null ? "Dashboard" : "Back to task")">
         @if (source is not null)
         {
-            <p class="g-notice blue" style="margin-bottom:20px"><Icon Name="refresh" /> Pre-filled from “@source.Title”. Change anything before posting.</p>
+            <p class="g-notice blue g-mb-5"><Icon Name="refresh" /> Pre-filled from “@source.Title”. Change anything before posting.</p>
         }
         <form class="g-split" @onsubmit="Submit" novalidate>
             <div class="g-card">
@@ -53,7 +53,7 @@
                             <input class="g-input" inputmode="numeric" aria-label="Price in rupiah" value="@PriceText" @onchange="OnPriceChanged" aria-invalid="@Invalid("price")" />
                         </span>
                     </label>
-                    <div class="g-chips" style="margin-top:12px">
+                    <div class="g-chips g-mt-3">
                         @foreach (var p in Catalog.PricePresets)
                         {
                             <button type="button" class="g-chip @(price == p ? "active" : null)" @onclick="() => price = p">@Fmt.Rp(p)</button>
@@ -61,7 +61,7 @@
                     </div>
                     @if (Catalog.Of(category).FromPrice > 0)
                     {
-                        <p class="g-hint" style="margin-top:12px">Usually from @Fmt.Rp(Catalog.Of(category).FromPrice)</p>
+                        <p class="g-hint g-mt-3">Usually from @Fmt.Rp(Catalog.Of(category).FromPrice)</p>
                     }
                 </div>
 
@@ -72,14 +72,14 @@
                         <div class="g-kv"><dt>Location</dt><dd>@(location ?? "—")</dd></div>
                         <div class="g-kv"><dt>Price</dt><dd>@Fmt.Rp(price)</dd></div>
                     </dl>
-                    <p class="g-notice green" style="margin-top:12px"><Icon Name="shield" /> You pay only after someone claims it.</p>
+                    <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay only after someone claims it.</p>
                 </div>
 
                 @if (errors.Count > 0)
                 {
                     <div class="g-notice red" role="alert">
                         <Icon Name="alert" />
-                        <ul style="margin:0;padding-left:18px">
+                        <ul class="g-bullets">
                             @foreach (var e in errors.Values)
                             {
                                 <li>@e</li>
@@ -87,7 +87,7 @@
                         </ul>
                     </div>
                 }
-                <button type="submit" class="g-btn blue lg block" disabled="@saving">@(editing is null ? "Post task" : "Save changes")</button>
+                <button type="submit" class="g-btn primary lg block" disabled="@saving">@(editing is null ? "Post task" : "Save changes")</button>
                 @if (editing is not null)
                 {
                     <a class="g-btn ghost block" href="tasks/@editing.Id">Discard changes</a>

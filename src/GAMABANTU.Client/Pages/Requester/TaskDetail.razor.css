@@ -17,7 +17,7 @@
     place-items: center;
     width: 64px;
     height: 64px;
-    margin-bottom: 12px;
+    margin-bottom: var(--gb-sp-3);
     border-radius: 50%;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
 }
