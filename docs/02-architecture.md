@@ -17,7 +17,7 @@ GAMABANTU.slnx
 │   ├─ Components/                Design-system components (Icon, Stars, PersonCard, PaymentModal …)
 │   ├─ Layout/                    NavBar, SiteFooter, MainLayout (skip link, toasts)
 │   └─ Pages/                     Auth, Requester, Tasker, Shared, Info
-└─ src/GAMABANTU.Api      ASP.NET Core API: /health and /api/catalog/* today
+└─ src/GAMABANTU.Api      ASP.NET Core API: auth, account, tasks (payments, notifications, earnings to come)
 ```
 
 ## Client data flow
@@ -40,8 +40,8 @@ Page / component ──(inherits AppComponent)──► IAccountService, IMarket
 
 | Interface | Planned endpoints |
 | --- | --- |
-| `IAccountService` | `POST /api/auth/ugm` (Google OIDC, UGM domain only) · `GET/PUT /api/me` · `PUT /api/me/onboarding` · `PUT /api/me/payout-account` · `POST /api/auth/logout` |
-| `IMarketplaceService` | `GET /api/tasks?status=&category=&maxPrice=&q=` · `POST /api/tasks` · `PUT /api/tasks/{id}` (open only) · `POST /api/tasks/{id}/cancel` · `POST /api/tasks/{id}/claim` (atomic, first claim wins → 409 when taken) · `POST /api/tasks/{id}/release` · `POST /api/tasks/{id}/proof` (multipart) · `POST /api/tasks/{id}/confirm` · `POST /api/tasks/{id}/reviews` · `POST /api/tasks/{id}/reports` · `GET /api/people/{id}` |
+| `IAccountService` | **Implemented:** `POST /api/auth/ugm` (Google OIDC, UGM domain only) · `GET/PUT /api/me` · `PUT /api/me/onboarding` · `PUT /api/me/payout-account` · `POST /api/auth/logout` |
+| `IMarketplaceService` | **Implemented:** `GET /api/tasks?category=&minPrice=&maxPrice=&q=&sort=` · `GET /api/tasks/{id}` (open tasks public, claimed ones only to the two people on them) · `POST /api/tasks` · `PUT /api/tasks/{id}` (open only) · `POST /api/tasks/{id}/cancel` · `POST /api/tasks/{id}/claim` (atomic, first claim wins → 409 when taken) · `POST /api/tasks/{id}/release` · `POST /api/tasks/{id}/proof` (multipart: `photos` ×1–2, `note`) · `GET /api/tasks/{id}/proof/{file}` · `POST /api/tasks/{id}/confirm` · `POST /api/tasks/{id}/reviews` · `POST /api/tasks/{id}/reports` · `GET /api/tasks/{id}/contact` (WhatsApp, once paid) · `GET /api/me/tasks` · `GET /api/me/jobs` · `GET /api/me/reviews` · `GET /api/people/{id}` |
 | `IPaymentService` | `POST /api/payments/checkout` (Midtrans Core API: QRIS or VA, 15-minute expiry) · `GET /api/payments/{ref}` · `POST /api/payments/webhook` (Midtrans notification → task moves to In progress) |
 | `INotificationService` | `GET /api/notifications` · `POST /api/notifications/{id}/read` · `POST /api/notifications/read-all` |
 | `IEarningsService` | `GET /api/earnings` · `POST /api/earnings/withdraw` |

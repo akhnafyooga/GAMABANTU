@@ -57,6 +57,20 @@ Run the projects in separate terminals:
 | [Blazor WebAssembly client](src/GAMABANTU.Client) | `dotnet run --project src/GAMABANTU.Client --launch-profile http` | [localhost:5062](http://localhost:5062/) |
 | [ASP.NET Core API](src/GAMABANTU.Api) | `dotnet run --project src/GAMABANTU.Api --launch-profile http` | [localhost:5038/health](http://localhost:5038/health) |
 
+The API uses SQLite (`src/GAMABANTU.Api/gamabantu.db`). In Development it applies migrations and seeds the demo marketplace on startup. Run the API tests with:
+
+```sh
+dotnet test --solution GAMABANTU.slnx
+```
+
+Sign-in settings:
+
+| Setting | Purpose |
+| --- | --- |
+| `Auth:Google:ClientId` | OAuth client ID the client uses with Google Identity Services. `POST /api/auth/ugm` only accepts ID tokens issued for it. |
+| `Auth:DevSignIn` | Enables `POST /api/auth/dev` (name and UGM email, no Google). On in Development, never mapped in Production. |
+| `DataProtection:KeysPath` | Folder for the keys that encrypt session cookies. Set it to durable storage in deployment so restarts keep users signed in. |
+
 The [build workflow](.github/workflows/build.yml) restores, builds in Release mode, and publishes both projects on pull requests and pushes to `main`.
 
 ## Implementation order

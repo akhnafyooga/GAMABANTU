@@ -488,3 +488,11 @@ CLAUDE.local.md
 .mcp.json
 docs/01-audit.md
 docs/proof/
+
+# Local SQLite databases
+*.db
+*.db-shm
+*.db-wal
+
+# Proof photos saved by the API in local runs
+src/GAMABANTU.Api/proofs/

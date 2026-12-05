@@ -26,6 +26,8 @@ public sealed class Person
 
 public sealed class UserAccount
 {
+    /// <summary>The id other records use for this person (RequesterId, TaskerId, review FromId/ToId).</summary>
+    public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Email { get; set; } = "";
     public string WhatsApp { get; set; } = "";
@@ -146,7 +148,7 @@ public sealed record CategoryInfo(Category Key, string Name, string Blurb, strin
 /// <summary>Rating summary shown next to a person.</summary>
 public sealed record RatingSummary(double Average, int Count)
 {
-    public string Label => Count == 0 ? "New" : $"{Average:0.0}";
+    public string Label => Count == 0 ? "New" : Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 internal static class Names
