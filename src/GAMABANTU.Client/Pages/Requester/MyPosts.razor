@@ -5,9 +5,9 @@
 @if (Account.User is { Onboarded: true })
 {
     <AppPage Title="My Posts">
-        <Actions><a class="g-btn blue" href="post-task"><Icon Name="plus" /> Post a Task</a></Actions>
+        <Actions><a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a Task</a></Actions>
         <ChildContent>
-            <div class="g-chips" role="tablist" aria-label="Filter by status" style="margin-bottom:18px">
+            <div class="g-chips g-mb-5" role="tablist" aria-label="Filter by status">
                 @foreach (var (key, label, _) in filters)
                 {
                     <button type="button" role="tab" aria-selected="@(filter == key ? "true" : "false")" class="g-chip @(filter == key ? "active" : null)" @onclick="() => SetFilter(key)">
@@ -22,7 +22,7 @@
                 <div class="g-empty">
                     <p class="g-h2">Nothing here</p>
                     <p class="g-muted">No tasks here yet.</p>
-                    <a class="g-btn" style="margin-top:14px" href="post-task">Post a Task</a>
+                    <a class="g-btn g-mt-4" href="post-task">Post a Task</a>
                 </div>
             }
             <ul class="g-list">

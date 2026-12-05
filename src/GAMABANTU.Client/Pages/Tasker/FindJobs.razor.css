@@ -1,9 +1,9 @@
 .filters {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--gb-sp-3);
 }
 
-.job-title { margin-top: 6px; font-size: 17px; line-height: 1.3; }
+.job-title { margin-top: var(--gb-sp-2); font-size: 17px; line-height: 1.3; }
 
 .search .g-prefix { display: grid; place-items: center; color: var(--gb-text-3); }

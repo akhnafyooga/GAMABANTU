@@ -7,7 +7,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 0 21px 0 23px;
+    padding: 0 var(--gb-edge);
     background: var(--gb-ink);
     font-family: var(--gb-font-nav);
 }
@@ -259,7 +259,7 @@
 /* Below the desktop pill width, switch to the compact mobile navbar. */
 @media (max-width: 1000px) {
     .navbar {
-        padding: 0 16px 0 13px;
+        padding: 0 var(--gb-edge);
     }
 
     .brand {
@@ -488,4 +488,11 @@
 
 @media (max-width: 420px) {
     .brand-name { display: none; }
+}
+
+/* Finger-sized controls on touch screens and phones. */
+@media (pointer: coarse), (max-width: 640px) {
+    .login, .mobile-menu-button, .icon-button, .avatar-button { height: 44px; border-radius: 22px; }
+    .icon-button, .avatar-button { width: 44px; }
+    .brand { min-height: 44px; }
 }

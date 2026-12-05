@@ -4,7 +4,7 @@
     <p class="g-h3">Task progress</p>
     @if (Status == JobStatus.Cancelled)
     {
-        <p class="g-notice grey" style="margin-top:12px">This task was cancelled@(string.IsNullOrEmpty(Reason) ? "." : $": {Reason}")</p>
+        <p class="g-notice grey g-mt-3">This task was cancelled@(string.IsNullOrEmpty(Reason) ? "." : $": {Reason}")</p>
     }
     else
     {

@@ -6,7 +6,7 @@
 }
 
 .faq p {
-    margin-top: 10px;
+    margin-top: var(--gb-sp-3);
     color: var(--gb-text-2);
     font-size: 14px;
     line-height: 1.55;

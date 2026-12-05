@@ -1,8 +1,8 @@
 .steps {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin: 14px 0 0;
+    gap: var(--gb-sp-2);
+    margin: var(--gb-sp-4) 0 0;
     padding: 0;
     list-style: none;
 }
@@ -10,12 +10,12 @@
 li {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: var(--gb-sp-1);
 }
 
 .bar {
     height: 5px;
-    margin-bottom: 6px;
+    margin-bottom: var(--gb-sp-2);
     border-radius: 3px;
     background: var(--gb-line);
 }

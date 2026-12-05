@@ -4,7 +4,7 @@
     gap: var(--gb-sp-8);
     max-width: 1392px;
     margin: 0 auto;
-    padding: var(--gb-sp-14) 28px var(--gb-sp-6);
+    padding: var(--gb-sp-14) var(--gb-edge) var(--gb-sp-6);
     color: var(--gb-on-dark-2);
 }
 
@@ -67,7 +67,7 @@
 
 /* Finger-sized links on touch screens. */
 @media (pointer: coarse), (max-width: 640px) {
-    .cols a { display: inline-flex; align-items: center; min-height: 40px; }
+    .cols a, .bottom a, .logo { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 hr {
@@ -90,6 +90,6 @@ hr {
 .bottom a { text-decoration: underline; }
 
 @media (max-width: 720px) {
-    .footer { padding: var(--gb-sp-10) 18px var(--gb-sp-6); }
+    .footer { padding: var(--gb-sp-10) var(--gb-edge) var(--gb-sp-6); }
     .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gb-sp-6); }
 }

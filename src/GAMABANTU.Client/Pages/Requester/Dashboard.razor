@@ -9,7 +9,7 @@
 
     <AppPage Title="@($"Hi, {user.FirstName}")">
         <Actions>
-            <a class="g-btn blue" href="post-task"><Icon Name="plus" /> Post a Task</a>
+            <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a Task</a>
         </Actions>
         <ChildContent>
             @if (needsPayment.Count + needsConfirm.Count > 0)
@@ -24,7 +24,7 @@
                                     <strong>@Market.PersonOf(t.TaskerId).FirstName is ready for “@t.Title”</strong>
                                     <span class="g-small g-muted">Pay @Fmt.Rp(t.Price) to start</span>
                                 </span>
-                                <a class="g-btn blue" href="tasks/@t.Id?pay=1">Pay @Fmt.Rp(t.Price)</a>
+                                <a class="g-btn primary" href="tasks/@t.Id?pay=1">Pay @Fmt.Rp(t.Price)</a>
                             </li>
                         }
                         @foreach (var t in needsConfirm)

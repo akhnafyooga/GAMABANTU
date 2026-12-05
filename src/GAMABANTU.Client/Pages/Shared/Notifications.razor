@@ -22,7 +22,7 @@
                     <li>
                         <a class="g-list-row @(n.Read ? null : "unread")" href="@n.Href" @onclick="() => Notifications.MarkReadAsync(n.Id)">
                             <span class="g-list-main">
-                                <span style="font-size:14px;line-height:1.45;@(n.Read ? "" : "font-weight:600")">@n.Text</span>
+                                <span class="g-small @(n.Read ? null : "g-strong")">@n.Text</span>
                                 <span class="g-small g-muted">@Fmt.Ago(n.At)</span>
                             </span>
                             @if (!n.Read)

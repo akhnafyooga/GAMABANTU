@@ -42,10 +42,10 @@ svg {
     position: absolute;
     left: 10px;
     bottom: 10px;
-    padding: 5px 10px;
+    padding: var(--gb-sp-1) var(--gb-sp-3);
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.92);
     font-size: 12px;
 }
 
-.spot-select { margin-top: 10px; }
+.spot-select { margin-top: var(--gb-sp-3); }

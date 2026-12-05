@@ -11,7 +11,7 @@
 
     @if (Current is null)
     {
-        <p class="g-label" style="margin:18px 0 10px">Payment method</p>
+        <p class="g-label g-mt-5 g-mb-3">Payment method</p>
         <button type="button" class="g-choice @(method == PayMethod.Qris ? "selected" : null)" aria-pressed="@(method == PayMethod.Qris ? "true" : "false")" @onclick="() => method = PayMethod.Qris">
             <span class="g-icon-tile"><Icon Name="qr" /></span>
             <span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan with any e-wallet or banking app</span></span>
@@ -24,14 +24,14 @@
         </button>
         @if (method == PayMethod.VirtualAccount)
         {
-            <div class="g-chips" role="radiogroup" aria-label="Bank" style="margin-top:12px">
+            <div class="g-chips g-mt-3" role="radiogroup" aria-label="Bank">
                 @foreach (var b in Catalog.Banks)
                 {
                     <button type="button" role="radio" aria-checked="@(bank == b ? "true" : "false")" class="g-chip @(bank == b ? "active" : null)" @onclick="() => bank = b">@b</button>
                 }
             </div>
         }
-        <button type="button" class="g-btn blue lg block" style="margin-top:18px" disabled="@starting" @onclick="Start">Pay @Fmt.Rp(Task.Price)</button>
+        <button type="button" class="g-btn primary lg block g-mt-5" disabled="@starting" @onclick="Start">Pay @Fmt.Rp(Task.Price)</button>
     }
     else if (Current.Status == CheckoutStatus.Expired)
     {

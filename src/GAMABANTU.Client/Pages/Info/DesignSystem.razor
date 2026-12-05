@@ -3,7 +3,7 @@
 <PageTitle>Design system · GAMABANTU</PageTitle>
 
 <AppPage Title="Design system">
-    <nav class="g-chips" aria-label="Sections" style="margin-bottom:8px">
+    <nav class="g-chips g-mb-2" aria-label="Sections">
         @foreach (var s in sections)
         {
             <a class="g-chip" href="design-system#@s.ToLowerInvariant()">@s</a>
@@ -16,12 +16,11 @@
         <div class="g-card spec">
             <h3 class="g-h3">Colour</h3>
             <dl>
-                <dt>Palette</dt><dd>Black, green and brown on cream. Nothing else, except red for errors and destructive actions.</dd>
-                <dt>Black</dt><dd>Page frame, navbar, text, dark cards, default buttons</dd>
-                <dt>Green</dt><dd>Primary action, prices and money, in progress (soft), completed (solid)</dd>
-                <dt>Brown</dt><dd>Accent (gold), awaiting payment, notification count, stars</dd>
-                <dt>Cream</dt><dd>Sheet, cards, inputs, borders</dd>
-                <dt>Status</dt><dd>Open: sand · Awaiting payment: brown on sand · In progress: green on soft green · Completed: white on green · Cancelled: grey on sand</dd>
+                <dt>Palette</dt><dd>Ink on warm paper, with one lime accent. Red only for errors and destructive actions.</dd>
+                <dt>Ink</dt><dd>Page frame, navbar, text, dark cards, default buttons</dd>
+                <dt>Lime</dt><dd>The one primary action per screen, active avatar. Never for text, borders or status.</dd>
+                <dt>Neutrals</dt><dd>Sheet, cards, inputs, borders, tags</dd>
+                <dt>Status</dt><dd>Neutral badges told apart by their words: ink for “needs you”, grey for done or cancelled.</dd>
             </dl>
 
             <h3 class="g-h3">Optical alignment</h3>
@@ -51,7 +50,7 @@
 
         @foreach (var (group, swatches) in colours)
         {
-            <p class="g-xs g-muted g-strong" style="margin:18px 0 10px">@group</p>
+            <p class="g-xs g-muted g-strong g-mt-5 g-mb-3">@group</p>
             <div class="swatches">
                 @foreach (var (token, use) in swatches)
                 {
@@ -67,13 +66,13 @@
 
     <section id="type" class="g-section">
         <h2 class="g-h2">Type</h2>
-        <div class="g-card" style="margin-top:16px">
+        <div class="g-card g-mt-4">
             <p class="g-xs g-muted g-strong">Oswald 600 · headings, prices, stats</p>
-            <p class="g-title" style="margin:6px 0 18px">Help around campus</p>
+            <p class="g-title g-mt-2 g-mb-5">Help around campus</p>
             <p class="g-xs g-muted g-strong">Inter 400–700 · everything else</p>
-            <p class="g-subtitle" style="margin-bottom:18px">Post a task at a fixed price and let escrow hold the money until the job is done.</p>
+            <p class="g-subtitle g-mb-5">Post a task at a fixed price and let escrow hold the money until the job is done.</p>
             <p class="g-xs g-muted g-strong">Plus Jakarta Sans 700 · navbar</p>
-            <p style="font:700 14px var(--gb-font-nav);margin-top:6px">Post a Task ⌄ &nbsp; Find Jobs ⌄ &nbsp; Guide ⌄</p>
+            <p class="g-mt-2" style="font:700 14px var(--gb-font-nav)">Post a Task ⌄ &nbsp; Find Jobs ⌄ &nbsp; Guide ⌄</p>
             <div class="scale">
                 @foreach (var (token, px) in typeScale)
                 {
@@ -85,18 +84,17 @@
 
     <section id="buttons" class="g-section">
         <h2 class="g-h2">Buttons</h2>
-        <div class="g-card" style="margin-top:16px">
+        <div class="g-card g-mt-4">
             <div class="g-row">
                 <button class="g-btn">Confirm</button>
-                <button class="g-btn blue"><Icon Name="plus" /> Post a Task</button>
-                <button class="g-btn lime">Withdraw</button>
+                <button class="g-btn primary"><Icon Name="plus" /> Post a Task</button>
                 <button class="g-btn outline">Find Jobs</button>
                 <button class="g-btn ghost">Cancel task</button>
                 <button class="g-btn whatsapp"><Icon Name="chat" /> WhatsApp</button>
                 <button class="g-btn danger"><Icon Name="flag" /> Send report</button>
                 <button class="g-btn locked" disabled><Icon Name="lock" /> Chat on WhatsApp</button>
             </div>
-            <div class="g-row" style="margin-top:14px">
+            <div class="g-row g-mt-4">
                 <button class="g-btn lg">Large</button><button class="g-btn">Default</button><button class="g-btn sm">Small</button>
                 <button class="g-link">Change payment method</button><button class="g-link danger">Report a problem</button>
             </div>
@@ -105,7 +103,7 @@
 
     <section id="status" class="g-section">
         <h2 class="g-h2">Status, chips and rating</h2>
-        <div class="g-card" style="margin-top:16px">
+        <div class="g-card g-mt-4">
             <div class="g-row">
                 @foreach (var s in Enum.GetValues<JobStatus>())
                 {
@@ -113,7 +111,7 @@
                 }
                 <span class="g-badge danger">Problem reported</span>
             </div>
-            <div class="g-chips" style="margin-top:14px">
+            <div class="g-chips g-mt-4">
                 <button class="g-chip active">All <span class="g-count">12</span></button>
                 <button class="g-chip">Awaiting payment <span class="g-count">2</span></button>
                 @foreach (var c in Catalog.Categories.Take(3))
@@ -121,7 +119,7 @@
                     <CategoryPill Category="c.Key" />
                 }
             </div>
-            <div class="g-row" style="margin-top:14px">
+            <div class="g-row g-mt-4">
                 <span class="g-rating"><Stars Value="4.7" /> 4.7 <span class="g-muted">(27)</span></span>
                 <StarInput @bind-Value="demoStars" Label="Example rating" />
                 <span class="g-price">Rp 50.000</span>
@@ -132,7 +130,7 @@
 
     <section id="forms" class="g-section">
         <h2 class="g-h2">Forms</h2>
-        <div class="g-split" style="margin-top:16px">
+        <div class="g-split g-mt-4">
             <div class="g-card">
                 <label class="g-field"><span class="g-label">Text input</span><input class="g-input" placeholder="e.g. Clean my kos room" /></label>
                 <label class="g-field"><span class="g-label">With prefix</span><span class="g-input-group"><span class="g-prefix">+62</span><input class="g-input" placeholder="812-3456-7890" /></span><span class="g-hint">Shared only after a payment is verified.</span></label>
@@ -142,35 +140,34 @@
             <div class="g-card">
                 <button type="button" class="g-choice selected"><span class="g-icon-tile"><Icon Name="qr" /></span><span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan with any e-wallet or banking app</span></span><span class="g-radio"></span></button>
                 <button type="button" class="g-choice"><span class="g-icon-tile"><Icon Name="bank" /></span><span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">Transfer from an ATM or banking app</span></span><span class="g-radio"></span></button>
-                <div class="g-kv" style="align-items:center;margin-top:12px"><span>Toggle</span><button class="g-switch" role="switch" aria-checked="true" aria-label="Example toggle"></button></div>
+                <div class="g-kv center g-mt-3"><span>Toggle</span><button class="g-switch" role="switch" aria-checked="true" aria-label="Example toggle"></button></div>
             </div>
         </div>
     </section>
 
     <section id="feedback" class="g-section">
         <h2 class="g-h2">Feedback</h2>
-        <div class="g-stack" style="margin-top:16px">
+        <div class="g-stack g-mt-4">
             <p class="g-notice"><Icon Name="clock" /> Don’t start until Nadia has paid.</p>
             <p class="g-notice green"><Icon Name="check-circle" /> Photos sent. Waiting for Reza to confirm.</p>
             <p class="g-notice blue"><Icon Name="refresh" /> Pre-filled from “Clean my kos room”.</p>
             <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Support will reply on WhatsApp within one working day.</p>
             <div class="g-sandbox"><strong>Sandbox</strong> <button type="button">Raka sends proof photos</button></div>
-            <div class="g-empty"><span class="g-icon-tile"><Icon Name="search" /></span><p class="g-h2">No jobs match</p><p class="g-muted">Try another keyword, category or price range.</p></div>
+            <div class="g-empty"><p class="g-h2">No jobs match</p><p class="g-muted">Try another keyword, category or price range.</p></div>
         </div>
     </section>
 
     <section id="cards" class="g-section">
         <h2 class="g-h2">Cards and surfaces</h2>
-        <div class="cards" style="margin-top:16px">
+        <div class="cards g-mt-4">
             <div class="g-card"><p class="g-stat-label">g-card</p><p class="g-stat">Rp 25.000</p></div>
             <div class="g-card dark"><p class="g-stat-label">g-card dark</p><p class="g-stat">Rp 25.000</p></div>
-            <div class="g-card lime"><p class="g-stat-label">g-card lime (gold)</p><p class="g-stat">Rp 25.000</p></div>
+            <div class="g-card lime"><p class="g-stat-label">g-card lime</p><p class="g-stat">Rp 25.000</p></div>
         </div>
     </section>
 
     <section id="icons" class="g-section">
         <h2 class="g-h2">Icons</h2>
-        <div style="height:16px"></div>
         <div class="icons">
             @foreach (var name in Icon.Names.Order())
             {
@@ -181,14 +178,14 @@
 
     <section id="spacing" class="g-section">
         <h2 class="g-h2">Spacing and radius</h2>
-        <div class="g-card" style="margin-top:16px">
+        <div class="g-card g-mt-4">
             <div class="g-stack tight">
                 @foreach (var (token, px) in spacing)
                 {
                     <div class="g-row"><code style="width:110px">@token</code><span class="bar" style="width:var(@token)"></span><span class="g-xs g-muted">@px px</span></div>
                 }
             </div>
-            <div class="g-row" style="margin-top:18px">
+            <div class="g-row g-mt-5">
                 @foreach (var (token, px) in radii)
                 {
                     <div class="radius" style="border-radius:var(@token)"><code>@token</code><span class="g-xs g-muted">@px</span></div>
@@ -206,14 +203,14 @@
 
     private static readonly (string, (string, string)[])[] colours =
     [
-        ("Black", [("--gb-ink", "Frame, text, default buttons"), ("--gb-ink-2", "Raised dark"), ("--gb-ink-3", "Borders on dark")]),
-        ("Green", [("--gb-ink", "Primary action, money, completed"), ("--gb-ink-2", "Text on soft green"), ("--gb-sunken", "In progress")]),
-        ("Brown", [("--gb-text-3", "Awaiting payment, stars"), ("--gb-text-2", "Text on sand"), ("--gb-lime", "Accent buttons, brand mark"), ("--gb-sunken", "Awaiting payment background")]),
-        ("Cream", [("--gb-paper", "Sheet"), ("--gb-surface", "Cards, inputs"), ("--gb-sunken", "Wells, chips"), ("--gb-line", "Borders"), ("--gb-text-2", "Body copy"), ("--gb-text-3", "Meta, hints")]),
+        ("Ink", [("--gb-ink", "Text, navbar, dark action panel, default buttons"), ("--gb-ink-2", "Hover on dark"), ("--gb-ink-3", "Borders on dark")]),
+        ("Accent (primary action only)", [("--gb-lime", "Primary button, active avatar"), ("--gb-lime-dark", "Primary hover")]),
+        ("Neutrals", [("--gb-paper", "Page background"), ("--gb-surface", "Cards, inputs"), ("--gb-sunken", "Tags, unread rows, placeholders"), ("--gb-line", "Card borders"), ("--gb-line-strong", "Input and chip borders")]),
+        ("Text", [("--gb-text", "Body"), ("--gb-text-2", "Secondary"), ("--gb-text-3", "Muted, hints")]),
         ("Errors only", [("--gb-red", "Errors, destructive actions")]),
     ];
 
     private static readonly (string, int)[] typeScale = [("--gb-fs-xs", 12), ("--gb-fs-sm", 13), ("--gb-fs-base", 15), ("--gb-fs-md", 16), ("--gb-fs-lg", 18), ("--gb-fs-xl", 22), ("--gb-fs-2xl", 28)];
-    private static readonly (string, int)[] spacing = [("--gb-sp-1", 4), ("--gb-sp-2", 8), ("--gb-sp-3", 12), ("--gb-sp-4", 16), ("--gb-sp-6", 24), ("--gb-sp-8", 32), ("--gb-sp-10", 40), ("--gb-sp-14", 56)];
+    private static readonly (string, int)[] spacing = [("--gb-sp-1", 4), ("--gb-sp-2", 8), ("--gb-sp-3", 12), ("--gb-sp-4", 16), ("--gb-sp-5", 20), ("--gb-sp-6", 24), ("--gb-sp-8", 32), ("--gb-sp-10", 40), ("--gb-sp-14", 56)];
     private static readonly (string, string)[] radii = [("--gb-r-sm", "10 px"), ("--gb-r-md", "14 px"), ("--gb-r-lg", "20 px"), ("--gb-r-xl", "28 px"), ("--gb-r-pill", "pill")];
 }

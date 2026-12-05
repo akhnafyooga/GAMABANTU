@@ -3,10 +3,10 @@
 @* Who you're dealing with: avatar, name, faculty, rating, link to their profile. *@
 @{ var p = Market.PersonOf(PersonId); var r = Market.RatingOf(PersonId ?? ""); }
 <div class="g-card tight">
-    <p class="g-xs g-muted g-strong" style="margin-bottom:10px">@Caption</p>
+    <p class="g-xs g-muted g-strong g-mb-3">@Caption</p>
     <a class="g-row person" href="people/@p.Id">
         <span class="g-avatar @(p.Id == Me ? "me" : null)">@p.Initials</span>
-        <span class="g-stack tight" style="gap:2px">
+        <span class="g-stack xs">
             <strong>@p.Name</strong>
             <span class="g-rating">
                 @if (r.Count > 0)

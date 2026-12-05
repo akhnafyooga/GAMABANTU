@@ -64,6 +64,13 @@
     --gb-dur: 0.16s;
 
     --gb-nav-height: 67px;
+
+    /* One page edge for navbar, page body, landing and footer. */
+    --gb-edge: 24px;
+}
+
+@media (max-width: 640px) {
+    :root { --gb-edge: 16px; }
 }
 
 

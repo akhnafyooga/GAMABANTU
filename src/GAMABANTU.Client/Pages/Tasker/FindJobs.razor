@@ -17,14 +17,14 @@
     </div>
 
     @{ var jobs = Results.ToList(); }
-    <p class="g-small g-muted" style="margin:18px 0 12px" aria-live="polite">@jobs.Count result@(jobs.Count == 1 ? "" : "s")</p>
+    <p class="g-small g-muted g-mt-5 g-mb-3" aria-live="polite">@jobs.Count result@(jobs.Count == 1 ? "" : "s")</p>
 
     @if (jobs.Count == 0)
     {
         <div class="g-empty">
             <p class="g-h2">No jobs match</p>
             <p class="g-muted">Try another keyword or category.</p>
-            <button type="button" class="g-btn outline" style="margin-top:14px" @onclick="Reset">Clear filters</button>
+            <button type="button" class="g-btn outline g-mt-4" @onclick="Reset">Clear filters</button>
         </div>
     }
 

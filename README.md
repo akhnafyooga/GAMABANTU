@@ -28,16 +28,16 @@ Search for laundry, filter to cleaning, or try the Rp 50.000 price cap to see ho
 
 ### Frontend status
 
-The Blazor client implements the whole journey in the New Design style, with the landing-page navbar on every screen:
+The Blazor client implements the whole journey in the New Design style: near-black and off-white with one lime accent, and the landing-page navbar on every screen. Before changing or adding screens, read [docs/04-frontend-guidelines.md](docs/04-frontend-guidelines.md) and check `/design-system` in the running app.
 
 | Area | Routes |
 | --- | --- |
 | Public | `/`, `/login`, `/signup`, `/onboarding`, `/help`, `/how-payments-work` |
 | Requester | `/dashboard`, `/post-task`, `/my-posts`, `/tasks/{id}` (pay, WhatsApp handoff, confirm, cancel) |
-| Tasker | `/find-jobs` (search, category, price, sort), `/jobs/{id}` (claim), `/my-jobs`, `/my-jobs/{id}/proof`, `/earnings` |
+| Tasker | `/find-jobs` (search, category), `/jobs/{id}` (claim), `/my-jobs`, `/my-jobs/{id}/proof`, `/earnings` |
 | Shared | `/notifications`, `/account` |
 
-Until the API exists, `State/AppState.cs` holds the data in the browser (`localStorage`) and stands in for the server. Controls labelled **Sandbox** play the other side, for example a Tasker claiming your task, Midtrans confirming a payment, or a requester confirming your work. Reset the demo data from **Account & settings**. Server-side sign-in, marketplace data, atomic claiming, Midtrans payments, and payouts are still future work. The API currently has only the health endpoint.
+Until the client is wired to the API, `Services/Local/LocalBackend.cs` holds the data in the browser (`localStorage`) and stands in for the server. Controls labelled **Sandbox** play the other side, for example a Tasker claiming your task, Midtrans confirming a payment, or a requester confirming your work. Reset the demo data from **Account & settings**. The API already has UGM sign-in, onboarding and the task lifecycle with atomic claiming (see [docs/03-backend-handoff.md](docs/03-backend-handoff.md)); Midtrans payments, notifications reading and payouts are still to come.
 
 ## Build and run
 

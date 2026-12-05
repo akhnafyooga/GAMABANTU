@@ -9,7 +9,7 @@
     <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My Active Jobs" : "Find Jobs")">
         <div class="g-head">
             <div>
-                <div class="g-row" style="margin-bottom:10px">
+                <div class="g-row g-mb-3">
                     <StatusBadge Status="job.Status" TaskerView="true" />
                     @if (mine && job.ProblemReported)
                     {
@@ -17,7 +17,7 @@
                     }
                 </div>
                 <h1 class="g-title">@job.Title</h1>
-                <p class="g-small g-muted" style="margin-top:8px"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name</p>
+                <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name</p>
             </div>
             <span class="g-price lg">@Fmt.Rp(job.Price)</span>
         </div>
@@ -51,8 +51,8 @@
                             <li><Icon Name="check" /> Wait until the payment is in before you start.</li>
                             <li><Icon Name="check" /> You get paid once @requester.FirstName confirms the work.</li>
                         </ul>
-                        <button type="button" class="g-btn blue lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
-                        <p class="g-hint" style="margin-top:8px;text-align:center"><Icon Name="lock" Size="13" /> WhatsApp unlocks after the payment is verified.</p>
+                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> WhatsApp unlocks after the payment is verified.</p>
                     </div>
                 }
                 else if (!mine)
@@ -60,7 +60,7 @@
                     <div class="g-card">
                         <p class="g-card-title">No longer available</p>
                         <p class="g-small g-muted">Another Tasker claimed this job first.</p>
-                        <a class="g-btn block" style="margin-top:14px" href="find-jobs">Find other jobs</a>
+                        <a class="g-btn block g-mt-4" href="find-jobs">Find other jobs</a>
                     </div>
                 }
                 else
@@ -76,7 +76,7 @@
 
                 @if (mine && TaskRules.CanReport(job))
                 {
-                    <button type="button" class="g-link danger" style="align-self:center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
+                    <button type="button" class="g-link danger g-self-center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
                 }
                 else if (mine && job.ProblemReported)
                 {
