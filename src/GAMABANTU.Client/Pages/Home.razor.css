@@ -35,7 +35,7 @@
     filter: brightness(1.06);
 }
 
-.btn-blue { background: var(--gb-ink); color: #fff; }
+.btn-blue { background: var(--gb-lime); color: var(--gb-ink); }
 .btn-lime { background: var(--gb-lime); color: var(--gb-ink); }
 .btn-ink { background: var(--gb-ink); color: #fff; }
 
@@ -316,7 +316,7 @@ h1 {
     padding: 40px;
 }
 
-.step-lime { background: var(--gb-lime); color: var(--gb-ink); }
+.step-lime { border: 1px solid var(--gb-line); background: var(--gb-surface); color: var(--gb-ink); }
 .step-blue { background: var(--gb-ink); color: #fff; }
 .step-dark { background: var(--gb-ink); color: #fff; }
 .step-lavender { background: var(--gb-sunken); color: var(--gb-ink); }
@@ -841,7 +841,8 @@ h3 {
 }
 
 .cta-tasker {
-    background: var(--gb-lime);
+    border: 1px solid var(--gb-line);
+    background: var(--gb-surface);
 }
 
 .cta-tasker .cta-copy {

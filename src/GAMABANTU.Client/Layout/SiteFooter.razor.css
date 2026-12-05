@@ -65,6 +65,11 @@
 .cols a:hover,
 .bottom a:hover { color: var(--gb-on-dark); }
 
+/* Finger-sized links on touch screens. */
+@media (pointer: coarse), (max-width: 640px) {
+    .cols a { display: inline-flex; align-items: center; min-height: 40px; }
+}
+
 hr {
     width: 100%;
     height: 1px;

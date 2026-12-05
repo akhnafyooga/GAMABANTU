@@ -349,6 +349,14 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--gb-line-strong); }
 .progress span.done { background: var(--gb-ink); }
 
+/* Touch: text links and small controls get a finger-sized hit area. */
+@media (pointer: coarse), (max-width: 640px) {
+    .g-back, a.g-link, button.g-link, .g-sandbox button { display: inline-flex; align-items: center; min-height: 44px; }
+    .g-back { margin-bottom: var(--gb-sp-2); }
+    .g-switch { position: relative; }
+    .g-switch::before { content: ""; position: absolute; inset: -9px -4px; }
+}
+
 /* Accessibility ---------------------------------------------------------- */
 .g-skip {
     position: absolute; z-index: 200; top: 8px; left: 8px;
