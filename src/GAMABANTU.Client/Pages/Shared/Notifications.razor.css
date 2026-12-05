@@ -1,6 +1,6 @@
 .unread {
-    border-color: var(--gb-gold);
-    background: #fbf1dc;
+    border-color: var(--gb-line-strong);
+    background: var(--gb-sunken);
 }
 
 .dot {
@@ -8,5 +8,5 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--gb-green);
+    background: var(--gb-ink);
 }

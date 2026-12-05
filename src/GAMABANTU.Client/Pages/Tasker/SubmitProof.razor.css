@@ -25,7 +25,7 @@
 }
 
 .add:hover { background: var(--gb-sunken); }
-.add:focus-within { outline: 2px solid var(--gb-green); outline-offset: 2px; }
+.add:focus-within { outline: 2px solid var(--gb-ink); outline-offset: 2px; }
 
 .add ::deep .file {
     position: absolute;

@@ -14,14 +14,13 @@
         <ChildContent>
             @if (Notifications.Notices.Count == 0)
             {
-                <div class="g-empty"><span class="g-icon-tile"><Icon Name="bell" /></span><p class="g-h2">You're all caught up</p><p class="g-muted">Updates about your tasks will show up here.</p></div>
+                <div class="g-empty"><p class="g-h2">You're all caught up</p><p class="g-muted">Updates about your tasks will show up here.</p></div>
             }
             <ul class="g-list">
                 @foreach (var n in Notifications.Notices)
                 {
                     <li>
                         <a class="g-list-row @(n.Read ? null : "unread")" href="@n.Href" @onclick="() => Notifications.MarkReadAsync(n.Id)">
-                            <span class="g-icon-tile @Tone(n.Kind)"><Icon Name="@IconFor(n.Kind)" /></span>
                             <span class="g-list-main">
                                 <span style="font-size:14px;line-height:1.45;@(n.Read ? "" : "font-weight:600")">@n.Text</span>
                                 <span class="g-small g-muted">@Fmt.Ago(n.At)</span>
@@ -44,25 +43,4 @@
         base.OnInitialized();
         RequireSignIn();
     }
-
-    private static string IconFor(NoticeKind kind) => kind switch
-    {
-        NoticeKind.Payment => "card",
-        NoticeKind.Claim => "hand",
-        NoticeKind.Proof => "camera",
-        NoticeKind.Payout => "wallet",
-        NoticeKind.Review => "star",
-        NoticeKind.Support => "flag",
-        _ => "bell",
-    };
-
-    private static string Tone(NoticeKind kind) => kind switch
-    {
-        NoticeKind.Payment => "blue",
-        NoticeKind.Claim => "amber",
-        NoticeKind.Proof => "violet",
-        NoticeKind.Payout => "green",
-        NoticeKind.Support => "amber",
-        _ => "",
-    };
 }

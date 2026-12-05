@@ -9,7 +9,6 @@
         <div class="g-head">
             <div>
                 <div class="g-row" style="margin-bottom:10px">
-                    <CategoryPill Category="task.Category" />
                     <StatusBadge Status="task.Status" />
                     @if (task.ProblemReported)
                     {
@@ -50,12 +49,6 @@
                         }
                     </div>
                 }
-
-                <div class="g-card">
-                    <p class="g-card-title">Location</p>
-                    <CampusMap Value="@task.Location" />
-                    <p class="g-small g-muted" style="margin-top:8px">@task.Location, around the UGM campus</p>
-                </div>
             </div>
 
             <aside class="g-stack g-aside-first">
@@ -75,21 +68,14 @@
                             <p class="g-card-title">@tasker.FirstName is ready to help</p>
                             <p class="g-small g-muted"><Icon Name="shield" Size="14" /> Held in escrow until you confirm the job is done.</p>
                             <button type="button" class="g-btn blue lg block" style="margin-top:16px" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
-                            <button type="button" class="g-btn locked block" style="margin-top:10px" disabled><Icon Name="lock" /> Chat on WhatsApp</button>
-                            <p class="g-hint" style="margin-top:8px;text-align:center">Unlocks after payment</p>
                             <button type="button" class="g-link" style="display:block;margin:14px auto 0" @onclick="() => cancelOpen = true">Cancel task</button>
                         </div>
                         break;
 
                     case JobStatus.InProgress:
                         <div class="g-card dark">
-                            <div class="g-row top">
-                                <span class="g-icon-tile green"><Icon Name="check-circle" /></span>
-                                <span class="g-list-main">
-                                    <strong>Payment received</strong>
-                                    <span class="g-small g-muted">@Fmt.Rp(task.Price) held in escrow</span>
-                                </span>
-                            </div>
+                            <p class="g-card-title">Payment received</p>
+                            <p class="g-small g-muted">@Fmt.Rp(task.Price) held in escrow</p>
                             <button type="button" class="g-btn blue block" style="margin-top:16px" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
                             <button type="button" class="g-btn ghost block" style="margin-top:10px" @onclick="() => chatOpen = true"><Icon Name="chat" /> Chat on WhatsApp</button>
                             @if (!task.ProofSubmitted)

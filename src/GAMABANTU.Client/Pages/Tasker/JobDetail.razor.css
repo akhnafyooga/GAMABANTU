@@ -14,4 +14,4 @@
     gap: 10px;
 }
 
-.checks ::deep .gb-icon { margin-top: 2px; color: var(--gb-green); }
+.checks ::deep .gb-icon { margin-top: 2px; color: var(--gb-ink); }

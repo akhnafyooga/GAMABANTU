@@ -8,11 +8,10 @@
         <Actions><a class="g-btn blue" href="post-task"><Icon Name="plus" /> Post a Task</a></Actions>
         <ChildContent>
             <div class="g-chips" role="tablist" aria-label="Filter by status" style="margin-bottom:18px">
-                @foreach (var (key, label, match) in filters)
+                @foreach (var (key, label, _) in filters)
                 {
-                    var count = Market.MyRequests.Count(match);
                     <button type="button" role="tab" aria-selected="@(filter == key ? "true" : "false")" class="g-chip @(filter == key ? "active" : null)" @onclick="() => SetFilter(key)">
-                        @label <span class="g-count">@count</span>
+                        @label
                     </button>
                 }
             </div>
@@ -21,9 +20,8 @@
             @if (list.Count == 0)
             {
                 <div class="g-empty">
-                    <span class="g-icon-tile"><Icon Name="list" /></span>
                     <p class="g-h2">Nothing here</p>
-                    <p class="g-muted">No tasks with this status yet.</p>
+                    <p class="g-muted">No tasks here yet.</p>
                     <a class="g-btn" style="margin-top:14px" href="post-task">Post a Task</a>
                 </div>
             }
@@ -43,11 +41,8 @@
     private static readonly (string Key, string Label, Func<TaskItem, bool> Match)[] filters =
     [
         ("all", "All", _ => true),
-        ("open", "Finding a Tasker", t => t.Status == JobStatus.Open),
-        ("awaiting", "Awaiting payment", t => t.Status == JobStatus.AwaitingPayment),
-        ("progress", "In progress", t => t.Status == JobStatus.InProgress),
-        ("done", "Completed", t => t.Status == JobStatus.Completed),
-        ("cancelled", "Cancelled", t => t.Status == JobStatus.Cancelled),
+        ("active", "Active", t => t.Status is JobStatus.Open or JobStatus.AwaitingPayment or JobStatus.InProgress),
+        ("done", "Done", t => t.Status is JobStatus.Completed or JobStatus.Cancelled),
     ];
 
     private string filter = "all";

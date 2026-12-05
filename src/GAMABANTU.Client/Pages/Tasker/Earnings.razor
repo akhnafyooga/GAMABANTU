@@ -4,8 +4,6 @@
 
 @if (Account.User is { Onboarded: true } user)
 {
-    var week = Week();
-    var max = Math.Max(week.Max(d => d.Amount), 1);
     <AppPage Title="Earnings">
         <Actions>
             <button type="button" class="g-btn lime" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Withdraw @Fmt.Rp(Earnings.NotWithdrawn)</button>
@@ -21,30 +19,9 @@
                     <span class="g-stat" style="display:block">@Fmt.Rp(Earnings.TotalEarned)</span>
                     <span class="note">Since @Fmt.Month(user.JoinedAt)</span>
                 </div>
-                <div>
-                    <span class="g-stat-label">Jobs completed</span>
-                    <span class="g-stat" style="display:block">@Earnings.Payouts.Count</span>
-                </div>
             </div>
 
-            <div class="g-split g-section">
-                <div class="g-card">
-                    <div class="g-row between" style="margin-bottom:18px">
-                        <p class="g-card-title" style="margin:0">Last 7 days</p>
-                        <span class="g-badge done">@Fmt.Rp(week.Sum(d => d.Amount))</span>
-                    </div>
-                    <div class="chart" role="img" aria-label="Earnings over the last 7 days">
-                        @foreach (var d in week)
-                        {
-                            <div class="col">
-                                <span class="amount">@(d.Amount == 0 ? "0" : $"{d.Amount / 1000}k")</span>
-                                <span class="bar @(d.IsToday ? "today" : null)" style="height:@(Math.Max(4, 160 * d.Amount / max))px"></span>
-                                <span class="day">@d.Label</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-
+            <section class="g-section">
                 <div class="g-card">
                     <p class="g-card-title">Payout history</p>
                     @if (Earnings.Payouts.Count == 0)
@@ -60,12 +37,12 @@
                             </dt>
                             <dd style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
                                 @Fmt.Rp(p.Amount)
-                                <span class="g-badge @(p.Withdrawn ? "done" : "awaiting")">@(p.Withdrawn ? "Withdrawn" : "Not withdrawn")</span>
+                                <span class="g-badge @(p.Withdrawn ? "done" : "open")">@(p.Withdrawn ? "Withdrawn" : "Not withdrawn")</span>
                             </dd>
                         </div>
                     }
                 </div>
-            </div>
+            </section>
         </ChildContent>
     </AppPage>
 
@@ -95,15 +72,6 @@
     {
         base.OnInitialized();
         RequireSignIn();
-    }
-
-    private List<(string Label, int Amount, bool IsToday)> Week()
-    {
-        var today = DateTime.Today;
-        return Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6)).Select(day =>
-            (day.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture),
-             Earnings.Payouts.Where(p => p.At.Date == day).Sum(p => p.Amount),
-             day == today)).ToList();
     }
 
     private bool editingAccount;

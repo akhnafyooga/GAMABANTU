@@ -10,7 +10,6 @@
         <div class="g-head">
             <div>
                 <div class="g-row" style="margin-bottom:10px">
-                    <CategoryPill Category="job.Category" />
                     <StatusBadge Status="job.Status" TaskerView="true" />
                     @if (mine && job.ProblemReported)
                     {
@@ -40,11 +39,6 @@
                         <ProofGallery Task="job" />
                     </div>
                 }
-                <div class="g-card">
-                    <p class="g-card-title">Location</p>
-                    <CampusMap Value="@job.Location" />
-                    <p class="g-small g-muted" style="margin-top:8px">@job.Location, around the UGM campus</p>
-                </div>
             </div>
 
             <aside class="g-stack g-aside-first">

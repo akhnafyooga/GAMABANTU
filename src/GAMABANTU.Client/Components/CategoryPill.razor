@@ -1,7 +1,7 @@
 @inherits ComponentBase
 
 @{ var info = Catalog.Of(Category); }
-<span class="g-badge neutral"><img src="@info.Icon" width="14" height="14" alt="" />@info.Name</span>
+<span class="g-badge neutral">@info.Name</span>
 
 @code {
     [Parameter, EditorRequired] public Category Category { get; set; }

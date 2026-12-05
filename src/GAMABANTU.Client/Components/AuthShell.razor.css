@@ -10,7 +10,7 @@
     justify-content: center;
     gap: 22px;
     padding: 64px clamp(24px, 5vw, 72px);
-    background: var(--gb-gold);
+    background: var(--gb-lime);
 }
 
 .tag {
@@ -64,7 +64,7 @@ li {
     height: 34px;
     border-radius: var(--gb-r-sm);
     background: var(--gb-ink);
-    color: var(--gb-gold);
+    color: var(--gb-lime);
 }
 
 .form {

@@ -17,7 +17,6 @@
 
 .attention li + li { border-top: 1px solid var(--gb-ink-3); }
 
-.cat { height: 40px; }
 
 @media (max-width: 640px) {
     .attention li { flex-wrap: wrap; }

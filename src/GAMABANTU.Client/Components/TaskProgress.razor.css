@@ -21,7 +21,7 @@ li {
 }
 
 .done .bar { background: var(--gb-ink); }
-.current .bar { background: var(--gb-green); }
+.current .bar { background: var(--gb-ink); }
 
 .name {
     font-size: 13px;

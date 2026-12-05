@@ -25,7 +25,7 @@
     width: 100%;
     padding: 18px;
     border-radius: var(--gb-r-md);
-    background: #fbf1dc;
+    background: var(--gb-sunken);
 }
 
 .va strong {

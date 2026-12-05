@@ -1,30 +1,24 @@
 :root {
-    /* ---- Colour: black, green, brown, on cream neutrals ------------------ */
-    --gb-ink: #111111;          /* black: frame, text, primary surfaces */
-    --gb-ink-2: #1f1f23;
-    --gb-ink-3: #2c2c30;
+    /* ---- Colour: near-black and off-white, one lime accent --------------- */
+    --gb-ink: #111111;          /* text, nav, dark surfaces */
+    --gb-ink-2: #252525;
+    --gb-ink-3: #3a3a3a;
 
-    --gb-green: #2d6a4f;        /* green: primary action, money, done */
-    --gb-green-dark: #1d4a36;
-    --gb-green-soft: #dfefe5;
+    --gb-lime: #deff74;         /* the only accent: primary action, active state */
+    --gb-lime-dark: #cdf04f;
 
-    --gb-brown: #9a6f14;        /* brown: accent, waiting on the user */
-    --gb-brown-dark: #6b4a0e;
-    --gb-gold: #eed398;
-    --gb-sand: #fbe8c3;
-
-    --gb-paper: #f8f4e7;        /* cream neutrals */
-    --gb-surface: #fffcf7;
-    --gb-surface-2: #fbf6ea;
-    --gb-sunken: #f2ead3;
-    --gb-line: #e9dfc0;
-    --gb-line-strong: #d6c79e;
+    --gb-paper: #f6f5f1;        /* off-white neutrals */
+    --gb-surface: #ffffff;
+    --gb-surface-2: #fafaf8;
+    --gb-sunken: #efeee9;
+    --gb-line: #e6e5df;
+    --gb-line-strong: #d3d2cb;
 
     --gb-text: #111111;
-    --gb-text-2: #3a433b;
-    --gb-text-3: #5b6359;
+    --gb-text-2: #3d3d3b;
+    --gb-text-3: #6b6b67;
     --gb-on-dark: #ffffff;
-    --gb-on-dark-2: #c9c8c3;
+    --gb-on-dark-2: #b5b4ae;
 
     --gb-red: #b42318;          /* errors and destructive actions only */
     --gb-red-soft: #fdecea;
@@ -64,7 +58,7 @@
     --gb-shadow-1: 0 1px 2px rgba(17, 17, 17, 0.06);
     --gb-shadow-2: 0 14px 24px rgba(17, 17, 17, 0.08);
     --gb-shadow-pop: 0 24px 48px rgba(17, 17, 17, 0.22);
-    --gb-focus: 0 0 0 3px rgba(45, 106, 79, 0.28);
+    --gb-focus: 0 0 0 3px rgba(17, 17, 17, 0.18);
 
     --gb-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --gb-dur: 0.16s;
@@ -108,7 +102,7 @@ img {
 }
 
 :focus-visible {
-    outline: 2px solid var(--gb-green);
+    outline: 2px solid var(--gb-ink);
     outline-offset: 2px;
 }
 
@@ -118,7 +112,7 @@ img {
     }
 }
 
-.valid.modified:not([type=checkbox]) { outline: 1px solid var(--gb-green); }
+.valid.modified:not([type=checkbox]) { outline: 1px solid var(--gb-ink); }
 .invalid { outline: 1px solid var(--gb-red); }
 .validation-message { color: var(--gb-red); }
 
@@ -139,7 +133,7 @@ img {
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     color: var(--gb-ink);
     font: 800 30px var(--gb-font-nav);
 }
@@ -160,7 +154,7 @@ img {
     inset: 0;
     width: var(--blazor-load-percentage, 30%);
     border-radius: 2px;
-    background: var(--gb-gold);
+    background: var(--gb-lime);
     transition: width 0.2s var(--gb-ease);
 }
 
