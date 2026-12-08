@@ -130,6 +130,16 @@ Every app screen starts with `AppPage`:
 
 ---
 
+### App navigation
+
+Signed-in screens (onboarded user, any route except `/`, `/login`, `/signup`, `/onboarding`, `/privacy`, `/terms`) use `Layout/AppHeader` instead of the landing navbar, from the Figma design:
+
+- **Role Switcher** (Customer / Tasker). The active segment is ink, not lime. `AppModeService` holds the mode and follows the route: Requester routes set Customer, Tasker routes set Tasker, shared routes keep the last one.
+- Customer links: Home, Post a Task, My Posts, Help. Tasker links: Browse Jobs, My Active Jobs, Earnings, Help.
+- **Bottom tab bar** (`Layout/BottomNav`) at ≤1000px. The centre button is the mode's main action (Post / Search) and is the lime one.
+
+---
+
 ## 6. Components and kit classes
 
 ### Buttons — `.g-btn`
@@ -196,7 +206,7 @@ Use `Modal` with `@bind-Open`, `Title` and an optional `Subtitle`. One task per 
 
 | Breakpoint | What changes |
 |---|---|
-| ≤ 1000px | Navbar switches to the compact menu |
+| ≤ 1000px | Navbar switches to the compact menu. On signed-in screens the app header hides its page links and the bottom tab bar appears |
 | ≤ 960px | `g-split` stacks into one column |
 | ≤ 640px | Phone: `--gb-edge` 16px, card padding 20px, smaller header spacing, 44px tap areas |
 | ≤ 560px | Task rows shrink the price stub |
