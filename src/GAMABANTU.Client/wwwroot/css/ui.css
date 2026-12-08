@@ -421,3 +421,12 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 /* A ledger straight under the page header shares the header's rule. */
 .g-head + .g-ledger { margin-top: calc(-1 * var(--gb-sp-8)); border-top: 0; }
 @media (max-width: 640px) { .g-head + .g-ledger { margin-top: calc(-1 * var(--gb-sp-6)); } }
+
+/* App chrome (Layout/AppHeader + Layout/BottomNav) on signed-in screens.
+   Leave room for the fixed bottom tab bar at the compact breakpoint. */
+@media (max-width: 1000px) {
+    .app-main .g-sheet { padding-bottom: calc(var(--gb-sp-14) + 68px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 640px) {
+    .app-main .g-sheet { min-height: calc(100vh - 60px); }
+}

@@ -1,0 +1,170 @@
+@inherits AppComponent
+@inject AppModeService Modes
+
+@* Figma "App Header / Customer Mode" and "App Header / Tasker Mode". On phones it collapses
+   to the compact mobile header; the page links move to BottomNav. *@
+<header class="app-header" @onkeydown="OnKeyDown">
+    <div class="left">
+        <a class="logo" href="@Modes.Home" @onclick="CloseAll" aria-label="GAMABANTU home">
+            <span class="logo-mark" aria-hidden="true"><Icon Name="hand" Size="20" /></span>
+            <span class="logo-text">GAMABANTU</span>
+        </a>
+        <nav class="links" aria-label="@(Modes.Mode == AppMode.Requester ? "Requester" : "Tasker") navigation">
+            @foreach (var link in Links)
+            {
+                <NavLink href="@link.Href" Match="@(link.Exact ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseAll">@link.Title</NavLink>
+            }
+            <NavLink href="help" @onclick="CloseAll">Help</NavLink>
+        </nav>
+    </div>
+
+    <div class="right">
+        <div class="role-switch" role="group" aria-label="Switch role">
+            <button type="button" class="@(Modes.Mode == AppMode.Requester ? "is-active" : null)"
+                    aria-pressed="@(Modes.Mode == AppMode.Requester ? "true" : "false")" @onclick="() => Switch(AppMode.Requester)">
+                <Icon Name="user" Size="15" /><span class="full">Customer Mode</span><span class="short">Customer</span>
+            </button>
+            <button type="button" class="@(Modes.Mode == AppMode.Tasker ? "is-active" : null)"
+                    aria-pressed="@(Modes.Mode == AppMode.Tasker ? "true" : "false")" @onclick="() => Switch(AppMode.Tasker)">
+                <Icon Name="briefcase" Size="15" /><span class="full">Tasker Mode</span><span class="short">Tasker</span>
+            </button>
+        </div>
+
+        <button type="button" class="icon-btn @(openPanel == Bell ? "is-open" : null)"
+                aria-label="Notifications, @Notifications.UnreadCount unread" aria-expanded="@(openPanel == Bell ? "true" : "false")"
+                @onclick="() => Toggle(Bell)">
+            <Icon Name="bell" />
+            @if (Notifications.UnreadCount > 0)
+            {
+                <span class="dot-alert" aria-hidden="true"></span>
+            }
+        </button>
+
+        @if (Account.User is { } user)
+        {
+            <button type="button" class="profile-btn @(openPanel == Menu ? "is-open" : null)" aria-label="Account menu"
+                    aria-expanded="@(openPanel == Menu ? "true" : "false")" @onclick="() => Toggle(Menu)">
+                <span class="avatar">@user.Initials</span>
+                <span class="profile-meta"><strong>@user.FirstName</strong><span>@(Modes.Mode == AppMode.Requester ? "Customer" : "Tasker")</span></span>
+                <span class="chev" aria-hidden="true">⌄</span>
+            </button>
+        }
+    </div>
+
+    @if (openPanel is not null)
+    {
+        <div class="backdrop" @onclick="CloseAll"></div>
+    }
+
+    @if (openPanel == Bell)
+    {
+        <div class="panel notif" role="region" aria-label="Notifications">
+            <div class="panel-head">
+                <strong>Notifications</strong>
+                @if (Notifications.UnreadCount > 0)
+                {
+                    <button type="button" class="text-btn" @onclick="Notifications.MarkAllReadAsync">Mark all as read</button>
+                }
+            </div>
+            @if (Notifications.Notices.Count == 0)
+            {
+                <p class="empty">You're all caught up.</p>
+            }
+            @foreach (var n in Notifications.Notices.Take(4))
+            {
+                <a class="notif-item @(n.Read ? null : "unread")" href="@n.Href" @onclick="() => OpenNotice(n.Id)">
+                    <span class="notif-ic"><Icon Name="bell" Size="16" /></span>
+                    <span class="notif-body">
+                        <span class="notif-text">@n.Text</span>
+                        <span class="notif-time">@Fmt.Ago(n.At)</span>
+                    </span>
+                    @if (!n.Read)
+                    {
+                        <span class="notif-dot" aria-hidden="true"></span>
+                    }
+                </a>
+            }
+            <a class="see-all" href="notifications" @onclick="CloseAll">See all notifications</a>
+        </div>
+    }
+
+    @if (openPanel == Menu && Account.User is { } me)
+    {
+        <div class="panel menu" role="region" aria-label="Account">
+            <div class="menu-head">
+                <span class="avatar lg">@me.Initials</span>
+                <span class="menu-id"><strong>@me.Name</strong><span>@me.Email</span></span>
+            </div>
+            <div class="menu-group">
+                <a class="menu-item" href="people/me" @onclick="CloseAll"><Icon Name="user" /> My profile</a>
+                <a class="menu-item" href="account" @onclick="CloseAll"><Icon Name="edit" /> Profile &amp; Settings</a>
+                <a class="menu-item" href="account#whatsapp" @onclick="CloseAll"><Icon Name="chat" /> WhatsApp Number</a>
+                <a class="menu-item" href="help" @onclick="CloseAll"><Icon Name="help" /> Help / FAQ</a>
+            </div>
+            <button type="button" class="menu-item danger" @onclick="SignOut"><Icon Name="logout" /> Log Out</button>
+        </div>
+    }
+</header>
+
+@code {
+    private const string Bell = "bell";
+    private const string Menu = "menu";
+    private string? openPanel;
+
+    private sealed record Link(string Title, string Href, bool Exact);
+
+    private IReadOnlyList<Link> Links => Modes.Mode == AppMode.Requester
+        ? [new("Home", "dashboard", true), new("Post a Task", "post-task", true), new("My Posts", "my-posts", false)]
+        : [new("Browse Jobs", "find-jobs", false), new("My Active Jobs", "my-jobs", false), new("Earnings", "earnings", false)];
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Modes.Changed += OnModeChanged;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void Switch(AppMode mode)
+    {
+        CloseAll();
+        Modes.Set(mode);
+        Nav.NavigateTo(AppModeService.HomeOf(mode));
+    }
+
+    private void Toggle(string key) => openPanel = openPanel == key ? null : key;
+    private void CloseAll() => openPanel = null;
+
+    private async Task OpenNotice(int id)
+    {
+        CloseAll();
+        await Notifications.MarkReadAsync(id);
+    }
+
+    private async Task SignOut()
+    {
+        CloseAll();
+        await Account.SignOutAsync();
+        Toasts.Show("You are logged out.");
+        Nav.NavigateTo("");
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") CloseAll();
+    }
+
+    private void OnModeChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        CloseAll();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public override void Dispose()
+    {
+        Modes.Changed -= OnModeChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+        base.Dispose();
+    }
+}
