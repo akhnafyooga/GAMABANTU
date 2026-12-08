@@ -1,0 +1,134 @@
+/* Figma "App Header" for signed-in screens, in the one-accent palette from
+   docs/04-frontend-guidelines.md: near-black and off-white, lime only for the primary action. */
+.app-header {
+    position: sticky; top: 0; z-index: 50;
+    height: var(--gb-nav-height);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--gb-sp-4);
+    padding-inline: var(--gb-edge);
+    background: var(--gb-surface);
+    border-bottom: 1px solid var(--gb-line);
+}
+
+.left, .right { display: flex; align-items: center; min-width: 0; }
+.left { gap: var(--gb-sp-8); }
+.right { gap: var(--gb-sp-3); }
+
+.logo { display: inline-flex; align-items: center; gap: var(--gb-sp-3); color: var(--gb-ink); flex-shrink: 0; }
+.logo-mark {
+    display: grid; place-items: center; width: 36px; height: 36px;
+    border-radius: var(--gb-r-sm); background: var(--gb-ink); color: var(--gb-on-dark);
+}
+.logo-text { font-family: var(--gb-font-display); font-size: 20px; font-weight: 600; letter-spacing: 0.02em; }
+
+.links { display: flex; align-items: center; gap: var(--gb-sp-1); }
+.links ::deep a {
+    display: inline-flex; align-items: center; height: 40px; padding-inline: var(--gb-sp-4);
+    border-radius: var(--gb-r-pill); color: var(--gb-text-3); font-size: 14px; font-weight: 500; white-space: nowrap;
+}
+.links ::deep a:hover { color: var(--gb-text); background: var(--gb-sunken); }
+.links ::deep a.active { color: var(--gb-text); font-weight: 600; background: var(--gb-sunken); }
+
+/* Role Switcher: the active segment is ink, not lime, so lime stays on the page's primary action. */
+.role-switch {
+    display: inline-flex; padding: var(--gb-sp-1); gap: var(--gb-sp-1);
+    border: 1px solid var(--gb-line); border-radius: var(--gb-r-pill); background: var(--gb-sunken);
+}
+.role-switch button {
+    display: inline-flex; align-items: center; gap: var(--gb-sp-2); height: 36px; padding-inline: var(--gb-sp-4);
+    border: 0; border-radius: var(--gb-r-pill); background: transparent;
+    color: var(--gb-text-3); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.role-switch button:hover { color: var(--gb-text); }
+.role-switch button.is-active { background: var(--gb-ink); color: var(--gb-on-dark); }
+.role-switch .short { display: none; }
+
+.icon-btn {
+    position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 1px solid var(--gb-line); border-radius: 50%; background: var(--gb-surface);
+    color: var(--gb-ink); cursor: pointer;
+}
+.icon-btn:hover, .icon-btn.is-open { background: var(--gb-sunken); }
+.dot-alert {
+    position: absolute; top: var(--gb-sp-2); right: var(--gb-sp-2); width: 8px; height: 8px;
+    border-radius: 50%; background: var(--gb-red); box-shadow: 0 0 0 2px var(--gb-surface);
+}
+
+.profile-btn {
+    display: inline-flex; align-items: center; gap: var(--gb-sp-2); height: 44px; padding: 0 var(--gb-sp-3) 0 var(--gb-sp-1);
+    border: 1px solid var(--gb-line); border-radius: var(--gb-r-pill); background: var(--gb-surface);
+    font: inherit; color: var(--gb-ink); cursor: pointer;
+}
+.profile-btn:hover, .profile-btn.is-open { background: var(--gb-sunken); }
+.avatar {
+    display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0;
+    border-radius: 50%; background: var(--gb-lime); color: var(--gb-ink);
+    font-size: 13px; font-weight: 700;
+}
+.avatar.lg { width: 44px; height: 44px; font-size: 15px; }
+.profile-meta { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+.profile-meta strong { font-size: 13px; }
+.profile-meta span { font-size: 12px; color: var(--gb-text-3); }
+.chev { color: var(--gb-text-3); font-size: 14px; margin-top: calc(-1 * var(--gb-sp-1)); }
+
+/* Popovers */
+.backdrop { position: fixed; inset: 0; z-index: 1; }
+.panel {
+    position: absolute; top: calc(100% + var(--gb-sp-2)); right: var(--gb-edge); z-index: 2;
+    width: 340px; max-width: calc(100vw - 2 * var(--gb-edge));
+    padding: var(--gb-sp-2); border: 1px solid var(--gb-line); border-radius: var(--gb-r-md);
+    background: var(--gb-surface); box-shadow: 0 16px 40px rgba(17, 17, 17, .12);
+}
+.panel.menu { width: 280px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--gb-sp-2) var(--gb-sp-3) var(--gb-sp-3); }
+.panel-head strong { font-size: 15px; }
+.text-btn { border: 0; background: none; color: var(--gb-text); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.empty { padding: var(--gb-sp-4) var(--gb-sp-3); color: var(--gb-text-3); font-size: 14px; }
+
+.notif-item { display: flex; align-items: flex-start; gap: var(--gb-sp-3); padding: var(--gb-sp-3); border-radius: var(--gb-r-sm); color: var(--gb-text); }
+.notif-item:hover { background: var(--gb-sunken); }
+.notif-item.unread { background: var(--gb-surface-2); }
+.notif-ic { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--gb-r-sm); background: var(--gb-sunken); color: var(--gb-ink); }
+.notif-body { display: flex; flex-direction: column; gap: var(--gb-sp-1); min-width: 0; flex: 1; }
+.notif-text { font-size: 13px; line-height: 1.4; }
+.notif-time { font-size: 12px; color: var(--gb-text-3); }
+.notif-dot { width: 8px; height: 8px; margin-top: var(--gb-sp-2); border-radius: 50%; background: var(--gb-ink); flex-shrink: 0; }
+.see-all { display: block; margin-top: var(--gb-sp-1); padding: var(--gb-sp-3); border-top: 1px solid var(--gb-line); text-align: center; color: var(--gb-text); font-size: 13px; font-weight: 600; }
+
+.menu-head { display: flex; align-items: center; gap: var(--gb-sp-3); padding: var(--gb-sp-3) var(--gb-sp-3) var(--gb-sp-4); border-bottom: 1px solid var(--gb-line); }
+.menu-id { display: flex; flex-direction: column; min-width: 0; }
+.menu-id strong { font-size: 14px; }
+.menu-id span { font-size: 12px; color: var(--gb-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-group { padding: var(--gb-sp-2) 0; border-bottom: 1px solid var(--gb-line); }
+.menu-item {
+    display: flex; align-items: center; gap: var(--gb-sp-3); width: 100%; min-height: 44px; padding: var(--gb-sp-2) var(--gb-sp-3);
+    border: 0; border-radius: var(--gb-r-sm); background: none; color: var(--gb-text);
+    font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.menu-item:hover { background: var(--gb-sunken); }
+.menu-item.danger { margin-top: var(--gb-sp-2); color: var(--gb-red); }
+
+/* ≤1000px is the navbar compact breakpoint in the guidelines: page links move to BottomNav. */
+@media (max-width: 1000px) {
+    .links { display: none; }
+    .profile-meta, .chev { display: none; }
+    .profile-btn { padding: 0 var(--gb-sp-1); }
+}
+
+/* ≤640px phone: Figma "Mobile Header" (logo, short Customer/Tasker toggle, bell). */
+@media (max-width: 640px) {
+    .app-header { height: 60px; }
+    .right { gap: var(--gb-sp-2); }
+    .logo-text { font-size: 18px; }
+    .logo-mark { width: 32px; height: 32px; }
+    .role-switch .full, .role-switch button ::deep svg { display: none; }
+    .role-switch .short { display: inline; }
+    .role-switch button { height: 36px; padding-inline: var(--gb-sp-3); font-size: 12px; }
+    .profile-btn { display: none; }
+    .panel { left: var(--gb-edge); width: auto; max-width: none; }
+}
+
+/* Phones up to ~400px (320 and 375 in the checklist): the wordmark, switcher and bell
+   don't fit on one line, so only the logo mark stays. */
+@media (max-width: 400px) {
+    .logo-text { display: none; }
+}

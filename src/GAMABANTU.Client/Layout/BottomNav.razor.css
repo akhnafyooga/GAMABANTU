@@ -1,0 +1,30 @@
+/* Figma "Mobile Nav": fixed bottom tab bar with a raised centre action.
+   Shown at the navbar compact breakpoint (≤1000px) and below. */
+.bottom-nav { display: none; }
+
+@media (max-width: 1000px) {
+    .bottom-nav {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+        display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+        height: calc(68px + env(safe-area-inset-bottom));
+        padding: 0 var(--gb-sp-2) env(safe-area-inset-bottom);
+        background: var(--gb-surface);
+        border-top: 1px solid var(--gb-line);
+    }
+    .bottom-nav ::deep a {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gb-sp-1);
+        height: 68px; color: var(--gb-text-3); font-size: 12px; font-weight: 500;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav ::deep a.active { color: var(--gb-text); font-weight: 600; }
+    .bottom-nav ::deep a.active:not(.fab-link) svg { stroke-width: 2.3; }
+
+    /* The centre button is the mode's primary action (Post / Search), so it is the lime one. */
+    .bottom-nav ::deep .fab-link { justify-content: flex-end; padding-bottom: var(--gb-sp-3); }
+    .bottom-nav ::deep .fab {
+        display: grid; place-items: center; width: 52px; height: 52px; margin-top: calc(-1 * var(--gb-sp-6));
+        border-radius: 50%; border: 4px solid var(--gb-surface);
+        background: var(--gb-lime); color: var(--gb-ink);
+        box-shadow: 0 8px 20px rgba(17, 17, 17, .16);
+    }
+}

@@ -28,7 +28,7 @@ Search for laundry, filter to cleaning, or try the Rp 50.000 price cap to see ho
 
 ### Frontend status
 
-The Blazor client implements the whole journey in the New Design style: near-black and off-white with one lime accent, and the landing-page navbar on every screen. Before changing or adding screens, read [docs/04-frontend-guidelines.md](docs/04-frontend-guidelines.md) and check `/design-system` in the running app.
+The Blazor client implements the whole journey in the New Design style: near-black and off-white with one lime accent. Public pages use the landing-page navbar; signed-in screens use the app header with the Customer/Tasker Role Switcher, plus a bottom tab bar on tablets and phones. Before changing or adding screens, read [docs/04-frontend-guidelines.md](docs/04-frontend-guidelines.md) and check `/design-system` in the running app.
 
 | Area | Routes |
 | --- | --- |

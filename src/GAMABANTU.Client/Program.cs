@@ -21,6 +21,7 @@ builder.Services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<
 builder.Services.AddSingleton<IEarningsService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<ISandbox>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<ToastService>();
+builder.Services.AddSingleton<AppModeService>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<LocalBackend>().LoadAsync();

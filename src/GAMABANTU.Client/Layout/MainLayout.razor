@@ -1,13 +1,57 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject IAccountService Account
+@inject IAppEvents Events
+@inject AppModeService Modes
+@inject NavigationManager Nav
 
 <a class="g-skip" href="#content">Skip to content</a>
 
-<NavBar />
-
-<main id="content" tabindex="-1">
-    @Body
-</main>
-
-<SiteFooter />
+@if (UseAppChrome)
+{
+    @* Signed-in app screens: Figma app header with Role Switcher + mobile bottom tab bar. *@
+    <AppHeader />
+    <main id="content" tabindex="-1" class="app-main">
+        @Body
+    </main>
+    <BottomNav />
+}
+else
+{
+    @* Public screens keep the landing-page navbar and footer. *@
+    <NavBar />
+    <main id="content" tabindex="-1">
+        @Body
+    </main>
+    <SiteFooter />
+}
 
 <ToastHost />
+
+@code {
+    private string Path => AppModeService.PathOf(Nav.ToBaseRelativePath(Nav.Uri));
+
+    private bool UseAppChrome => Account.User is { Onboarded: true } && !AppModeService.IsPublic(Path);
+
+    protected override void OnInitialized()
+    {
+        if (Account.User is { } user) Modes.Seed(user.Mode);
+        Modes.SyncWithPath(Path);
+        Nav.LocationChanged += OnLocationChanged;
+        Events.Changed += OnChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        Modes.SyncWithPath(Path);
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        Events.Changed -= OnChanged;
+    }
+}
