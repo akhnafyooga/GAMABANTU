@@ -7,3 +7,73 @@
 .job-title { margin-top: var(--gb-sp-2); font-size: 17px; line-height: 1.3; }
 
 .search .g-prefix { display: grid; place-items: center; color: var(--gb-text-3); }
+
+/* Posted in the last 30 minutes: a small dot before the time. */
+.fresh { display: inline-flex; align-items: center; gap: 6px; color: var(--gb-text); font-weight: 600; }
+.fresh::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gb-ink); }
+
+.claim {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--gb-sp-3);
+    border: 1px solid var(--gb-line);
+    border-radius: var(--gb-r-pill);
+    font-size: var(--gb-fs-sm);
+    font-weight: 600;
+    color: var(--gb-text);
+    transition: background var(--gb-dur) var(--gb-ease), color var(--gb-dur) var(--gb-ease), border-color var(--gb-dur) var(--gb-ease);
+}
+
+a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: var(--gb-on-dark); }
+
+@media (max-width: 640px) {
+    .claim { display: none; }
+}
+
+/* Three-step reminder of how a claimed job runs. Desktop and tablet; hidden on phones to keep the list close. */
+.how {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--gb-sp-3);
+    margin: var(--gb-sp-2) 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.how li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gb-sp-1);
+    padding: var(--gb-sp-4);
+    border-radius: 12px;
+    background: var(--gb-sunken);
+    counter-increment: step;
+}
+
+.how li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-bottom: var(--gb-sp-2);
+    border-radius: 50%;
+    background: var(--gb-ink);
+    color: var(--gb-on-dark);
+    font-size: var(--gb-fs-xs);
+    font-weight: 700;
+}
+
+.how strong { font-size: var(--gb-fs-sm); }
+.how span { font-size: var(--gb-fs-xs); color: var(--gb-text-3); line-height: 1.45; }
+
+@media (max-width: 640px) {
+    .how { display: none; }
+}
+
+/* On the narrowest phones (320px) a 300px column is wider than the screen; cap it at the
+   container width, and let the category pill and the time wrap. */
+.g-grid-3 { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.g-ticket .g-row.between { flex-wrap: wrap; gap: var(--gb-sp-2); }

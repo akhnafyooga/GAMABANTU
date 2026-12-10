@@ -1,0 +1,28 @@
+@inherits ComponentBase
+
+@* Four-step strip for a task's lifecycle: posted, claimed, paid, done. Hidden for cancelled tasks. *@
+@if (Status != JobStatus.Cancelled)
+{
+    <span class="g-track" role="img" aria-label="@Label">
+        @for (var i = 0; i < 4; i++)
+        {
+            <span class="@(i < Done ? "done" : i == Done ? "now" : null)"></span>
+        }
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired] public JobStatus Status { get; set; }
+
+    private static readonly string[] Steps = ["Posted", "Claimed", "Paid", "Done"];
+
+    private int Done => Status switch
+    {
+        JobStatus.Open => 1,
+        JobStatus.AwaitingPayment => 2,
+        JobStatus.InProgress => 3,
+        _ => 4,
+    };
+
+    private string Label => Done >= 4 ? "All 4 steps done" : $"Step {Done} of 4 done, next: {Steps[Done].ToLowerInvariant()}";
+}
