@@ -253,9 +253,9 @@ a.g-ticket:hover { border-color: var(--gb-ink); }
     position: relative;
     display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: var(--gb-sp-2);
     padding: var(--gb-sp-4) var(--gb-sp-5);
-    border-left: 1px solid var(--gb-line);
+    border-left: 1.5px dashed var(--gb-line-strong);
 }
-.g-ticket-stub::before, .g-ticket-stub::after { display: none;
+.g-ticket-stub::before, .g-ticket-stub::after {
     content: ""; position: absolute; left: -9px;
     width: 16px; height: 16px; border: 1px solid var(--gb-line); border-radius: 50%;
     background: var(--gb-paper);
@@ -266,7 +266,7 @@ a.g-ticket:hover { border-color: var(--gb-ink); }
 
 .g-ticket.v { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; }
 .g-ticket.v .g-ticket-main { flex-direction: column; align-items: stretch; gap: var(--gb-sp-2); padding: var(--gb-sp-5); }
-.g-ticket.v .g-ticket-stub { flex-direction: row; align-items: center; justify-content: space-between; border-left: 0; border-top: 1px solid var(--gb-line); }
+.g-ticket.v .g-ticket-stub { flex-direction: row; align-items: center; justify-content: space-between; border-left: 0; border-top: 1.5px dashed var(--gb-line-strong); }
 .g-ticket.v .g-ticket-stub::before { top: -9px; left: -9px; clip-path: inset(0 0 0 50%); }
 .g-ticket.v .g-ticket-stub::after { top: -9px; bottom: auto; left: auto; right: -9px; clip-path: inset(0 50% 0 0); }
 
@@ -354,7 +354,7 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 .g-kv dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 
 .g-empty { display: flex; flex-direction: column; align-items: center; gap: var(--gb-sp-2); padding: var(--gb-sp-10) var(--gb-sp-5); border: 1.5px dashed var(--gb-line-strong); border-radius: 12px; text-align: center; }
-.g-empty .g-icon-tile { margin-bottom: var(--gb-sp-2); }
+.g-empty .g-icon-tile { margin-bottom: var(--gb-sp-2); background: var(--gb-surface); border: 1px solid var(--gb-line); }
 
 /* People ----------------------------------------------------------------- */
 .g-avatar {
@@ -429,4 +429,35 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 }
 @media (max-width: 640px) {
     .app-main .g-sheet { min-height: calc(100vh - 60px); }
+}
+
+/* Ticket notches: the punched holes either side of the perforation take the page colour,
+   and follow the border colour when the ticket is hovered. */
+a.g-ticket:hover .g-ticket-stub::before, a.g-ticket:hover .g-ticket-stub::after { border-color: var(--gb-ink); }
+
+/* Lifecycle strip (Components/StageTrack): posted, claimed, paid, done. */
+.g-track { display: inline-flex; gap: 3px; margin-top: var(--gb-sp-2); }
+.g-track > span { width: 22px; height: 4px; border-radius: 2px; background: var(--gb-line); }
+.g-track > span.done { background: var(--gb-ink); }
+.g-track > span.now { background: repeating-linear-gradient(90deg, var(--gb-ink) 0 3px, transparent 3px 5px); }
+
+/* Page background: soft colour washes instead of flat paper. A lime glow (the brand accent)
+   sits behind the top right of the header, a warm sand tint at the top left, and a faint
+   lime haze at the bottom. Low opacity so cards and text keep full contrast. */
+.g-sheet {
+    background-color: var(--gb-paper);
+    background-image:
+        radial-gradient(900px 460px at 100% 0%, rgba(222, 255, 116, 0.42), rgba(222, 255, 116, 0) 70%),
+        radial-gradient(760px 420px at 0% 0%, rgba(233, 222, 199, 0.75), rgba(233, 222, 199, 0) 70%),
+        radial-gradient(1000px 520px at 50% 100%, rgba(222, 255, 116, 0.16), rgba(222, 255, 116, 0) 70%);
+    background-repeat: no-repeat;
+}
+
+@media (max-width: 640px) {
+    .g-sheet {
+        background-image:
+            radial-gradient(420px 300px at 100% 0%, rgba(222, 255, 116, 0.42), rgba(222, 255, 116, 0) 70%),
+            radial-gradient(360px 280px at 0% 0%, rgba(233, 222, 199, 0.75), rgba(233, 222, 199, 0) 70%),
+            radial-gradient(520px 360px at 50% 100%, rgba(222, 255, 116, 0.16), rgba(222, 255, 116, 0) 70%);
+    }
 }

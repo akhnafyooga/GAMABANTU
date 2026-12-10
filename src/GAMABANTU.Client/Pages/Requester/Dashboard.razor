@@ -7,7 +7,11 @@
     var needsPayment = Market.MyRequests.Where(t => t.Status == JobStatus.AwaitingPayment).ToList();
     var needsConfirm = Market.MyRequests.Where(t => t.Status == JobStatus.InProgress && t.ProofSubmitted).ToList();
 
-    <AppPage Title="@($"Hi, {user.FirstName}")">
+    var posts = Market.MyRequests;
+    var moving = posts.Count(t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress);
+    var waiting = posts.Count(t => t.Status == JobStatus.Open);
+
+    <AppPage Title="@($"Hi, {user.FirstName}")" Subtitle="@Summary(moving, waiting)">
         <Actions>
             <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a Task</a>
         </Actions>
@@ -41,11 +45,26 @@
                 </section>
             }
 
+            @if (posts.Any())
+            {
+                <section class="g-section pipeline" aria-label="Your posts by step">
+                    @foreach (var (status, label, note) in stages)
+                    {
+                        var count = posts.Count(t => t.Status == status);
+                        <div class="stage @(count > 0 ? "has" : null)">
+                            <span class="count">@count</span>
+                            <span class="name">@label</span>
+                            <span class="note">@note</span>
+                        </div>
+                    }
+                </section>
+            }
+
             <section class="g-section">
                 <div class="g-section-head"><h2 class="g-h2">Your posts</h2><a class="g-link" href="my-posts">See all</a></div>
                 @if (!Market.MyRequests.Any())
                 {
-                    <div class="g-empty"><p class="g-h2">No posts yet</p><p class="g-muted">Post a task and a student nearby can claim it.</p></div>
+                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No posts yet</p><p class="g-muted">Post a task and a student nearby can claim it.</p></div>
                 }
                 <ul class="g-list">
                     @foreach (var t in Market.MyRequests.Take(5))
@@ -54,11 +73,45 @@
                     }
                 </ul>
             </section>
+
+            <section class="g-section">
+                <div class="g-section-head"><h2 class="g-h2">Post something new</h2></div>
+                <div class="quick">
+                    @foreach (var c in Catalog.Categories)
+                    {
+                        <a class="quick-item" href="post-task?category=@c.Key">
+                            <CategoryIcon Category="c.Key" Size="40" />
+                            <span class="g-list-main">
+                                <span class="g-strong">@c.Name</span>
+                                <span class="g-xs g-muted">@(c.FromPrice > 0 ? $"From {Fmt.Rp(c.FromPrice)}" : "You set the price")</span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            </section>
         </ChildContent>
     </AppPage>
 }
 
 @code {
+    private static readonly (JobStatus Status, string Label, string Note)[] stages =
+    [
+        (JobStatus.Open, "Finding a Tasker", "Waiting for a claim"),
+        (JobStatus.AwaitingPayment, "Awaiting payment", "Pay to start the job"),
+        (JobStatus.InProgress, "In progress", "Money held in escrow"),
+        (JobStatus.Completed, "Completed", "Payment released"),
+    ];
+
+    private static string Summary(int moving, int waiting)
+    {
+        var today = DateTime.Now.ToString("dddd, d MMMM", System.Globalization.CultureInfo.InvariantCulture);
+        if (moving + waiting == 0) return $"{today}. Nothing running right now.";
+        var parts = new List<string>();
+        if (moving > 0) parts.Add($"{moving} {(moving == 1 ? "task is" : "tasks are")} moving");
+        if (waiting > 0) parts.Add($"{waiting} {(waiting == 1 ? "is" : "are")} waiting for a Tasker");
+        return $"{today}. {string.Join(", ", parts)}.";
+    }
+
     protected override void OnInitialized()
     {
         base.OnInitialized();

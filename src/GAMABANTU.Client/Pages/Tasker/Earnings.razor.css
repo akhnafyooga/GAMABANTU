@@ -1,0 +1,34 @@
+/* Last 7 days: one bar per day, today's bar in ink, the rest in a lighter tone. */
+.bars {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    gap: var(--gb-sp-3);
+    height: 176px;
+    margin-top: var(--gb-sp-5);
+}
+
+.day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--gb-sp-2);
+    height: 100%;
+}
+
+.bar {
+    width: 100%;
+    max-width: 56px;
+    border-radius: 8px 8px 3px 3px;
+    background: var(--gb-line-strong);
+}
+
+.today .bar { background: var(--gb-ink); }
+.amount { font-size: var(--gb-fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; }
+.label { font-size: var(--gb-fs-xs); color: var(--gb-text-3); }
+.today .label { color: var(--gb-text); font-weight: 700; }
+
+@media (max-width: 640px) {
+    .bars { gap: var(--gb-sp-2); height: 156px; }
+}

@@ -2,7 +2,7 @@
 
 <PageTitle>Find Jobs · GAMABANTU</PageTitle>
 
-<AppPage Title="Find Jobs">
+<AppPage Title="Find Jobs" Subtitle="@Lead">
     <div class="filters">
         <span class="g-input-group search"><span class="g-prefix" aria-hidden="true"><Icon Name="search" /></span><input class="g-input" type="search" placeholder="Search jobs, e.g. laundry" aria-label="Search jobs" @bind="query" @bind:event="oninput" /></span>
         <div class="g-chips" role="radiogroup" aria-label="Category">
@@ -14,6 +14,11 @@
                 </button>
             }
         </div>
+        <ol class="how" aria-label="How a job works">
+            <li><strong>Claim it</strong><span>The first Tasker to claim gets the job.</span></li>
+            <li><strong>Wait for payment</strong><span>Start once the customer has paid into escrow.</span></li>
+            <li><strong>Send photos, get paid</strong><span>The money is yours when they confirm.</span></li>
+        </ol>
     </div>
 
     @{ var jobs = Results.ToList(); }
@@ -22,6 +27,7 @@
     @if (jobs.Count == 0)
     {
         <div class="g-empty">
+            <span class="g-icon-tile"><Icon Name="search" /></span>
             <p class="g-h2">No jobs match</p>
             <p class="g-muted">Try another keyword or category.</p>
             <button type="button" class="g-btn outline g-mt-4" @onclick="Reset">Clear filters</button>
@@ -35,13 +41,14 @@
                 <span class="g-ticket-main">
                     <span class="g-row between">
                         <CategoryPill Category="job.Category" />
-                        <span class="g-xs g-muted">@Fmt.Ago(job.CreatedAt)</span>
+                        <span class="g-xs g-muted @(IsNew(job) ? "fresh" : null)">@Fmt.Ago(job.CreatedAt)</span>
                     </span>
                     <span class="g-h3 job-title">@job.Title</span>
                     <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location</span>
                 </span>
                 <span class="g-ticket-stub">
                     <span class="g-price">@Fmt.Rp(job.Price)</span>
+                    <span class="claim">View job</span>
                 </span>
             </a>
         }
@@ -53,6 +60,17 @@
 
     private string query = "";
     private Category? category;
+
+    private string Lead
+    {
+        get
+        {
+            var n = Market.OpenJobs.Count();
+            return n == 0 ? "No open jobs right now. New posts show up here first." : $"{n} open job{(n == 1 ? "" : "s")} around UGM. The first Tasker to claim gets the job.";
+        }
+    }
+
+    private static bool IsNew(TaskItem job) => DateTime.Now - job.CreatedAt < TimeSpan.FromMinutes(30);
 
     protected override void OnParametersSet() => query = Query ?? query;
 

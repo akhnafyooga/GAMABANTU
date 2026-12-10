@@ -21,6 +21,24 @@
                 </div>
             </div>
 
+            @{ var week = LastSevenDays(); var top = Math.Max(1, week.Max(d => d.Amount)); }
+            <section class="g-section g-card week" aria-label="Earned in the last 7 days">
+                <div class="g-row between">
+                    <p class="g-card-title g-mb-0">Last 7 days</p>
+                    <span class="g-price sm">@Fmt.Rp(week.Sum(d => d.Amount))</span>
+                </div>
+                <div class="bars">
+                    @foreach (var d in week)
+                    {
+                        <div class="day @(d.Date == DateTime.Today ? "today" : null)">
+                            <span class="amount">@(d.Amount > 0 ? Short(d.Amount) : "")</span>
+                            <span class="bar" style="height:@(d.Amount == 0 ? 4 : 12 + 108 * d.Amount / top)px"></span>
+                            <span class="label">@(d.Date == DateTime.Today ? "Today" : d.Date.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture))</span>
+                        </div>
+                    }
+                </div>
+            </section>
+
             <section class="g-section">
                 <div class="g-card">
                     <p class="g-card-title">Payout history</p>
@@ -75,6 +93,16 @@
     }
 
     private bool editingAccount;
+
+    private List<(DateTime Date, int Amount)> LastSevenDays() =>
+        Enumerable.Range(0, 7)
+            .Select(i => DateTime.Today.AddDays(i - 6))
+            .Select(day => (day, Earnings.Payouts.Where(p => p.At.Date == day).Sum(p => p.Amount)))
+            .ToList();
+
+    /// <summary>Compact amount for the bar labels, e.g. 85rb or 1,2jt.</summary>
+    private static string Short(int amount) =>
+        amount >= 1_000_000 ? $"{amount / 1_000_000.0:0.#}jt".Replace('.', ',') : $"{amount / 1000}rb";
 
     private async Task Withdraw()
     {

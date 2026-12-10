@@ -21,3 +21,93 @@
     .attention li { flex-wrap: wrap; }
     .attention li .g-btn { width: 100%; }
 }
+
+/* Posts by lifecycle step. The steps are a real sequence, so they sit on one track. */
+.pipeline {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--gb-line);
+    border-radius: 16px;
+    background: var(--gb-surface);
+    overflow: hidden;
+}
+
+.stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gb-sp-1);
+    padding: var(--gb-sp-5) var(--gb-sp-5) var(--gb-sp-5) var(--gb-sp-6);
+}
+
+.stage + .stage { border-left: 1px solid var(--gb-line); }
+
+/* A chevron notch on each divider so the four boxes read as one flow. */
+.stage + .stage::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -7px;
+    width: 12px;
+    height: 12px;
+    border-top: 1px solid var(--gb-line);
+    border-right: 1px solid var(--gb-line);
+    background: var(--gb-surface);
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.count {
+    font-family: var(--gb-font-display);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--gb-line-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.stage.has .count { color: var(--gb-ink); }
+.name { font-size: var(--gb-fs-sm); font-weight: 700; }
+.note { font-size: var(--gb-fs-xs); color: var(--gb-text-3); }
+
+/* Shortcuts to start a new post in a category. */
+.quick {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--gb-sp-3);
+}
+
+.quick-item {
+    display: flex;
+    align-items: center;
+    gap: var(--gb-sp-3);
+    min-height: 64px;
+    padding: var(--gb-sp-3) var(--gb-sp-4);
+    border: 1px solid var(--gb-line);
+    border-radius: 12px;
+    background: var(--gb-surface);
+    color: var(--gb-text);
+    transition: border-color var(--gb-dur) var(--gb-ease);
+}
+
+.quick-item:hover { border-color: var(--gb-ink); }
+
+@media (max-width: 1000px) {
+    .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stage { padding: var(--gb-sp-4); }
+    .stage:nth-child(3) { border-left: 0; }
+    .stage:nth-child(n + 3) { border-top: 1px solid var(--gb-line); }
+    .stage:nth-child(3)::before { display: none; }
+    .count { font-size: 32px; }
+    .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .quick-item { flex-direction: column; align-items: flex-start; gap: var(--gb-sp-2); }
+}
+
+@media (max-width: 640px) {
+    /* Five shortcuts in two columns: the last one takes the full row. */
+    .quick-item:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+}
