@@ -40,7 +40,7 @@
                 <span class="g-label">Note (optional)</span>
                 <input class="g-input" maxlength="@PlaceRules.NoteMax" placeholder="e.g. Blue gate, 2nd floor" value="@Value.Note" @onchange="e => Set(Value! with { Note = Text(e) })" />
             </label>
-            <p class="g-hint"><Icon Name="lock" Size="13" /> Until you pay, others only see “@Value.Area” and a circle of about @PlaceRules.AreaMetres m.</p>
+            <p class="g-hint">Until you pay, others only see “@Value.Area” and a circle of about @PlaceRules.AreaMetres m.</p>
         </div>
     }
 </div>

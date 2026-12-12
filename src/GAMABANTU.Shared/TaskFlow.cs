@@ -143,11 +143,11 @@ public static class TaskFlow
     };
 
     /// <summary>Does the action. Returns null when it worked, or a sentence for the person when it didn't; then nothing changed.</summary>
-    public static string? Do(TaskItem t, FlowAction action, string by, DateTime now, FlowInput? input = null)
+    public static string? Do(TaskItem t, FlowAction action, string by, DateTime now, FlowInput? input = null, bool testMode = false)
     {
         input ??= new();
         if (Find(t, action, by, now) is not { } rule) return "This task just changed. Look at it again.";
-        if (Missing(t, action, input, now) is { } missing) return missing;
+        if (Missing(t, action, input, now, testMode) is { } missing) return missing;
 
         var text = input.Text.Trim();
         switch (action)
@@ -242,9 +242,11 @@ public static class TaskFlow
     }
 
     /// <summary>What the person still has to fill in, or null.</summary>
-    private static string? Missing(TaskItem t, FlowAction action, FlowInput input, DateTime now)
+    private static string? Missing(TaskItem t, FlowAction action, FlowInput input, DateTime now, bool testMode)
     {
         var text = input.Text.Trim();
+        // Test mode asks for no proof, no explanation and no arrival code, so nobody gets stuck while trying the app.
+        if (testMode && action is not FlowAction.MoreTime) return text.Length > TaskLimits.DetailsMax ? $"Keep it under {TaskLimits.DetailsMax} letters." : null;
         return action switch
         {
             FlowAction.Done when input.PhotoList.Count == 0 && text.Length < 3 => "Add a photo or write a short note.",

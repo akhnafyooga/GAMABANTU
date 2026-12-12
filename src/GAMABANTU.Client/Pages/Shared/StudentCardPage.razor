@@ -2,7 +2,7 @@
 
 <PageTitle>Student card · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true } user)
+@if (Account.User is { } user && Account.IsSetUp)
 {
     <AppPage Narrow="true" Title="Student card" BackHref="@Back" BackLabel="Back">
         @if (user.Card.State == CardState.Checked)

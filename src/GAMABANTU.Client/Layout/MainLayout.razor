@@ -41,7 +41,7 @@ else
 @code {
     private string Path => AppModeService.PathOf(Nav.ToBaseRelativePath(Nav.Uri));
 
-    private bool UseAppChrome => Account.User is { Onboarded: true } && !AppModeService.IsPublic(Path);
+    private bool UseAppChrome => Account.IsSetUp && !AppModeService.IsPublic(Path);
 
     protected override void OnInitialized()
     {

@@ -31,6 +31,10 @@ public interface IAccountService
     string? GoogleClientId { get; }
     /// <summary>Sign in without Google. Only in the test version.</summary>
     bool TestSignIn { get; }
+    /// <summary>For trying the app: no card check, arrival code, required proof or limits.</summary>
+    bool TestMode { get; }
+    /// <summary>Signed in, and done with the first steps. Test mode lets people skip those.</summary>
+    bool IsSetUp => User is { } user && (user.Onboarded || TestMode);
     Task<bool> SignInWithGoogleAsync(string idToken);
     Task<bool> SignInWithUgmAsync();
     Task<bool> SignInAsync(string name, string email);

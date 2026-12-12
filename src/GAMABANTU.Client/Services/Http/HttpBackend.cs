@@ -180,6 +180,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     public string? GoogleClientId => state.GoogleClientId;
     public bool TestSignIn => state.TestTools;
+    public bool TestMode => state.TestMode;
 
     public Task<bool> SignInWithGoogleAsync(string idToken) => SaveAsync(HttpMethod.Post, "api/auth/ugm", new UgmSignInRequest(idToken));
 

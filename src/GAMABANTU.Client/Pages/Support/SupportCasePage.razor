@@ -37,7 +37,7 @@
                         </ol>
                         @if (c.NeedsDecision && c.Reports.Count > 0 && !t.HeldAnswered)
                         {
-                            <p class="g-notice grey g-mt-4"><Icon Name="clock" Size="16" /> @NameOf(t.HeldBy == t.RequesterId ? t.TaskerId : t.RequesterId) hasn’t told their side yet.</p>
+                            <p class="g-notice grey g-mt-4">@NameOf(t.HeldBy == t.RequesterId ? t.TaskerId : t.RequesterId) hasn’t told their side yet.</p>
                         }
                     </div>
 
@@ -82,9 +82,9 @@
                             <label class="g-field g-mt-4">
                                 <span class="g-label">Why?</span>
                                 <textarea class="g-textarea short" maxlength="@SupportRules.NoteMax" placeholder="The photos show that…" @bind="note" @bind:event="oninput" @bind:after="() => error = null"></textarea>
-                                <span class="g-hint">Both people read this.</span>
+                                <span class="g-hint note">Both people read this.</span>
                             </label>
-                            @if (error is not null) { <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p> }
+                            @if (error is not null) { <p class="g-error g-mt-3" role="alert">@error</p> }
                             <button type="submit" class="g-btn lg block g-mt-4" disabled="@(busy || choice is null)">@(choice is { } a ? Choices(t).First(x => x.Item1 == a).Item2 : "Choose first")</button>
                             @if (choice is FlowAction.SupportPay or FlowAction.SupportRefund) { <p class="g-hint g-mt-2">You can’t change this later.</p> }
                         </form>

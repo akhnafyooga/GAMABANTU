@@ -59,10 +59,10 @@
                 }
                 @if (photoError is not null)
                 {
-                    <p class="g-error chat-error" role="alert"><Icon Name="alert" Size="14" /> @photoError</p>
+                    <p class="g-error chat-error" role="alert">@photoError</p>
                 }
                 <form class="chat-form" @onsubmit="Send">
-                    @if (ChatRules.CanSendPhoto(task))
+                    @if (ChatRules.CanSendPhoto(task, Account.TestMode))
                     {
                         <label class="chat-add" title="Add a photo">
                             <InputFile @key="picked" accept="image/*" OnChange="Pick" class="file" disabled="@(reading || sending)" aria-label="Add a photo" />

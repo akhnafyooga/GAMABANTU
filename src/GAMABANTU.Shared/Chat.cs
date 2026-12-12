@@ -25,7 +25,7 @@ public static partial class ChatRules
     public static bool CanWrite(TaskItem t) => t.TaskerId is not null && t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress or JobStatus.Checking or JobStatus.OnHold;
 
     /// <summary>One photo per message, once the task is paid. Before that, a photo could show the phone number we hide in the text.</summary>
-    public static bool CanSendPhoto(TaskItem t) => CanWrite(t) && t.Status != JobStatus.AwaitingPayment;
+    public static bool CanSendPhoto(TaskItem t, bool testMode = false) => CanWrite(t) && (testMode || t.Status != JobStatus.AwaitingPayment);
 
     /// <summary>Only the requester and the current Tasker can open the chat.</summary>
     public static bool CanRead(TaskItem t, string personId) => t.TaskerId is not null && (t.RequesterId == personId || t.TaskerId == personId);

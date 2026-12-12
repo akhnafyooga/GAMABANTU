@@ -143,6 +143,12 @@ With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google)
 - A QRIS refund arrives by itself. A bank transfer refund still goes through support.
 - It is `Payments:Mock` in `appsettings.json`. It turns itself off as soon as there is a Midtrans server key, and everything below applies.
 
+**Test mode** lets people try every step without getting stuck. It is `TestMode` in `appsettings.json`, it is on for now, also online, and a Midtrans server key turns it off.
+
+- It skips: the four setup screens, the student card check, the arrival code, required photos and notes, the limit of unpaid claims, the rule against claiming a job again, and waiting for payment before sending photos in the chat.
+- It keeps: logging in, only the two people on a task can act on it, only the requester can confirm and pay, nobody claims their own task, blocked people stay apart, only support sees support pages, and a withdrawal needs a bank account.
+- **Turn it off before real students use the app.** Set `TestMode` to `false`.
+
 ### How a payment goes
 
 1. Customer presses **Pay** and picks QRIS or a bank.

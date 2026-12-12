@@ -1,6 +1,6 @@
 @page "/tasks/{Id:int}"
 
-@if (task is not null && Account.User is { Onboarded: true })
+@if (task is not null && Account.User is { } && Account.IsSetUp)
 {
     var tasker = Market.PersonOf(task.TaskerId);
     <PageTitle>@task.Title · GAMABANTU</PageTitle>

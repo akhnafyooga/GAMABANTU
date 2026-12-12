@@ -114,7 +114,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     private string? Move(TaskItem t, FlowAction action, string by, FlowInput? input = null)
     {
         var tasker = t.TaskerId; // Giving a job back clears it.
-        if (TaskFlow.Do(t, action, by, DateTime.Now, input) is { } problem) return problem;
+        if (TaskFlow.Do(t, action, by, DateTime.Now, input, TestMode) is { } problem) return problem;
         if (action is FlowAction.Report or FlowAction.Answer && input is not null)
         {
             data.Reports.Add(new ProblemReport { Id = NextId(), TaskId = t.Id, FromId = by, Reason = action == FlowAction.Answer ? "Answer" : input.Reason, Details = input.Text.Trim(), Photos = input.PhotoList, At = DateTime.Now });
@@ -180,6 +180,7 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public string? GoogleClientId => null;
     public bool TestSignIn => true;
+    public bool TestMode => true;
     public Task<bool> SignInWithGoogleAsync(string idToken) => Task.FromResult(false);
     public Task<bool> SignInWithUgmAsync() => SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
 
@@ -328,7 +329,7 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public async Task<TaskItem?> PostTaskAsync(TaskDraft draft)
     {
-        if (!StudentCards.CanUse(data.User)) return null;
+        if (!TestMode && !StudentCards.CanUse(data.User)) return null;
         var task = new TaskItem { Id = NextId(), Status = JobStatus.Open, CreatedAt = DateTime.Now, RequesterId = Me };
         Apply(task, draft);
         data.Tasks.Add(task);
@@ -360,12 +361,13 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public async Task<ClaimResult> ClaimAsync(int id)
     {
-        if (!StudentCards.CanUse(data.User)) return ClaimResult.NeedsCard;
+        if (!TestMode && !StudentCards.CanUse(data.User)) return ClaimResult.NeedsCard;
         await RunClocksAsync();
         if (Find(id) is not { } t) return ClaimResult.NotAvailable;
         if (t.Status == JobStatus.AwaitingPayment) return ClaimResult.Taken;
+        if (TestMode) t.PastTaskers.Remove(Me);
         if (t.PastTaskers.Contains(Me)) return ClaimResult.LeftBefore;
-        if (data.Tasks.Count(x => x.TaskerId == Me && x.Status == JobStatus.AwaitingPayment) >= TaskFlow.MaxUnpaidClaims) return ClaimResult.TooMany;
+        if (!TestMode && data.Tasks.Count(x => x.TaskerId == Me && x.Status == JobStatus.AwaitingPayment) >= TaskFlow.MaxUnpaidClaims) return ClaimResult.TooMany;
         if (t.LosesClaimRace)
         {
             Move(t, FlowAction.Claim, "other");
@@ -399,7 +401,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     public async Task<bool> SendAsync(int taskId, string text, string? photo = null)
     {
         if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status, photo is not null) is not { } clean) return false;
-        if (photo is not null && !ChatRules.CanSendPhoto(t)) return false;
+        if (photo is not null && !ChatRules.CanSendPhoto(t, TestMode)) return false;
         data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, Photo = photo, At = DateTime.Now });
         await CommitAsync();
         return true;

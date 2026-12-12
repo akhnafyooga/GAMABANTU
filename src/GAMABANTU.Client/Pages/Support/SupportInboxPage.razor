@@ -111,14 +111,14 @@
                     <select class="g-input" @bind="reason">
                         @foreach (var r in SupportRules.CardReasons) { <option value="@r">@r</option> }
                     </select>
-                    <span class="g-hint">They read this and can try again.</span>
+                    <span class="g-hint note">They read this and can try again.</span>
                 </label>
             }
             else
             {
                 <p class="g-hint g-mt-3">If the photo matches, their account name becomes the name on the card. Either way the photo is deleted, and we keep a record of who looked at it.</p>
             }
-            @if (error is not null) { <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p> }
+            @if (error is not null) { <p class="g-error g-mt-3" role="alert">@error</p> }
             @if (refusing)
             {
                 <button type="button" class="g-btn lg block danger g-mt-5" disabled="@busy" @onclick="() => Decide(false)">Refuse this card</button>
@@ -143,7 +143,7 @@
             </dl>
             <div class="g-mt-4"><PhotoPicker @bind-Value="receipt" Max="1" Label="Add the transfer receipt" /></div>
             <p class="g-hint g-mt-2">The person who gets the money sees this photo.</p>
-            @if (error is not null) { <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p> }
+            @if (error is not null) { <p class="g-error g-mt-3" role="alert">@error</p> }
             <button type="button" class="g-btn lg block g-mt-5" disabled="@(busy || receipt.Count == 0)" @onclick="Sent">I sent @Fmt.Rp(refund.Amount)</button>
         }
     </Modal>
