@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the website on Netlify, which has no .NET of its own.
+# Builds the website on Netlify, which only has an older .NET.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,7 +13,8 @@ fi
 api="https://$host"
 echo "The website will use the API at $api"
 
-if ! command -v dotnet >/dev/null; then
+# Fails when the version that global.json asks for is missing.
+if ! dotnet --version >/dev/null 2>&1; then
   curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --install-dir "$HOME/.dotnet"
   export PATH="$HOME/.dotnet:$PATH" DOTNET_ROOT="$HOME/.dotnet"
 fi

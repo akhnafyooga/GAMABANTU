@@ -9,3 +9,7 @@
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+[build.environment]
+  # The API address is public and has to be in _redirects, so Netlify's secret scan must allow it.
+  SECRETS_SCAN_OMIT_KEYS = "API_URL"
