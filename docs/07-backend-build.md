@@ -26,11 +26,7 @@ The browser talks only to our API. It never talks to Supabase or holds a secret 
 | Withdrawals? | Simulated | Sending money out is a separate Midtrans product |
 | Platform fee? | None for now | The Tasker gets the full price |
 
-**Please check these three.** They change how the product behaves:
-
-- Unpaid claim reopens after **24 hours**
-- Photos confirm automatically after **3 days**
-- Chat opens **when someone claims**, before payment
+The flow, the backup plans and every time limit are in [09 · The flow](09-flow.md).
 
 ---
 
@@ -49,12 +45,14 @@ The browser talks only to our API. It never talks to Supabase or holds a secret 
 | Table | Status | Change |
 |---|---|---|
 | Users | Have | – |
-| Tasks | Have | Add `ClaimedAt`, `ProofSentAt` |
+| Tasks | Have | Add `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
+| PastTaskers | **New** | Who left or was replaced on a task, so they can't claim it again |
+| Refunds | **New** | Task, amount, how, status (waiting for bank account, on its way, sent, failed); only one per task |
 | Reviews | Have | – |
 | Notices | Have | – |
 | Payouts | Have | One per task (unique) |
 | Reports | Have | Add who resolved it, when, and the outcome |
-| Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`, `NeedsRefund`; only one pending per task |
+| Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`; only one pending per task |
 | Messages | **New** | Task, Tasker, sender, text, time |
 | MessageReads | **New** | Last message each person has read |
 | DataProtectionKeys | **New** | Keeps people signed in after a deploy |
@@ -90,7 +88,14 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | ✅ | `POST /tasks` · `PUT /tasks/{id}` | Post, edit |
 | ✅ | `POST /tasks/{id}/claim` · `/release` · `/cancel` | Claim, give back, cancel |
 | ✅ | `POST /tasks/{id}/proof` · `GET /tasks/{id}/proof/{file}` | Send, view photos |
+| 🔨 | `POST /tasks/{id}/proof` | Accept a note without photos |
 | ✅ | `POST /tasks/{id}/confirm` · `/reviews` · `/reports` | Finish, review, report |
+| 🔨 | `POST /tasks/{id}/change-tasker` | Customer wants another Tasker, before paying |
+| 🔨 | `POST /tasks/{id}/cancel-request` · `/cancel-request/agree` · `/cancel-request/withdraw` | Cancel after paying |
+| 🔨 | `POST /tasks/{id}/give-up` | Tasker can't do it. Refunds the customer. |
+| 🔨 | `POST /tasks/{id}/refund` · `/extend` | The Tasker is late: refund, or give more time |
+| 🔨 | `POST /tasks/{id}/fix-request` | Ask for a fix, once |
+| 🔨 | `POST /tasks/{id}/reports/solved` | The person who reported says it's solved |
 | ✅ | `GET /tasks/{id}/contact` | WhatsApp number, after payment |
 | ✅ | `GET /me/tasks` · `/me/jobs` · `/me/reviews` · `GET /people/{id}` | Lists, profile |
 
@@ -109,7 +114,8 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | 🔨 | `GET /earnings` · `POST /earnings/withdraw` | Balance and history, withdraw |
 | 🔨 | `GET /notifications` · `POST /notifications/{id}/read` · `POST /notifications/read-all` | Bell |
 | 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
-| 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund or release. Only for emails on the support list |
+| 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
+| 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
 
 ### Rules for every endpoint
 
@@ -127,7 +133,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 2. Our API asks Midtrans for a payment that expires in 15 minutes.
 3. The website shows the QR image or the account number.
 4. Customer pays.
-5. Midtrans calls our webhook. Our API checks it and moves the task to **Paid**.
+5. Midtrans calls our webhook. Our API checks it and moves the task to **Working**.
 6. The website asks "paid yet?" every 3 seconds and moves on by itself.
 
 **The browser never decides that something is paid.**
@@ -165,7 +171,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 |---|---|
 | Webhook never arrives | `GET /payments/{ref}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
 | Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. |
-| Money arrives too late | Don't change the task. Mark it `NeedsRefund` for support. |
+| Money arrives too late | Don't change the task. Start a refund. |
 | Refund a QRIS payment | Through the Midtrans refund call |
 | Refund a bank transfer | **Midtrans can't do this.** Support sends it back by hand. |
 
@@ -206,8 +212,9 @@ Photos, voice, group chats, "typing…", a separate inbox page.
 
 Railway's free plan sleeps when nobody visits, so a background timer can't be trusted.
 
-- The API checks for expired claims and old photos **when someone opens a list or a task**.
-- The result is the same for users: what they see is always up to date.
+- Any visit by anyone runs every clock that is due.
+- If nobody visits, nothing is lost: it all runs at the next visit.
+- The list of clocks is in [09, section 6](09-flow.md#6-all-clocks-in-one-place).
 
 ---
 
@@ -231,8 +238,8 @@ Each step is its own branch and pull request, and the app works after every one.
 |---|---|---|
 | 1 | PostgreSQL, UTC dates, package updates | Tests pass on SQLite and PostgreSQL |
 | 2 | Photos and login keys in Supabase | A restart loses nothing |
-| 3 | Midtrans payments | A sandbox payment moves a task to Paid |
-| 4 | Earnings, notifications, timeouts, support | No flow has a dead end |
+| 3 | Midtrans payments and refunds | A sandbox payment moves a task to Working |
+| 4 | The full flow from [09](09-flow.md), earnings, notifications, support | Every row in 09, section 3 has a passing test |
 | 5 | Chat | Two accounts can message each other |
 | 6 | Step guide ([06](06-step-guide.md)) | Every row in its tables is tested |
 | 7 | Connect the website, Google button, remove sandbox parts | Two browsers finish one task together |

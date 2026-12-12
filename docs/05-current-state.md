@@ -12,6 +12,7 @@ Checked on 12 December 2026, on `main` at `782b333`. The build passes and all 42
 
 What to do about it:
 
+- [09 · The flow](09-flow.md): every step, every backup plan
 - [06 · Step guide](06-step-guide.md): the new "where am I, what's next" element
 - [07 · Backend build](07-backend-build.md): database, API, Midtrans, chat
 - [08 · Deployment](08-deployment.md): Netlify, Railway, Supabase
@@ -22,14 +23,18 @@ What to do about it:
 
 ### The flow has dead ends
 
-| Where | What goes wrong | Fix |
-|---|---|---|
-| Claimed, not paid | The task waits forever. The Tasker is stuck. | Reopen the task after 24 hours |
-| Photos sent, customer goes quiet | The Tasker never gets paid | Confirm automatically after 3 days |
-| Problem reported | Nobody can resolve it. The money stays stuck. | Support can refund or release |
-| Customer cancels after a claim | The Tasker's notification opens a "not found" page | Show "This job was cancelled" |
-| Payment window closed, then reopened | The app starts a second payment | Reopen the payment that is still pending |
-| Payment arrives after a cancel | No rule for it | Cancel at Midtrans first; send late payments to support |
+| Where | What goes wrong today |
+|---|---|
+| Open | No deadline. A task can stay open forever. |
+| Claimed, not paid | Waits forever. The Tasker is stuck. |
+| Paid | Nobody can cancel. A missing Tasker keeps the money stuck. |
+| Photos sent, customer goes quiet | The Tasker never gets paid |
+| Problem reported | Nobody can resolve it |
+| Customer cancels after a claim | The Tasker's notification opens "not found" |
+| Payment window closed, then reopened | Starts a second payment |
+| Payment arrives after a cancel | No rule for it |
+
+**Every one of these has a fix in [09 · The flow](09-flow.md).**
 
 ### The website and the API don't fit together yet
 

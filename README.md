@@ -44,6 +44,7 @@ Until the client is wired to the API, `Services/Local/LocalBackend.cs` holds the
 | Read | For |
 | --- | --- |
 | [05 · Current state](docs/05-current-state.md) | What works and what is missing |
+| [09 · The flow](docs/09-flow.md) | Every step of a task, with a backup plan for each problem |
 | [06 · Step guide](docs/06-step-guide.md) | The "whose turn is it" element on every task |
 | [07 · Backend build](docs/07-backend-build.md) | Supabase, API list, Midtrans sandbox, chat, build order |
 | [08 · Deployment](docs/08-deployment.md) | Netlify, Railway and Supabase setup |
