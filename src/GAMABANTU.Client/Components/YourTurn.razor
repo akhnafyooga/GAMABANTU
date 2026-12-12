@@ -4,7 +4,7 @@
 @{ var list = Tasks.Select(t => (Task: t, Guide: Market.GuideFor(t))).Where(x => x.Guide.YourTurn).ToList(); }
 @if (list.Count > 0)
 {
-    <section class="g-card dark g-section">
+    <section class="g-card dark turn g-section">
         <h2 class="g-card-title">Your turn</h2>
         <ul>
             @foreach (var (t, guide) in list)

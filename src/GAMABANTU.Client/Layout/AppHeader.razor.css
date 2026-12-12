@@ -27,7 +27,7 @@
     transition: background-color var(--gb-dur) var(--gb-ease), color var(--gb-dur) var(--gb-ease);
 }
 .links ::deep a:hover { color: var(--gb-text); background: var(--gb-sunken); }
-.links ::deep a.active { color: var(--gb-text); font-weight: 600; background: var(--gb-sunken); }
+.links ::deep a.active { color: var(--gb-green-900); font-weight: 600; background: var(--gb-green-100); }
 
 /* Role Switcher: the active segment is ink, not lime, so lime stays on the page's primary action. */
 .role-switch {

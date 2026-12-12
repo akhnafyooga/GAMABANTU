@@ -27,6 +27,15 @@
 
 a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: var(--gb-on-dark); }
 
+/* An arrow opens up out of "View job" on hover. */
+.claim::after {
+    content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 0;
+    border-top: 2px solid currentColor; border-right: 2px solid currentColor;
+    transform: rotate(45deg) scale(0.4); opacity: 0; max-width: 0;
+    transition: margin-left var(--gb-dur-enter) var(--gb-ease), max-width var(--gb-dur-enter) var(--gb-ease), opacity var(--gb-dur-enter) var(--gb-ease), transform var(--gb-dur-enter) var(--gb-ease);
+}
+a:hover .claim::after { margin-left: var(--gb-sp-2); max-width: 8px; opacity: 1; transform: rotate(45deg) scale(1); }
+
 @media (max-width: 640px) {
     .claim { display: none; }
 }
@@ -48,7 +57,8 @@ a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: 
     gap: var(--gb-sp-1);
     padding: var(--gb-sp-4);
     border-radius: 12px;
-    background: var(--gb-sunken);
+    background: var(--gb-green-50);
+    border: 1px solid var(--gb-green-200);
     counter-increment: step;
 }
 
@@ -60,7 +70,7 @@ a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: 
     height: 24px;
     margin-bottom: var(--gb-sp-2);
     border-radius: 50%;
-    background: var(--gb-ink);
+    background: var(--gb-green-700);
     color: var(--gb-on-dark);
     font-size: var(--gb-fs-xs);
     font-weight: 700;

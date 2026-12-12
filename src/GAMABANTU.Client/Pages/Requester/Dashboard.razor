@@ -12,6 +12,7 @@
         <Actions>
             <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a>
         </Actions>
+        <Art><Illustration Name="Illustration.Scene.Hello" Tone="Illustration.ArtTone.Deep" Class="hero-art" Tilt="true" /></Art>
         <ChildContent>
             @if (Payments.RefundsWithoutAccount is { Count: > 0 } refunds)
             {
@@ -45,7 +46,7 @@
                 <div class="g-section-head"><h2 class="g-h2">Your tasks</h2><a class="g-link" href="my-posts">See all</a></div>
                 @if (!Market.MyRequests.Any())
                 {
-                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No tasks yet</p><p class="g-muted">Post one, and a student can claim it.</p></div>
+                    <div class="g-empty"><Illustration Name="Illustration.Scene.Empty" Tone="Illustration.ArtTone.Pale" Class="empty-art" /><p class="g-h2">No tasks yet</p><p class="g-muted">Post one, and a student can claim it.</p></div>
                 }
                 <ul class="g-list">
                     @foreach (var t in Market.MyRequests.Take(5))
@@ -60,8 +61,8 @@
                 <div class="quick">
                     @foreach (var c in Catalog.Categories)
                     {
-                        <a class="quick-item" href="post-task?category=@c.Key">
-                            <CategoryIcon Category="c.Key" Size="40" />
+                        <a class="quick-item" href="post-task?category=@c.Key" data-tilt>
+                            <Illustration Name="Illustration.For(c.Key)" Tone="Illustration.ToneFor(c.Key)" />
                             <span class="g-list-main">
                                 <span class="g-strong">@c.Name</span>
                                 <span class="g-xs g-muted">@(c.FromPrice > 0 ? $"From {Fmt.Rp(c.FromPrice)}" : "You set the price")</span>

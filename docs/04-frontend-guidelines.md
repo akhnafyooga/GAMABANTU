@@ -9,8 +9,8 @@ Live reference: run the client and open **`/design-system`**. It renders every k
 ## 1. Principles
 
 1. **One job per screen.** Each page has one main action. Anything that doesn't help with that job goes on another page, or nowhere.
-2. **One accent.** Lime (`--gb-lime`) marks the main action and nothing else. Everything else is near-black, off-white and grey.
-3. **Nothing decorative.** No coloured icon tiles, illustrations, maps or charts unless the user needs them to make a decision.
+2. **Lime for the action, green for the brand.** Lime (`--gb-lime`) still marks the main action. The green family (`--gb-green-*`) carries the look: the "Your turn" and step guide panels, tiles, tints and illustrations.
+3. **Illustrations instead of photos.** Cards and page heads use the flat campus scenes from `Illustration` where a photo would go. No stock photos, no maps or charts unless the user needs them to make a decision.
 4. **Same spacing everywhere.** Every gap comes from the 4px scale (section 3). If you type a raw pixel value for spacing, stop.
 5. **Phone first.** Check 320px wide before you check desktop.
 
@@ -26,6 +26,11 @@ All colours are tokens in `wwwroot/css/app.css`. Never write a hex value in a pa
 | `--gb-ink-2` / `--gb-ink-3` | `#252525` / `#3a3a3a` | Hover on dark, borders on dark |
 | `--gb-lime` | `#deff74` | **Primary action only** (`.g-btn.primary`). Also: active avatar, focus highlight on dark |
 | `--gb-lime-dark` | `#cdf04f` | Hover on lime |
+| `--gb-green-900` / `--gb-green-950` | `#163d28` / `#0e2b1c` | "Your turn" and step guide panels (`.g-card.dark.turn`), deep illustration sky |
+| `--gb-green-700` / `--gb-green-500` | `#22603c` / `#3f8f56` | Borders and lines on the green panels, step numbers, figures in illustrations |
+| `--gb-green-300` / `--gb-green-200` | `#a3d18c` / `#cbe7b4` | Chart bars, illustration hills, light borders |
+| `--gb-green-100` / `--gb-green-50` | `#e3f2d4` / `#f1f8e9` | Category tiles, active nav link, light illustration sky, tinted boxes |
+| `--gb-skin-*`, `--gb-hair`, `--gb-sand` | | Illustrations only |
 | `--gb-paper` | `#f6f5f1` | Page background |
 | `--gb-surface` | `#ffffff` | Cards, inputs |
 | `--gb-surface-2` / `--gb-sunken` | `#fafaf8` / `#efeee9` | Boxed lists, neutral tags, unread rows, placeholders |
@@ -37,7 +42,8 @@ All colours are tokens in `wwwroot/css/app.css`. Never write a hex value in a pa
 Rules:
 
 - **Status is shown with words, not colour.** `StatusBadge` renders an outlined uppercase label in black or grey. Don't add green "done" or orange "waiting" variants.
-- **Lime never fills large areas.** Use it for a button or a small mark, never a card or section background.
+- **Lime never fills large areas.** Use it for a button or a small mark, never a card or section background. Use deep green for large dark areas instead.
+- **Illustrations.** Use `<Illustration Name="..." Tone="..." />`. `Illustration.For(category)` and `Illustration.ToneFor(category)` give the stand-in photo for a task. Put a page's picture in `AppPage`'s `Art` slot (`Class="hero-art"`); other placements are `g-thumb`, `ticket-art`, `card-art`, `g-banner` and `empty-art` in `ui.css`. Pictures are decorative, so they are hidden from screen readers.
 - Text must reach **4.5:1** contrast, and icons **3:1**. Watch icons inside `.g-card.dark`: give them `color: currentColor`, never `--gb-ink`.
 
 ---

@@ -8,7 +8,30 @@
             {
                 <a class="g-back" href="@BackHref">← @BackLabel</a>
             }
-            @if (Title is not null)
+            @if (Title is not null && Art is not null)
+            {
+                @* Hero head: title and actions on the left, an illustration on the right. *@
+                <div class="g-head hero">
+                    <div class="hero-text">
+                        @if (Eyebrow is not null)
+                        {
+                            <p class="g-eyebrow">@Eyebrow</p>
+                        }
+                        <h1 class="g-title">@Title</h1>
+                        @if (Subtitle is not null)
+                        {
+                            <p class="g-subtitle">@Subtitle</p>
+                        }
+                        @HeaderExtra
+                        @if (Actions is not null)
+                        {
+                            <div class="hero-actions">@Actions</div>
+                        }
+                    </div>
+                    @Art
+                </div>
+            }
+            else if (Title is not null)
             {
                 <div class="g-head">
                     <div>
@@ -40,5 +63,8 @@
     [Parameter] public bool Narrow { get; set; }
     [Parameter] public RenderFragment? Actions { get; set; }
     [Parameter] public RenderFragment? HeaderExtra { get; set; }
+
+    /// <summary>Optional illustration shown to the right of the title (an <c>Illustration</c>).</summary>
+    [Parameter] public RenderFragment? Art { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 }
