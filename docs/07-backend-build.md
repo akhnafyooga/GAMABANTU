@@ -149,6 +149,14 @@ With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google)
 - It keeps: logging in, only the two people on a task can act on it, only the requester can confirm and pay, nobody claims their own task, blocked people stay apart, only support sees support pages, and a withdrawal needs a bank account.
 - **Turn it off before real students use the app.** Set `TestMode` to `false`.
 
+**Demo account.** In test mode the login page has "Try the demo account". It needs no Google.
+
+- Every visitor gets two people of their own, Dimas and Nadia, with two open tasks each. The bar at the top switches between them, on the same task.
+- The "Test" links on a task also play support and the clock.
+- Demo people only meet the other half of their pair. Real people never see their tasks, and support never sees their problems.
+- They are deleted with everything they did after two days. At most 1000 exist at once.
+- `DemoAccounts.cs`, `OldDemos.cs`. Turning test mode off closes the demo.
+
 ### How a payment goes
 
 1. Customer presses **Pay** and picks QRIS or a bank.

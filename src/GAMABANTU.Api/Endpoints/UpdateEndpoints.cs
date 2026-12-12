@@ -58,7 +58,8 @@ public static class UpdateEndpoints
                 await db.Checkouts.AsNoTracking().Where(c => unpaid.Contains(c.TaskId)).OrderBy(c => c.ExpiresAt).ToListAsync(ct),
                 [.. chats.Select(c => new ChatSummary(c.Key, c.Count, c.Unread))],
                 mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools,
-                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null, Blocked: blocked, MockPayments: payments.Mock, TestMode: flow.TestMode));
+                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null, Blocked: blocked, MockPayments: payments.Mock, TestMode: flow.TestMode,
+                DemoOther: flow.TestMode && DemoAccounts.OtherOf(me) is { } other ? await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == other && u.DeletedAt == null, ct) is { } otherPerson ? FlowService.First(otherPerson) : null : null));
         });
 
         var notices = app.MapGroup("/api/me/notices").RequireAuthorization();

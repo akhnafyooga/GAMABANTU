@@ -1,0 +1,23 @@
+@inherits AppComponent
+
+@* Signs in without Google as one of two demo people. Only in test mode. *@
+@if (Account.TestMode)
+{
+    <button type="button" class="g-btn primary lg block @Class" disabled="@busy" @onclick="Start">@(busy ? "Getting it ready…" : "Try the demo account")</button>
+    <p class="g-hint g-mt-2">No Google needed. You play both people: the one who needs help and the Tasker.</p>
+}
+
+@code {
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public EventCallback SignedIn { get; set; }
+
+    private bool busy;
+
+    private async Task Start()
+    {
+        if (busy) return;
+        busy = true;
+        if (await Account.StartDemoAsync()) await SignedIn.InvokeAsync();
+        busy = false;
+    }
+}

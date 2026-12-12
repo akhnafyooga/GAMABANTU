@@ -1,0 +1,17 @@
+.demo-bar {
+    position: sticky;
+    top: var(--gb-nav-height);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gb-sp-3);
+    padding: var(--gb-sp-2) var(--gb-sp-4);
+    background: var(--gb-lime);
+    color: var(--gb-ink);
+    font-size: 13px;
+}
+
+@media (max-width: 640px) {
+    .demo-bar { top: 60px; }
+}

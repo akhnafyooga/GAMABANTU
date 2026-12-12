@@ -32,6 +32,17 @@ public sealed class OldPhotos(AppDbContext db, IPhotoStore store, ILogger<OldPho
                 await db.Refunds.Where(x => x.Id == r.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.ReceiptFile, (string?)null).SetProperty(x => x.Receipt, (string?)null), ct);
     }
 
+    /// <summary>Every photo that belongs to a task. False when one couldn't be deleted.</summary>
+    public static async Task<bool> DeleteFilesAsync(AppDbContext db, IPhotoStore store, TaskEntity t, CancellationToken ct)
+    {
+        var messages = await db.Messages.AsNoTracking().Where(m => m.TaskId == t.Id && m.Photo != null).Select(m => m.Photo!).ToListAsync(ct);
+        var reports = await db.Reports.AsNoTracking().Where(r => r.TaskId == t.Id).ToListAsync(ct);
+        string[] links = [.. t.Photos, .. t.ProofPhotos, .. t.NobodyHerePhotos, .. t.FixPhotos, .. t.FixedPhotos, .. messages, .. reports.SelectMany(r => r.Photos)];
+        foreach (var link in links.Distinct())
+            if (!await store.DeleteAsync(t.Id.ToString(), TaskPhotos.FileOf(link), ct)) return false;
+        return true;
+    }
+
     private async Task OneTaskAsync(int id, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
@@ -40,9 +51,7 @@ public sealed class OldPhotos(AppDbContext db, IPhotoStore store, ILogger<OldPho
         var reports = await db.Reports.Where(r => r.TaskId == id).ToListAsync(ct);
 
         // Files first. When one can't be deleted, the links stay and the next round tries again.
-        string[] links = [.. t.Photos, .. t.ProofPhotos, .. t.NobodyHerePhotos, .. t.FixPhotos, .. t.FixedPhotos, .. messages.Select(m => m.Photo!), .. reports.SelectMany(r => r.Photos)];
-        foreach (var link in links.Distinct())
-            if (!await store.DeleteAsync(id.ToString(), TaskPhotos.FileOf(link), ct)) return;
+        if (!await DeleteFilesAsync(db, store, t, ct)) return;
 
         (t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos) = ([], [], [], [], []);
         t.PhotosDeletedAt = DateTime.UtcNow;
@@ -75,6 +84,7 @@ public sealed class OldPhotosWorker(IServiceScopeFactory scopes, ILogger<OldPhot
             {
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<OldPhotos>().DeleteAsync(ct);
+                await scope.ServiceProvider.GetRequiredService<OldDemos>().DeleteAsync(ct);
             }
             catch (Exception e) when (!ct.IsCancellationRequested)
             {

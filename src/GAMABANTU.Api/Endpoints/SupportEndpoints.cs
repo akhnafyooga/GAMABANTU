@@ -18,9 +18,9 @@ public static class SupportEndpoints
 
     /// <summary>On hold, or with a report that nobody looked at yet.</summary>
     private static IQueryable<TaskEntity> Cases(AppDbContext db) =>
-        db.Tasks.Where(t => t.Status == JobStatus.OnHold || db.Reports.Any(r => r.TaskId == t.Id && r.HandledAt == null));
+        db.Tasks.Where(t => !t.RequesterId.StartsWith(DemoAccounts.Prefix) && (t.Status == JobStatus.OnHold || db.Reports.Any(r => r.TaskId == t.Id && r.HandledAt == null)));
     private static IQueryable<UserEntity> Cards(AppDbContext db) => db.Users.Where(u => u.CardState == CardState.Waiting);
-    private static IQueryable<RefundEntity> Refunds(AppDbContext db) => db.Refunds.Where(r => r.ByHand && r.State == RefundState.OnItsWay);
+    private static IQueryable<RefundEntity> Refunds(AppDbContext db) => db.Refunds.Where(r => !r.UserId.StartsWith(DemoAccounts.Prefix) && r.ByHand && r.State == RefundState.OnItsWay);
 
     /// <summary>Without the ones about me. A report I sent is about me too, even if I left the task since.</summary>
     private static IQueryable<TaskEntity> CasesFor(AppDbContext db, string me) =>

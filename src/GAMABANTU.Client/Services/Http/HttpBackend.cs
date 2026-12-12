@@ -181,6 +181,9 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     public string? GoogleClientId => state.GoogleClientId;
     public bool TestSignIn => state.TestTools;
     public bool TestMode => state.TestMode;
+    public string? DemoOther => state.DemoOther;
+    public Task<bool> StartDemoAsync() => SaveAsync(HttpMethod.Post, "api/auth/demo");
+    public Task<bool> SwitchDemoAsync() => SaveAsync(HttpMethod.Post, "api/auth/demo/switch");
 
     public Task<bool> SignInWithGoogleAsync(string idToken) => SaveAsync(HttpMethod.Post, "api/auth/ugm", new UgmSignInRequest(idToken));
 
@@ -449,7 +452,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     // ------------------------------------------------------------------ ISandbox: only what another real person can't do
 
-    public bool Enabled => state.TestTools;
+    public bool Enabled => state.TestTools || state.DemoOther is not null;
     public bool CanReset => false;
     public Task ResetAsync() => Task.CompletedTask;
     public Task SimulateReplyAsync(int taskId) => Task.CompletedTask;

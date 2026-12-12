@@ -1,0 +1,32 @@
+@inherits AppComponent
+
+@* Demo: one tap makes you the other person, on the same task. *@
+@if (Account.DemoOther is { } other && Account.User is { } user)
+{
+    <div class="demo-bar" role="status">
+        <span class="g-swap" @key="user.Id">*Demo. You are <strong>@user.FirstName</strong>.</span>
+        <button type="button" class="g-btn sm" disabled="@busy" @onclick="Switch"><Icon Name="refresh" Size="14" /> Switch to @other</button>
+    </div>
+}
+
+@code {
+    private bool busy;
+
+    private async Task Switch()
+    {
+        if (busy) return;
+        busy = true;
+        var path = AppModeService.PathOf(Nav.ToBaseRelativePath(Nav.Uri));
+        if (await Account.SwitchDemoAsync())
+        {
+            // A task has one page for each side.
+            if (path.Split('/') is ["tasks" or "jobs", var number] && int.TryParse(number, out var id))
+            {
+                await Market.EnsureAsync(task: id);
+                Nav.NavigateTo(Market.Find(id) is { } t ? t.RequesterId == Me ? $"tasks/{id}" : $"jobs/{id}" : "dashboard");
+            }
+            else if (path is "post-task") Nav.NavigateTo("dashboard");
+        }
+        busy = false;
+    }
+}

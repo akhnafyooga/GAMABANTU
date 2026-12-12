@@ -24,12 +24,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<BlockEntity> Blocks => Set<BlockEntity>();
 
-    /// <summary>Open tasks without the ones between two people who blocked each other.</summary>
-    public IQueryable<TaskEntity> OpenTasksFor(string? me) => Tasks.Where(t => t.Status == JobStatus.Open
+    /// <summary>Open tasks without the ones between two people who blocked each other. Demo people only see the tasks of their own pair.</summary>
+    public IQueryable<TaskEntity> OpenTasksFor(string? me)
+    {
+        var all = DemoAccounts.PairOf(me) is { } pair ? Tasks.Where(t => t.RequesterId.StartsWith(pair)) : Tasks.Where(t => !t.RequesterId.StartsWith(DemoAccounts.Prefix));
+        return all.Where(t => t.Status == JobStatus.Open
         && !Blocks.Any(b => (b.ById == me && b.PersonId == t.RequesterId) || (b.PersonId == me && b.ById == t.RequesterId)));
+    }
 
-    public Task<bool> AreBlockedAsync(string? a, string? b, CancellationToken ct) =>
-        Blocks.AnyAsync(x => (x.ById == a && x.PersonId == b) || (x.ById == b && x.PersonId == a), ct);
+    public async Task<bool> AreBlockedAsync(string? a, string? b, CancellationToken ct) => DemoAccounts.Apart(a, b) ||
+        await Blocks.AnyAsync(x => (x.ById == a && x.PersonId == b) || (x.ById == b && x.PersonId == a), ct);
 
     public DbSet<CardViewEntity> CardViews => Set<CardViewEntity>();
 
