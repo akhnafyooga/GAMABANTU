@@ -28,7 +28,7 @@ public static class UpdateEndpoints
             if (me is not null) tasks.AddRange(await db.Tasks.AsNoTracking().Where(t => t.RequesterId == me || t.TaskerId == me).OrderBy(t => t.Id).ToListAsync(ct));
             if (task is not null && tasks.All(t => t.Id != task) && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == task, ct) is { } extra && extra.CanSee(me)) tasks.Add(extra);
             var visible = tasks.Select(t => t.ToDto(me)).ToList();
-            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], null, testTools));
+            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools));
 
             var shown = visible.SelectMany(t => new[] { t.RequesterId, t.TaskerId }).Append(me).Append(person).OfType<string>().Distinct().ToList();
             var reviews = await db.Reviews.AsNoTracking().Where(r => shown.Contains(r.ToId) || r.FromId == me).OrderByDescending(r => r.At).ThenBy(r => r.Id).ToListAsync(ct);
@@ -38,6 +38,12 @@ public static class UpdateEndpoints
             var mine = visible.Where(t => t.RequesterId == me).ToList();
             var unpaid = mine.Where(t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress).Select(t => t.Id).ToList();
 
+            // Only the chat with the current Tasker of each task.
+            var chats = await db.Messages
+                .Where(m => db.Tasks.Any(t => t.Id == m.TaskId && t.TaskerId == m.TaskerId && (t.RequesterId == me || t.TaskerId == me)))
+                .GroupBy(m => m.TaskId).Select(g => new { g.Key, Count = g.Count(), Unread = g.Count(m => m.SenderId != me && !m.Read) })
+                .OrderBy(c => c.Key).ToListAsync(ct);
+
             return Results.Ok(new AppState(
                 user.ToAccount(), visible,
                 [.. people.Select(u => u.ToPerson(done.GetValueOrDefault(u.Id)))],
@@ -46,6 +52,7 @@ public static class UpdateEndpoints
                 [.. await db.Payouts.AsNoTracking().Where(p => p.UserId == me).OrderByDescending(p => p.At).ToListAsync(ct)],
                 [.. await db.Refunds.AsNoTracking().Where(r => r.UserId == me).OrderByDescending(r => r.At).ToListAsync(ct)],
                 await db.Checkouts.AsNoTracking().Where(c => unpaid.Contains(c.TaskId)).OrderBy(c => c.ExpiresAt).ToListAsync(ct),
+                [.. chats.Select(c => new ChatSummary(c.Key, c.Count, c.Unread))],
                 mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools));
         });
 

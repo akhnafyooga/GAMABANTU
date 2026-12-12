@@ -36,7 +36,16 @@ public sealed record CheckoutRequest(PayMethod Method, string? Bank);
 /// </summary>
 public sealed record AppState(
     UserAccount? User, List<TaskItem> Tasks, List<Person> People, List<Review> Reviews, List<Notice> Notices,
-    List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, Place? LastPlace, bool TestTools);
+    List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, List<ChatSummary> Chats, Place? LastPlace, bool TestTools);
+
+/// <summary>How many messages the chat of a task has, and how many are new for me. The messages load when the chat opens.</summary>
+public sealed record ChatSummary(int TaskId, int Count, int Unread);
+
+/// <summary>POST /api/tasks/{id}/messages</summary>
+public sealed record MessageRequest(string Text);
+
+/// <summary>Answer of POST /api/earnings/withdraw</summary>
+public sealed record WithdrawReply(int Amount);
 
 /// <summary>POST /api/tasks and PUT /api/tasks/{id}.</summary>
 public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price, Place? Place = null, DateOnly? NeededBy = null, IReadOnlyList<string>? Photos = null);

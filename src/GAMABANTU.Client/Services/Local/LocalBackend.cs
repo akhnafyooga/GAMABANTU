@@ -367,7 +367,8 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     // ------------------------------------------------------------------ IChatService
 
-    public bool Available => true;
+    public Task RefreshAsync(int taskId) => Task.CompletedTask;
+    public int CountIn(int taskId) => Thread(taskId).Count;
 
     public IReadOnlyList<ChatMessage> Thread(int taskId) =>
         Find(taskId) is { } t && ChatRules.CanRead(t, Me) ? [.. data.Messages.Where(m => m.TaskId == taskId && m.TaskerId == t.TaskerId).OrderBy(m => m.At)] : [];

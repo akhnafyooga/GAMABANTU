@@ -56,9 +56,9 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 | Payouts | Have | One per task (unique) |
 | Reports | Have | Add who resolved it, when, and the outcome |
 | Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`; only one pending per task |
-| Messages | **New** | Task, Tasker, sender, text, time |
+| Messages | Have | Task, Tasker, sender, text, time, read |
+| Withdrawals | Have | Who, amount, time, and the bank account as it was then |
 | Photos | **New** | Owner, task, purpose (before, done, fix, report, chat, receipt), file name, time |
-| MessageReads | **New** | Last message each person has read |
 | DataProtectionKeys | **New** | Keeps people signed in after a deploy |
 
 ### Keep it private
@@ -113,8 +113,8 @@ Photos are sent inside the action for now. Section 9 changes that in step 8.
 | | Endpoint | Does |
 |---|---|---|
 | ✅ | in `GET /updates` | Earnings, notifications and refunds |
-| 🔨 | `POST /earnings/withdraw` | Withdraw |
-| 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
+| ✅ | `POST /earnings/withdraw` | Withdraw everything that is ready. Simulated. |
+| ✅ | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` · `POST /tasks/{id}/messages/read` | Chat, only for the requester and the current Tasker |
 | 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
 | 🔨 | `GET /support/cards` · `POST /support/cards/{id}/decide` | Student cards that didn't match |
 | 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
@@ -204,7 +204,8 @@ Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-s
 - One chat per task and Tasker. Text up to 500 characters, with one photo if needed.
 - Opens at the claim. Read-only after the task is done or cancelled.
 - If a Tasker gives the job back, the next Tasker **can't** see the old messages.
-- New messages count in the bell.
+- New messages count in the bell: one notification per chat until it is read.
+- If the Tasker changes while the chat is open, it closes and says why.
 - Checks for new messages every 5 seconds, only while the chat is open on screen.
 - Photos open after payment, because a photo can hide a phone number.
 - Phone numbers are hidden before payment, so the deal stays in the app. This catches the obvious cases, not every trick.

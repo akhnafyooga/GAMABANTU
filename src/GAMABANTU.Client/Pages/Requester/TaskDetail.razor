@@ -49,7 +49,7 @@
                 @if (task.TaskerId is not null && task.Status != JobStatus.Cancelled)
                 {
                     <PersonCard PersonId="@task.TaskerId" Caption="Your Tasker" />
-                    @if (!ChatRules.CanWrite(task) && Chat.Thread(task.Id).Count > 0)
+                    @if (!ChatRules.CanWrite(task) && Chat.CountIn(task.Id) > 0)
                     {
                         <MessageLink Task="task" />
                     }

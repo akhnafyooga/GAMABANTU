@@ -74,6 +74,19 @@ public sealed class PayoutEntity : Payout
 {
     public string UserId { get; set; } = "";
     public int? TaskId { get; set; }
+    public int? WithdrawalId { get; set; }
+}
+
+/// <summary>Money a Tasker sent to their bank, with the account as it was then.</summary>
+public sealed class WithdrawalEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public int Amount { get; set; }
+    public string Bank { get; set; } = "";
+    public string AccountNumber { get; set; } = "";
+    public string AccountName { get; set; } = "";
+    public DateTime At { get; set; }
 }
 
 public sealed class RefundEntity : Refund
