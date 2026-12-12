@@ -42,11 +42,11 @@
     font-variant-numeric: tabular-nums;
 }
 
-.stage.has .count { color: var(--gb-ink); }
+.stage.has .count { color: var(--gb-green-700); }
 .name { font-size: var(--gb-fs-sm); font-weight: 700; }
 .note { font-size: var(--gb-fs-xs); color: var(--gb-text-3); }
 
-/* Shortcuts to start a new post in a category. */
+/* Shortcuts to start a new task: an illustrated card per category. */
 .quick {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -55,18 +55,18 @@
 
 .quick-item {
     display: flex;
-    align-items: center;
-    gap: var(--gb-sp-3);
-    min-height: 64px;
-    padding: var(--gb-sp-3) var(--gb-sp-4);
+    flex-direction: column;
+    overflow: hidden;
     border: 1px solid var(--gb-line);
-    border-radius: 12px;
+    border-radius: 16px;
     background: var(--gb-surface);
     color: var(--gb-text);
-    transition: border-color var(--gb-dur) var(--gb-ease);
+    transition: border-color var(--gb-dur) var(--gb-ease), transform var(--gb-dur) var(--gb-ease);
 }
 
-.quick-item:hover { border-color: var(--gb-ink); }
+.quick-item:hover { border-color: var(--gb-green-700); transform: translateY(-2px); }
+.quick-item ::deep .g-art { height: 116px; }
+.quick-item .g-list-main { padding: var(--gb-sp-3) var(--gb-sp-4) var(--gb-sp-4); }
 
 @media (max-width: 1000px) {
     .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -80,10 +80,10 @@
     .stage:nth-child(3)::before { display: none; }
     .count { font-size: 32px; }
     .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .quick-item { flex-direction: column; align-items: flex-start; gap: var(--gb-sp-2); }
+    .quick-item ::deep .g-art { height: 96px; }
 }
 
 @media (max-width: 640px) {
     /* Five shortcuts in two columns: the last one takes the full row. */
-    .quick-item:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+    .quick-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }

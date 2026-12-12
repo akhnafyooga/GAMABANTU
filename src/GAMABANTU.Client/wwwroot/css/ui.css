@@ -112,7 +112,7 @@
     background: var(--gb-sunken); color: var(--gb-text);
 }
 .g-icon-tile.amber { background: var(--gb-sunken); color: var(--gb-text-2); }
-.g-icon-tile.green { background: var(--gb-sunken); color: var(--gb-ink-2); }
+.g-icon-tile.green { background: var(--gb-green-100); color: var(--gb-green-900); }
 .g-icon-tile.lime { background: var(--gb-lime); color: var(--gb-ink); }
 .g-icon-tile.dark { background: var(--gb-ink); color: var(--gb-lime); }
 
@@ -435,14 +435,14 @@ a.g-ticket:hover .g-ticket-stub::before, a.g-ticket:hover .g-ticket-stub::after 
 /* Lifecycle strip (Components/StageTrack): posted, claimed, paid, done. */
 
 /* Page background: soft colour washes instead of flat paper. A lime glow (the brand accent)
-   sits behind the top right of the header, a warm sand tint at the top left, and a faint
-   lime haze at the bottom. Low opacity so cards and text keep full contrast. */
+   sits behind the top right of the header, a soft green at the top left, and a pale green
+   haze at the bottom. Low opacity so cards and text keep full contrast. */
 .g-sheet {
     background-color: var(--gb-paper);
     background-image:
         radial-gradient(900px 460px at 100% 0%, rgba(222, 255, 116, 0.42), rgba(222, 255, 116, 0) 70%),
-        radial-gradient(760px 420px at 0% 0%, rgba(233, 222, 199, 0.75), rgba(233, 222, 199, 0) 70%),
-        radial-gradient(1000px 520px at 50% 100%, rgba(222, 255, 116, 0.16), rgba(222, 255, 116, 0) 70%);
+        radial-gradient(760px 420px at 0% 0%, rgba(163, 209, 140, 0.45), rgba(163, 209, 140, 0) 70%),
+        radial-gradient(1000px 520px at 50% 100%, rgba(203, 231, 180, 0.45), rgba(203, 231, 180, 0) 70%);
     background-repeat: no-repeat;
 }
 
@@ -450,8 +450,8 @@ a.g-ticket:hover .g-ticket-stub::before, a.g-ticket:hover .g-ticket-stub::after 
     .g-sheet {
         background-image:
             radial-gradient(420px 300px at 100% 0%, rgba(222, 255, 116, 0.42), rgba(222, 255, 116, 0) 70%),
-            radial-gradient(360px 280px at 0% 0%, rgba(233, 222, 199, 0.75), rgba(233, 222, 199, 0) 70%),
-            radial-gradient(520px 360px at 50% 100%, rgba(222, 255, 116, 0.16), rgba(222, 255, 116, 0) 70%);
+            radial-gradient(360px 280px at 0% 0%, rgba(163, 209, 140, 0.45), rgba(163, 209, 140, 0) 70%),
+            radial-gradient(520px 360px at 50% 100%, rgba(203, 231, 180, 0.45), rgba(203, 231, 180, 0) 70%);
     }
 }
 
@@ -488,3 +488,105 @@ a.g-card:active, a.g-ticket:active { transform: scale(0.99); }
 @media (max-width: 640px) {
     html:has([aria-modal="true"]) { overflow: hidden; }
 }
+
+/* Green accents. Category tiles sit on a pale green, and the "Your turn" panel is deep
+   forest green so the lime button stands out on it. */
+.g-icon-tile:has(> img) { background: var(--gb-green-100); }
+.g-card.dark.turn { border-color: var(--gb-green-900); background: var(--gb-green-900); }
+.g-card.dark.turn .g-btn.ghost, .g-card.dark.turn .g-btn.outline, .g-card.dark.turn .g-btn.locked,
+.g-card.dark.turn .g-sandbox, .g-card.dark.turn .g-kv + .g-kv { border-color: var(--gb-green-700); }
+.g-card.dark.turn .g-btn.ghost:hover:not(:disabled), .g-card.dark.turn .g-btn.outline:hover:not(:disabled),
+.g-card.dark.turn .g-btn.locked, .g-card.dark.turn .g-notice, .g-card.dark.turn .g-sandbox,
+.g-card.dark.turn .g-icon-tile { background: var(--gb-green-950); }
+
+/* Illustrations (Components/Illustration): flat campus scenes used where a photo would go.
+   The span sets the sky colour; the SVG fills it and is cropped from the bottom centre. */
+.g-art { position: relative; display: block; overflow: hidden; background: var(--gb-green-100); }
+.g-art.pale { background: var(--gb-green-50); }
+.g-art.deep { background: var(--gb-green-950); }
+.g-art > svg { display: block; width: 100%; height: 100%; }
+.ga-ink { fill: var(--gb-ink); }
+.ga-white { fill: var(--gb-surface); }
+.ga-lime { fill: var(--gb-lime); }
+.ga-sand { fill: var(--gb-sand); }
+.ga-g9 { fill: var(--gb-green-900); }
+.ga-g8 { fill: var(--gb-green-900); }
+.ga-g7 { fill: var(--gb-green-700); }
+.ga-g5 { fill: var(--gb-green-500); }
+.ga-g3 { fill: var(--gb-green-300); }
+.ga-g2 { fill: var(--gb-green-200); }
+.ga-g1 { fill: var(--gb-green-100); }
+.ga-skin1 { fill: var(--gb-skin-1); }
+.ga-skin2 { fill: var(--gb-skin-2); }
+.ga-skin3 { fill: var(--gb-skin-3); }
+.ga-hair { fill: var(--gb-hair); }
+.ga-hijab { fill: var(--gb-green-500); }
+.ga-stroke-ink { stroke: var(--gb-ink); }
+.ga-stroke-white { stroke: var(--gb-surface); }
+.ga-stroke-lime { stroke: var(--gb-lime); }
+.ga-stroke-sand { stroke: var(--gb-sand); }
+.ga-stroke-g9 { stroke: var(--gb-green-900); }
+.ga-stroke-g8 { stroke: var(--gb-green-900); }
+.ga-stroke-g7 { stroke: var(--gb-green-700); }
+.ga-stroke-g5 { stroke: var(--gb-green-500); }
+.ga-stroke-g3 { stroke: var(--gb-green-300); }
+.ga-stroke-g2 { stroke: var(--gb-green-200); }
+.ga-stroke-g1 { stroke: var(--gb-green-100); }
+.ga-stroke-skin1 { stroke: var(--gb-skin-1); }
+.ga-stroke-skin2 { stroke: var(--gb-skin-2); }
+.ga-stroke-skin3 { stroke: var(--gb-skin-3); }
+.ga-stroke-hair { stroke: var(--gb-hair); }
+.ga-stroke-hijab { stroke: var(--gb-green-500); }
+
+/* Where the illustrations sit. */
+
+/* Page head with an illustration on the right (AppPage Art). */
+.g-head.hero { flex-wrap: nowrap; align-items: stretch; }
+.g-head.hero .hero-text { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-width: 0; }
+.g-head.hero .hero-actions { display: flex; flex-wrap: wrap; gap: var(--gb-sp-3); margin-top: var(--gb-sp-5); }
+.g-art.hero-art { flex: 0 0 400px; height: 220px; border-radius: 20px; }
+
+/* Small picture at the start of a task row. */
+.g-art.g-thumb { flex: 0 0 96px; width: 96px; height: 72px; border-radius: 10px; }
+
+/* Picture on top of a vertical ticket (Find jobs). */
+.g-ticket.v.art { grid-template-rows: auto 1fr auto; }
+.g-art.ticket-art { height: 132px; border-radius: 11px 11px 0 0; }
+
+/* Picture on top of a card, bleeding to the card edges (My jobs). */
+.g-card > .g-art.card-art {
+    height: 132px;
+    margin: calc(-1 * var(--gb-sp-6)) calc(-1 * var(--gb-sp-6)) var(--gb-sp-5);
+    border-radius: 15px 15px 0 0;
+}
+
+/* Wide banner under a task or job title, in place of a photo. */
+.g-art.g-banner { height: 220px; margin-bottom: var(--gb-sp-8); border-radius: 20px; }
+
+/* Empty states. */
+.g-art.empty-art { width: 220px; height: 132px; margin: 0 auto var(--gb-sp-4); border-radius: 16px; }
+
+@media (max-width: 1000px) {
+    .g-art.hero-art { flex-basis: 280px; height: 180px; }
+}
+
+@media (max-width: 640px) {
+    /* Phones: the picture becomes a small panel next to the title; the rest runs full width below. */
+    .g-head.hero { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: var(--gb-sp-3) var(--gb-sp-4); }
+    .g-art.hero-art { width: 132px; height: 96px; border-radius: 16px; align-self: start; }
+    .g-head.hero .hero-text { display: contents; }
+    .g-head.hero .hero-text > * { grid-column: 1 / -1; }
+    .g-head.hero .hero-text > .g-title { grid-column: 1; grid-row: 1; align-self: center; }
+    .g-head.hero .hero-actions { margin-top: var(--gb-sp-2); }
+    .g-head.hero > .g-art { grid-column: 2; grid-row: 1; }
+    .g-art.g-banner { height: 150px; margin-bottom: var(--gb-sp-6); border-radius: 16px; }
+    .g-art.ticket-art, .g-card > .g-art.card-art { height: 116px; }
+    .g-card > .g-art.card-art { margin: calc(-1 * var(--gb-sp-5)) calc(-1 * var(--gb-sp-5)) var(--gb-sp-4); }
+}
+
+@media (max-width: 560px) {
+    .g-ticket-main > .g-art.g-thumb { display: none; }
+}
+
+/* "Your turn" panel: keep a gap before whatever follows it (search on Find jobs). */
+.g-card.turn:not(:last-child) { margin-bottom: var(--gb-sp-6); }

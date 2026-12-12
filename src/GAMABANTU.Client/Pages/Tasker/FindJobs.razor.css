@@ -48,7 +48,8 @@ a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: 
     gap: var(--gb-sp-1);
     padding: var(--gb-sp-4);
     border-radius: 12px;
-    background: var(--gb-sunken);
+    background: var(--gb-green-50);
+    border: 1px solid var(--gb-green-200);
     counter-increment: step;
 }
 
@@ -60,7 +61,7 @@ a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: 
     height: 24px;
     margin-bottom: var(--gb-sp-2);
     border-radius: 50%;
-    background: var(--gb-ink);
+    background: var(--gb-green-700);
     color: var(--gb-on-dark);
     font-size: var(--gb-fs-xs);
     font-weight: 700;

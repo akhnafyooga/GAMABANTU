@@ -5,6 +5,7 @@
 @if (Account.User is { Onboarded: true } user)
 {
     <AppPage Title="Earnings">
+        <Art><Illustration Name="Illustration.Scene.Money" Tone="Illustration.ArtTone.Deep" Class="hero-art" /></Art>
         <Actions>
             <button type="button" class="g-btn primary" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Withdraw @Fmt.Rp(Earnings.NotWithdrawn)</button>
         </Actions>

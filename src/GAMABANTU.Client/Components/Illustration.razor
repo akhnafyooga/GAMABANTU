@@ -1,0 +1,262 @@
+@using System.Globalization
+@using System.Text
+
+@* Flat campus scenes that stand in for photos on cards and page heads.
+   Shapes only, no faces; colours come from the tokens through the .ga-* classes in ui.css. *@
+<span class="g-art @Tone.ToString().ToLowerInvariant() @Class" aria-hidden="true">
+    @((MarkupString)Svg)
+</span>
+
+@code {
+    public enum Scene { Hello, Cleaning, Pet, Delivery, Tutoring, Custom, Jobs, Money, Empty }
+    public enum ArtTone { Light, Pale, Deep }
+
+    [Parameter] public Scene Name { get; set; }
+    [Parameter] public ArtTone Tone { get; set; } = ArtTone.Light;
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>Scene used as the stand-in photo for a task category.</summary>
+    public static Scene For(Category c) => c switch
+    {
+        Category.Cleaning => Scene.Cleaning,
+        Category.Pets => Scene.Pet,
+        Category.Delivery => Scene.Delivery,
+        Category.Tutoring => Scene.Tutoring,
+        _ => Scene.Custom,
+    };
+
+    /// <summary>Background tone per category, so a grid of cards alternates light and deep.</summary>
+    public static ArtTone ToneFor(Category c) => c switch
+    {
+        Category.Pets or Category.Tutoring => ArtTone.Deep,
+        Category.Delivery => ArtTone.Pale,
+        _ => ArtTone.Light,
+    };
+
+    private bool Deep => Tone == ArtTone.Deep;
+
+    private string Svg
+    {
+        get
+        {
+            var b = new StringBuilder("<svg viewBox=\"0 0 320 200\" preserveAspectRatio=\"xMidYMax meet\" overflow=\"hidden\" focusable=\"false\">");
+            b.Append(Backdrop());
+            b.Append(Name switch
+            {
+                Scene.Hello => Hello(),
+                Scene.Cleaning => Cleaning(),
+                Scene.Pet => Pet(),
+                Scene.Delivery => Delivery(),
+                Scene.Tutoring => Tutoring(),
+                Scene.Custom => Custom(),
+                Scene.Jobs => Jobs(),
+                Scene.Money => Money(),
+                _ => Empty(),
+            });
+            b.Append("</svg>");
+            return b.ToString();
+        }
+    }
+
+    // ---- Shared pieces -------------------------------------------------------
+
+    private static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private string Hill => Deep ? "ga-g7" : "ga-g2";
+    private string FarHill => Deep ? "ga-g8" : "ga-g3";
+
+    /// <summary>
+    /// Sky is the card background; this adds the sun, a far hill and the ground. The hills run
+    /// far past the 320-wide frame so wide cards show more landscape instead of cropping heads.
+    /// </summary>
+    private string Backdrop() =>
+        $"<circle cx=\"262\" cy=\"52\" r=\"26\" class=\"ga-lime\" opacity=\"{(Deep ? "0.9" : "0.75")}\"/>" +
+        $"<path d=\"M-420 150 C -300 118, -150 132, -10 168 C 50 120, 120 128, 175 150 S 280 132, 330 120 C 430 104, 560 132, 740 140 L740 230 L-420 230 Z\" class=\"{FarHill}\"/>" +
+        $"<path d=\"M-420 176 C -260 158, -120 170, -10 182 C 70 160, 160 166, 220 176 S 300 170, 330 164 C 440 150, 600 172, 740 168 L740 230 L-420 230 Z\" class=\"{Hill}\"/>";
+
+    private static string Plant(double x, double y, double s = 1, string leaf = "ga-g5") =>
+        $"<g transform=\"translate({N(x)} {N(y)}) scale({N(s)})\">" +
+        "<path d=\"M0 0 V-30\" class=\"ga-stroke-g7\" stroke-width=\"2.5\" fill=\"none\" stroke-linecap=\"round\"/>" +
+        $"<ellipse cx=\"-7\" cy=\"-20\" rx=\"8\" ry=\"4\" transform=\"rotate(-30 -7 -20)\" class=\"{leaf}\"/>" +
+        $"<ellipse cx=\"7\" cy=\"-27\" rx=\"8\" ry=\"4\" transform=\"rotate(30 7 -27)\" class=\"{leaf}\"/>" +
+        $"<ellipse cx=\"-6\" cy=\"-34\" rx=\"7\" ry=\"3.5\" transform=\"rotate(-40 -6 -34)\" class=\"{leaf}\"/>" +
+        "<path d=\"M-8 0 H8 L6 12 H-6 Z\" class=\"ga-sand\"/></g>";
+
+    private static string Spark(double x, double y, double r, string cls = "ga-white") =>
+        $"<path d=\"M{N(x)} {N(y - r)} Q{N(x)} {N(y)} {N(x + r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y + r)} Q{N(x)} {N(y)} {N(x - r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y - r)} Z\" class=\"{cls}\"/>";
+
+    private static string Box(double x, double y, double w, double h, string cls = "ga-sand") =>
+        $"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(w)}\" height=\"{N(h)}\" rx=\"2\" class=\"{cls}\"/>" +
+        $"<path d=\"M{N(x + w / 2)} {N(y)} V{N(y + h * 0.45)}\" class=\"ga-stroke-skin3\" stroke-width=\"2\" opacity=\"0.35\"/>";
+
+    /// <summary>
+    /// A standing figure with its feet at (x, y). Poses: stand, wave, carry (both hands forward),
+    /// hold (right hand forward), walk. Hair: short, bun, hijab, curly.
+    /// </summary>
+    private static string Person(double x, double y, double s, string skin, string hair, string top, string pants, string pose, bool flip = false)
+    {
+        var p = new StringBuilder($"<g transform=\"translate({N(x)} {N(y)}) scale({N(flip ? -s : s)} {N(s)})\">");
+
+        // Legs and shoes
+        if (pose == "walk")
+        {
+            p.Append($"<path d=\"M-4 -42 L-14 -3\" class=\"ga-stroke-{pants}\" stroke-width=\"9\" stroke-linecap=\"round\" fill=\"none\"/>");
+            p.Append($"<path d=\"M4 -42 L12 -3\" class=\"ga-stroke-{pants}\" stroke-width=\"9\" stroke-linecap=\"round\" fill=\"none\"/>");
+            p.Append("<ellipse cx=\"-16\" cy=\"0\" rx=\"7\" ry=\"3.5\" class=\"ga-ink\"/><ellipse cx=\"15\" cy=\"0\" rx=\"7\" ry=\"3.5\" class=\"ga-ink\"/>");
+        }
+        else
+        {
+            p.Append($"<rect x=\"-10\" y=\"-44\" width=\"8.5\" height=\"42\" rx=\"4\" class=\"ga-{pants}\"/>");
+            p.Append($"<rect x=\"1.5\" y=\"-44\" width=\"8.5\" height=\"42\" rx=\"4\" class=\"ga-{pants}\"/>");
+            p.Append("<ellipse cx=\"-7\" cy=\"0\" rx=\"7\" ry=\"3.5\" class=\"ga-ink\"/><ellipse cx=\"7\" cy=\"0\" rx=\"7\" ry=\"3.5\" class=\"ga-ink\"/>");
+        }
+
+        // Body
+        p.Append($"<path d=\"M-14 -40 V-70 Q-14 -80 -4 -80 H4 Q14 -80 14 -70 V-40 Z\" class=\"ga-{top}\"/>");
+
+        // Arms: sleeve colour to the elbow, then skin, with a round hand
+        string Arm(string d, double hx, double hy) =>
+            $"<path d=\"{d}\" class=\"ga-stroke-{top}\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>" +
+            $"<circle cx=\"{N(hx)}\" cy=\"{N(hy)}\" r=\"4\" class=\"ga-{skin}\"/>";
+
+        switch (pose)
+        {
+            case "wave":
+                p.Append(Arm("M-12 -74 L-17 -50", -17, -47));
+                p.Append(Arm("M12 -74 L24 -88 L27 -102", 27, -105));
+                break;
+            case "carry":
+                p.Append(Arm("M-12 -72 L-4 -56 L14 -58", 16, -58));
+                p.Append(Arm("M12 -72 L18 -58", 20, -58));
+                break;
+            case "hold":
+                p.Append(Arm("M-12 -74 L-17 -50", -17, -47));
+                p.Append(Arm("M12 -72 L20 -58 L30 -60", 32, -61));
+                break;
+            case "walk":
+                p.Append(Arm("M-12 -74 L-20 -54", -21, -51));
+                p.Append(Arm("M12 -74 L18 -52", 19, -49));
+                break;
+            default:
+                p.Append(Arm("M-12 -74 L-16 -50", -16, -47));
+                p.Append(Arm("M12 -74 L16 -50", 16, -47));
+                break;
+        }
+
+        // Head
+        if (hair == "hijab")
+        {
+            p.Append("<path d=\"M-15 -90 A15 16 0 0 1 15 -90 L17 -73 Q0 -64 -17 -73 Z\" class=\"ga-hijab\"/>");
+            p.Append($"<circle cx=\"1\" cy=\"-90\" r=\"8.5\" class=\"ga-{skin}\"/>");
+        }
+        else
+        {
+            p.Append($"<rect x=\"-3.5\" y=\"-86\" width=\"7\" height=\"8\" class=\"ga-{skin}\"/>");
+            p.Append($"<circle cx=\"0\" cy=\"-94\" r=\"11\" class=\"ga-{skin}\"/>");
+            p.Append(hair switch
+            {
+                "bun" => "<path d=\"M-11.5 -93 A11.5 11.5 0 0 1 11.5 -97 Q4 -101 -11.5 -93 Z\" class=\"ga-hair\"/><circle cx=\"-2\" cy=\"-108\" r=\"5.5\" class=\"ga-hair\"/>",
+                "curly" => "<circle cx=\"-7\" cy=\"-102\" r=\"6\" class=\"ga-hair\"/><circle cx=\"1\" cy=\"-106\" r=\"6.5\" class=\"ga-hair\"/><circle cx=\"8\" cy=\"-101\" r=\"5.5\" class=\"ga-hair\"/><circle cx=\"-10\" cy=\"-95\" r=\"4\" class=\"ga-hair\"/>",
+                _ => "<path d=\"M-11.5 -94 A11.5 11.5 0 0 1 11.5 -94 Q12 -99 8 -100 Q0 -96 -11.5 -94 Z\" class=\"ga-hair\"/><path d=\"M-11.5 -94 Q-12 -103 -3 -106 Q8 -108 11.5 -98\" class=\"ga-hair\"/>",
+            });
+        }
+
+        p.Append("</g>");
+        return p.ToString();
+    }
+
+    private static string Dog(double x, double y, double s, string coat = "sand") =>
+        $"<g transform=\"translate({N(x)} {N(y)}) scale({N(s)})\">" +
+        $"<path d=\"M-20 -14 Q-30 -26 -26 -32\" class=\"ga-stroke-{coat}\" stroke-width=\"4\" stroke-linecap=\"round\" fill=\"none\"/>" +
+        $"<rect x=\"-18\" y=\"-12\" width=\"5\" height=\"12\" rx=\"2.5\" class=\"ga-{coat}\"/><rect x=\"8\" y=\"-12\" width=\"5\" height=\"12\" rx=\"2.5\" class=\"ga-{coat}\"/>" +
+        $"<ellipse cx=\"-3\" cy=\"-16\" rx=\"20\" ry=\"10\" class=\"ga-{coat}\"/>" +
+        $"<circle cx=\"17\" cy=\"-26\" r=\"9\" class=\"ga-{coat}\"/>" +
+        "<ellipse cx=\"25\" cy=\"-24\" rx=\"5\" ry=\"3.5\" class=\"ga-skin3\"/>" +
+        "<path d=\"M12 -33 Q8 -26 12 -20\" class=\"ga-skin3\"/><ellipse cx=\"12\" cy=\"-27\" rx=\"3.5\" ry=\"7\" class=\"ga-skin3\"/>" +
+        "<rect x=\"7\" y=\"-22\" width=\"7\" height=\"3\" rx=\"1.5\" class=\"ga-lime\"/></g>";
+
+    // ---- Scenes --------------------------------------------------------------
+
+    private string Hello() =>
+        // A campus hall with a joglo-style roof, two students meeting on the lawn.
+        $"<g class=\"{(Deep ? "ga-g8" : "ga-g3")}\"><rect x=\"22\" y=\"92\" width=\"130\" height=\"70\" rx=\"3\"/><path d=\"M10 96 L50 62 H124 L164 96 Z\"/><path d=\"M58 62 L74 44 H100 L116 62 Z\"/></g>" +
+        $"<g class=\"{(Deep ? "ga-g7" : "ga-white")}\"><rect x=\"34\" y=\"104\" width=\"8\" height=\"58\" rx=\"2\"/><rect x=\"58\" y=\"104\" width=\"8\" height=\"58\" rx=\"2\"/><rect x=\"108\" y=\"104\" width=\"8\" height=\"58\" rx=\"2\"/><rect x=\"132\" y=\"104\" width=\"8\" height=\"58\" rx=\"2\"/></g>" +
+        Plant(296, 176, 1.2) +
+        Person(184, 182, 1.15, "skin2", "hijab", "lime", "g9", "wave") +
+        Person(250, 184, 1.2, "skin1", "short", "white", "ink", "carry", flip: true) +
+        Box(208, 102, 26, 22) +
+        Spark(214, 58, 7, "ga-white") + Spark(228, 76, 4, "ga-lime");
+
+    private string Cleaning() =>
+        // A kos room window, a student sweeping, a bucket and sparkles.
+        "<rect x=\"30\" y=\"40\" width=\"74\" height=\"82\" rx=\"6\" class=\"ga-white\"/>" +
+        $"<path d=\"M67 44 V118 M34 81 H100\" class=\"ga-stroke-{(Deep ? "g7" : "g2")}\" stroke-width=\"4\"/>" +
+        "<rect x=\"34\" y=\"44\" width=\"30\" height=\"34\" rx=\"3\" class=\"ga-g1\" opacity=\"0.7\"/>" +
+        Person(170, 184, 1.2, "skin1", "bun", "white", "g9", "hold") +
+        "<path d=\"M208 112 L226 176\" class=\"ga-stroke-skin3\" stroke-width=\"4\" stroke-linecap=\"round\"/>" +
+        "<path d=\"M216 172 L238 170 L244 188 L216 190 Z\" class=\"ga-sand\"/>" +
+        "<path d=\"M250 154 H282 L278 184 H254 Z\" class=\"ga-g5\"/><ellipse cx=\"266\" cy=\"154\" rx=\"16\" ry=\"4\" class=\"ga-g7\"/>" +
+        Spark(124, 138, 8, "ga-lime") + Spark(138, 116, 5, "ga-white") + Spark(240, 120, 6, "ga-white");
+
+    private string Pet() =>
+        // A student walking a dog past a tree.
+        $"<circle cx=\"60\" cy=\"96\" r=\"34\" class=\"{(Deep ? "ga-g5" : "ga-g3")}\"/><circle cx=\"86\" cy=\"112\" r=\"24\" class=\"{(Deep ? "ga-g5" : "ga-g3")}\"/>" +
+        "<rect x=\"64\" y=\"118\" width=\"8\" height=\"52\" rx=\"3\" class=\"ga-skin3\"/>" +
+        Person(156, 184, 1.2, "skin2", "hijab", "sand", "g9", "hold") +
+        "<path d=\"M195 111 Q226 146 260 157\" class=\"ga-stroke-lime\" stroke-width=\"2.5\" fill=\"none\"/>" +
+        Dog(250, 182, 1.15) +
+        Spark(286, 118, 6, "ga-white");
+
+    private string Delivery() =>
+        // A dashed route from a pin to a building, a student carrying a parcel stack.
+        "<path d=\"M40 150 C 70 110, 120 140, 150 100 S 230 70, 262 92\" class=\"ga-stroke-g7\" stroke-width=\"3\" stroke-dasharray=\"2 9\" stroke-linecap=\"round\" fill=\"none\"/>" +
+        "<path d=\"M40 156 C 28 140, 28 124, 40 124 C 52 124, 52 140, 40 156 Z\" class=\"ga-ink\"/><circle cx=\"40\" cy=\"136\" r=\"5\" class=\"ga-lime\"/>" +
+        "<rect x=\"250\" y=\"92\" width=\"46\" height=\"78\" rx=\"4\" class=\"ga-white\"/><rect x=\"260\" y=\"104\" width=\"10\" height=\"12\" class=\"ga-g2\"/><rect x=\"276\" y=\"104\" width=\"10\" height=\"12\" class=\"ga-g2\"/><rect x=\"266\" y=\"144\" width=\"14\" height=\"26\" class=\"ga-g5\"/>" +
+        Person(154, 186, 1.2, "skin1", "curly", "lime", "ink", "carry") +
+        Box(162, 104, 34, 24) + Box(168, 84, 24, 20, "ga-white");
+
+    private string Tutoring() =>
+        // A whiteboard and two students with a book.
+        "<rect x=\"40\" y=\"34\" width=\"120\" height=\"78\" rx=\"5\" class=\"ga-white\"/>" +
+        "<path d=\"M54 56 H110 M54 72 H130 M54 88 H96\" class=\"ga-stroke-g5\" stroke-width=\"4\" stroke-linecap=\"round\"/>" +
+        "<path d=\"M118 84 L128 94 L144 70\" class=\"ga-stroke-g7\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>" +
+        "<rect x=\"96\" y=\"112\" width=\"6\" height=\"58\" class=\"ga-skin3\"/>" +
+        Person(194, 184, 1.15, "skin2", "short", "white", "g9", "hold") +
+        "<path d=\"M222 108 L240 104 L258 108 V126 L240 122 L222 126 Z\" class=\"ga-lime\"/><path d=\"M240 104 V122\" class=\"ga-stroke-g7\" stroke-width=\"1.5\"/>" +
+        Person(282, 186, 1.1, "skin1", "hijab", "sand", "ink", "stand", flip: true);
+
+    private string Custom() =>
+        // Moving day: a stack of boxes, one being lifted, a lamp and sparkles.
+        Box(40, 132, 44, 38) + Box(48, 100, 34, 32, "ga-white") + Box(90, 146, 30, 24) +
+        "<path d=\"M232 170 V112\" class=\"ga-stroke-g7\" stroke-width=\"4\"/><path d=\"M216 112 H248 L240 92 H224 Z\" class=\"ga-lime\"/><ellipse cx=\"232\" cy=\"171\" rx=\"12\" ry=\"3\" class=\"ga-g7\"/>" +
+        Person(162, 186, 1.2, "skin2", "short", "g5", "ink", "carry") +
+        Box(168, 94, 32, 28) +
+        Spark(268, 118, 8, "ga-white") + Spark(282, 140, 4, "ga-lime") + Spark(128, 92, 5, "ga-white");
+
+    private string Jobs() =>
+        // A Tasker checking a phone, with job pins popping up around campus.
+        "<path d=\"M70 92 C 58 76, 58 60, 70 60 C 82 60, 82 76, 70 92 Z\" class=\"ga-ink\"/><circle cx=\"70\" cy=\"71\" r=\"5\" class=\"ga-lime\"/>" +
+        "<path d=\"M246 112 C 236 99, 236 86, 246 86 C 256 86, 256 99, 246 112 Z\" class=\"ga-ink\"/><circle cx=\"246\" cy=\"95\" r=\"4\" class=\"ga-lime\"/>" +
+        "<path d=\"M110 64 C 102 54, 102 44, 110 44 C 118 44, 118 54, 110 64 Z\" class=\"ga-g7\"/><circle cx=\"110\" cy=\"51\" r=\"3\" class=\"ga-white\"/>" +
+        Plant(40, 176, 1.1) + Plant(284, 178, 0.9, "ga-g7") +
+        Person(160, 184, 1.2, "skin1", "short", "lime", "g9", "hold") +
+        "<rect x=\"193\" y=\"94\" width=\"13\" height=\"22\" rx=\"2.5\" class=\"ga-ink\"/><rect x=\"195\" y=\"97\" width=\"9\" height=\"14\" rx=\"1\" class=\"ga-g2\"/>" +
+        "<rect x=\"200\" y=\"60\" width=\"58\" height=\"24\" rx=\"12\" class=\"ga-white\"/><path d=\"M212 84 L206 94 L222 84 Z\" class=\"ga-white\"/><path d=\"M216 72 L222 78 L234 66\" class=\"ga-stroke-g7\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/>";
+
+    private string Money() =>
+        // Rising bars, a coin stack and a Tasker holding a phone.
+        $"<g class=\"{(Deep ? "ga-g7" : "ga-white")}\"><rect x=\"34\" y=\"122\" width=\"18\" height=\"48\" rx=\"4\"/><rect x=\"60\" y=\"104\" width=\"18\" height=\"66\" rx=\"4\"/><rect x=\"86\" y=\"84\" width=\"18\" height=\"86\" rx=\"4\"/></g>" +
+        "<rect x=\"112\" y=\"60\" width=\"18\" height=\"110\" rx=\"4\" class=\"ga-lime\"/>" +
+        "<g class=\"ga-sand\"><ellipse cx=\"252\" cy=\"170\" rx=\"20\" ry=\"6\"/><rect x=\"232\" y=\"150\" width=\"40\" height=\"20\"/><ellipse cx=\"252\" cy=\"150\" rx=\"20\" ry=\"6\"/></g>" +
+        "<g class=\"ga-lime\"><rect x=\"232\" y=\"136\" width=\"40\" height=\"14\"/><ellipse cx=\"252\" cy=\"136\" rx=\"20\" ry=\"6\"/></g>" +
+        Person(186, 186, 1.15, "skin2", "hijab", "white", "g9", "hold") +
+        "<rect x=\"218\" y=\"98\" width=\"13\" height=\"22\" rx=\"2.5\" class=\"ga-ink\"/><rect x=\"220\" y=\"101\" width=\"9\" height=\"14\" rx=\"1\" class=\"ga-lime\"/>" +
+        Spark(150, 52, 7, "ga-white");
+
+    private string Empty() =>
+        // A clipboard with blank lines next to a plant.
+        "<rect x=\"112\" y=\"46\" width=\"84\" height=\"112\" rx=\"8\" class=\"ga-white\"/>" +
+        "<rect x=\"136\" y=\"38\" width=\"36\" height=\"16\" rx=\"5\" class=\"ga-g7\"/>" +
+        "<path d=\"M128 80 H180 M128 100 H170 M128 120 H176\" class=\"ga-stroke-g2\" stroke-width=\"5\" stroke-linecap=\"round\"/>" +
+        Plant(226, 176, 1.4) + Spark(92, 72, 7, "ga-lime") + Spark(230, 64, 5, "ga-white");
+}
