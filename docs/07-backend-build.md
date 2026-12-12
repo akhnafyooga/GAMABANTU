@@ -44,8 +44,11 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 | Table | Status | Change |
 |---|---|---|
-| Users | Have | – |
-| Tasks | Have | Add `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
+| Users | Have | Add year, areas, job types, card check status and date, WhatsApp on/off |
+| StudentCards | **New** | NIM (unique), photo, status, consent time, delete-after date |
+| CardViews | **New** | Who in support opened a card, and when |
+| Blocks | **New** | Who blocked whom |
+| Tasks | Have | Add `ArrivalCode`, `ArrivedAt`, `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
 | PastTaskers | **New** | Who left or was replaced on a task, so they can't claim it again |
 | Refunds | **New** | Task, amount, how, status (waiting for bank account, on its way, sent, failed); only one per task |
 | Reviews | Have | – |
@@ -78,6 +81,10 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | ✅ | `POST /auth/ugm` · `POST /auth/logout` | Sign in, sign out |
 | ✅ | `GET /me` · `PUT /me` | Read, change profile |
 | ✅ | `PUT /me/onboarding` · `PUT /me/payout-account` | Set up account, bank |
+| 🔨 | `POST /me/student-card` · `GET /me/student-card` | Send the card, see the result |
+| 🔨 | `DELETE /me` | Delete my account, when no task is open |
+| 🔨 | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock |
+| 🔨 | `GET /people/{id}` | Must need sign-in |
 | 🔨 | `GET /me/updates` | My tasks, jobs, unread notifications and messages in one call |
 
 ### Tasks
@@ -97,6 +104,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | 🔨 | `POST /tasks/{id}/cancel-request` · `/cancel-request/agree` · `/cancel-request/withdraw` | Cancel after paying |
 | 🔨 | `POST /tasks/{id}/give-up` | Tasker can't do it. Refunds the customer. |
 | 🔨 | `POST /tasks/{id}/refund` · `/extend` | The Tasker is late: refund, or give more time |
+| 🔨 | `POST /tasks/{id}/arrive` · `POST /tasks/{id}/nobody-here` | Type the arrival code, or report an empty door |
 | 🔨 | `POST /tasks/{id}/fix-request` | Ask for a fix, once |
 | 🔨 | `POST /tasks/{id}/reports/solved` | The person who reported says it's solved |
 | ✅ | `GET /tasks/{id}/contact` | WhatsApp number, after payment |
@@ -118,6 +126,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | 🔨 | `GET /notifications` · `POST /notifications/{id}/read` · `POST /notifications/read-all` | Bell |
 | 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
 | 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
+| 🔨 | `GET /support/cards` · `POST /support/cards/{id}/decide` | Student cards that didn't match |
 | 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
 
 ### Rules for every endpoint
@@ -194,7 +203,7 @@ Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-s
 - The customer pays without agreeing on a time
 - Support can't see what was agreed when there is a problem
 
-WhatsApp stays as an extra button after payment.
+WhatsApp stays as an extra button after payment, if the other person switched it on.
 
 ### What it does
 
@@ -245,11 +254,12 @@ Each step is its own branch and pull request, and the app works after every one.
 | 3 | Midtrans payments and refunds | A sandbox payment moves a task to Working |
 | 4 | The full flow from [09](09-flow.md), earnings, notifications, support | Every row in 09, section 3 has a passing test |
 | 5 | Chat | Two accounts can message each other |
-| 6 | Step guide ([06](06-step-guide.md)) | Every row in its tables is tested |
-| 7 | Connect the website, Google button, remove sandbox parts | Two browsers finish one task together |
-| 8 | Deploy ([08](08-deployment.md)) | The same test passes online |
+| 6 | Trust ([10](10-trust.md)): `hd` check, student card, arrival code, limits, reviews | An unchecked account can't post or claim |
+| 7 | Step guide and onboarding ([06](06-step-guide.md)) | Every row in its tables is tested |
+| 8 | Connect the website, Google button, remove sandbox parts | Two browsers finish one task together |
+| 9 | Deploy ([08](08-deployment.md)) | The same test passes online |
 
-You can build steps 1–5 without any account: they run locally with Docker, and with a fake Midtrans in the tests. Real Supabase, Midtrans and Google keys are needed to prove steps 2, 3 and 7 for real.
+You can build steps 1–6 without any account: they run locally with Docker, and with a fake Midtrans in the tests. Real Supabase, Midtrans and Google keys are needed to prove steps 2, 3 and 8 for real.
 
 ---
 
