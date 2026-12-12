@@ -1,10 +1,10 @@
 @page "/account"
 
-<PageTitle>Account &amp; settings · GAMABANTU</PageTitle>
+<PageTitle>Account · GAMABANTU</PageTitle>
 
 @if (Account.User is { Onboarded: true } user)
 {
-    <AppPage Title="Account & settings">
+    <AppPage Title="Account">
         <form class="g-split" @onsubmit="Save" novalidate>
             <div class="g-stack">
                 <div class="g-card">
@@ -21,7 +21,7 @@
                     <label class="g-field">
                         <span class="g-label">WhatsApp number</span>
                         <span class="g-input-group"><span class="g-prefix">+62</span><input class="g-input" type="tel" inputmode="tel" @bind="phone" /></span>
-                        <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
+                        <span class="g-hint"><Icon Name="lock" Size="13" /> The other person sees it only after the task is paid.</span>
                     </label>
                     <div class="g-field">
                         <span class="g-label">Start in</span>
@@ -35,7 +35,7 @@
                 </div>
 
                 <div class="g-card">
-                    <p class="g-card-title">Payout account</p>
+                    <p class="g-card-title">Bank account for your earnings</p>
                     
                     @if (user.Payout is { } payout && !editingPayout)
                     {
@@ -69,11 +69,11 @@
                     <p class="g-h2 g-mt-3">@user.Name</p>
                     <p class="g-small g-muted">@user.Email</p>
                     <div class="g-row center g-mt-3">
-                        <span class="g-badge open">Requester</span>
+                        <span class="g-badge open">Customer</span>
                         <span class="g-badge awaiting">Tasker</span>
                     </div>
-                    <p class="g-small g-muted g-mt-3">Member since @Fmt.Month(user.JoinedAt)</p>
-                    <a class="g-btn ghost sm g-mt-3" href="people/me"><Icon Name="user" Size="16" /> View public profile</a>
+                    <p class="g-small g-muted g-mt-3">Joined @Fmt.Month(user.JoinedAt)</p>
+                    <a class="g-btn ghost sm g-mt-3" href="people/me"><Icon Name="user" Size="16" /> See my profile</a>
                 </div>
                 @if (error is not null)
                 {
@@ -81,20 +81,20 @@
                 }
                 <button type="submit" class="g-btn lg block">Save changes</button>
                 <button type="button" class="g-btn ghost block g-danger-text" @onclick="SignOut"><Icon Name="logout" /> Log out</button>
-                <div class="g-sandbox"><strong>Sandbox</strong> Data is stored in this browser. <button type="button" @onclick="Reset">Reset demo data</button></div>
+                <div class="g-sandbox"><strong>Test</strong> Your data is saved in this browser. <button type="button" @onclick="Reset">Reset demo data</button></div>
             </aside>
         </form>
     </AppPage>
 }
 
 @code {
-    private static readonly (StartMode, string)[] modes = [(StartMode.Requester, "Post a Task"), (StartMode.Tasker, "Find Jobs"), (StartMode.Both, "Both")];
+    private static readonly (StartMode, string)[] modes = [(StartMode.Requester, "Customer"), (StartMode.Tasker, "Tasker"), (StartMode.Both, "Both")];
 
     private static readonly (string, string, Func<NotificationPrefs, bool>, Action<NotificationPrefs, bool>)[] toggles =
     [
-        ("Payments", "When a payment is waiting or verified", p => p.Payments, (p, v) => p.Payments = v),
-        ("Claims", "When someone claims your task", p => p.Claims, (p, v) => p.Claims = v),
-        ("Payouts", "When money is released or withdrawn", p => p.Payouts, (p, v) => p.Payouts = v),
+        ("Payments", "When you need to pay, or someone paid", p => p.Payments, (p, v) => p.Payments = v),
+        ("Tasks", "When someone takes your task", p => p.Claims, (p, v) => p.Claims = v),
+        ("Earnings", "When you get money", p => p.Payouts, (p, v) => p.Payouts = v),
         ("New jobs nearby", "When a new job is posted near you", p => p.NearbyJobs, (p, v) => p.NearbyJobs = v),
     ];
 

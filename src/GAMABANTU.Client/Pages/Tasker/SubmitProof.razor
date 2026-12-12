@@ -1,11 +1,11 @@
 @page "/my-jobs/{Id:int}/proof"
 
-<PageTitle>Send completion photos · GAMABANTU</PageTitle>
+<PageTitle>Send photos of the finished job · GAMABANTU</PageTitle>
 
 @if (job is not null && Account.User is { Onboarded: true })
 {
     var requester = Market.PersonOf(job.RequesterId);
-    <AppPage BackHref="my-jobs" BackLabel="My Active Jobs" Title="Send completion photos">
+    <AppPage BackHref="my-jobs" BackLabel="My jobs" Title="Send photos of the finished job">
         <div class="g-split">
             <div class="g-card">
                 <div class="g-row g-mb-5">
@@ -35,7 +35,7 @@
                 </div>
                 @if (loading)
                 {
-                    <p class="g-hint g-mt-2">Preparing photo…</p>
+                    <p class="g-hint g-mt-2">Loading photo…</p>
                 }
                 @if (error is not null)
                 {
@@ -44,14 +44,14 @@
 
                 <label class="g-field g-mt-5">
                     <span class="g-label">Note for @requester.FirstName (optional)</span>
-                    <textarea class="g-textarea" maxlength="300" placeholder="e.g. Where you left things, or anything they should check." @bind="note"></textarea>
+                    <textarea class="g-textarea" maxlength="300" placeholder="e.g. The key is on the desk." @bind="note"></textarea>
                 </label>
             </div>
 
             <aside class="g-stack">
                 <div class="g-card dark">
-                    <p class="g-h3"><Icon Name="shield" /> @Fmt.Rp(job.Price) is ready for you</p>
-                    <p class="g-small g-muted g-mt-2">Paid out when @requester.FirstName confirms.</p>
+                    <p class="g-h3"><Icon Name="shield" /> @requester.FirstName has paid @Fmt.Rp(job.Price)</p>
+                    <p class="g-small g-muted g-mt-2">You get it when @requester.FirstName confirms the job is done.</p>
                 </div>
                 <button type="button" class="g-btn lg block" disabled="@(photos.Count == 0 || loading)" @onclick="Submit"><Icon Name="camera" /> Send photos</button>
             </aside>
@@ -108,7 +108,7 @@
     private async Task Submit()
     {
         await Market.SubmitProofAsync(job!.Id, [.. photos], note);
-        Toasts.Show($"Photos sent. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} confirms.");
+        Toasts.Show($"Photos sent. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} confirms the job is done.");
         Nav.NavigateTo("my-jobs");
     }
 }

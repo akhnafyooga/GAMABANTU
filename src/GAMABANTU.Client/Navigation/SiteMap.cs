@@ -9,27 +9,27 @@ public sealed record NavGroup(string Key, string Trigger, string Heading, IReadO
 /// <summary>Navigation structure from the "New Design" Figma page (Landing + webnav).</summary>
 public static class SiteMap
 {
-    private static readonly NavItem LogIn = new("Log In", "Continue with your UGM account.", "login", "img/icons/menu-login.svg");
-    private static readonly NavItem Account = new("My Account", "Profile, WhatsApp number and notifications.", "account", "img/icons/menu-login.svg");
+    private static readonly NavItem LogIn = new("Log in", "Use your UGM email.", "login", "img/icons/menu-login.svg");
+    private static readonly NavItem Account = new("My Account", "Your name, number and bank account.", "account", "img/icons/menu-login.svg");
 
     public static IReadOnlyList<NavGroup> For(bool signedIn) =>
     [
-        new("requester", "Post a Task", "Get help",
+        new("requester", "Post a task", "Get help",
         [
-            new("Post a Task", "Describe what you need and set a price.", "post-task", "img/icons/menu-request.svg"),
-            new("My Posts", "See which tasks are claimed or complete.", "my-posts", "img/icons/menu-list.svg"),
-            new("How Payments Work", "Pay once a Tasker claims your job.", "how-payments-work", "img/icons/menu-pay.svg"),
+            new("Post a task", "Write what you need and what you will pay.", "post-task", "img/icons/menu-request.svg"),
+            new("My tasks", "See what is happening with your tasks.", "my-posts", "img/icons/menu-list.svg"),
+            new("How paying works", "When you pay and who keeps the money.", "how-payments-work", "img/icons/menu-pay.svg"),
         ]),
-        new("tasker", "Find Jobs", "Find work",
+        new("tasker", "Find jobs", "Find work",
         [
-            new("Find Jobs", "Browse jobs around campus.", "find-jobs", "img/icons/menu-search.svg"),
-            new("My Active Jobs", "Track the jobs you have claimed.", "my-jobs", "img/icons/menu-jobs.svg"),
-            new("Earnings", "Track your earnings and payouts.", "earnings", "img/icons/menu-earn.svg"),
+            new("Find jobs", "See jobs around UGM.", "find-jobs", "img/icons/menu-search.svg"),
+            new("My jobs", "See the jobs you took.", "my-jobs", "img/icons/menu-jobs.svg"),
+            new("Earnings", "See the money you earned.", "earnings", "img/icons/menu-earn.svg"),
         ]),
-        new("guide", "Guide", "Explore GAMABANTU",
+        new("guide", "Help", "Help",
         [
-            new("How It Works", "See how a task goes from posted to paid.", "#how-it-works", "img/icons/menu-guide.svg"),
-            new("Help / FAQ", "Get help with payments and chat.", "help", "img/icons/menu-help.svg"),
+            new("How it works", "The four steps of a task.", "#how-it-works", "img/icons/menu-guide.svg"),
+            new("Help", "Answers to common questions.", "help", "img/icons/menu-help.svg"),
             signedIn ? Account : LogIn,
         ]),
     ];

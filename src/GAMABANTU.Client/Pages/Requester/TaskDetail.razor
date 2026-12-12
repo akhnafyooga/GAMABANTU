@@ -5,7 +5,7 @@
     var tasker = Market.PersonOf(task.TaskerId);
     <PageTitle>@task.Title · GAMABANTU</PageTitle>
 
-    <AppPage BackHref="my-posts" BackLabel="My Posts">
+    <AppPage BackHref="my-posts" BackLabel="My tasks">
         <div class="g-head">
             <div>
                 <div class="g-row g-mb-3">
@@ -57,16 +57,16 @@
                     case JobStatus.Open:
                         <div class="g-card dark">
                             <p class="g-card-title">Waiting for a Tasker</p>
-                            <p class="g-small g-muted">Nothing to pay yet. We’ll notify you when someone claims it.</p>
+                            <p class="g-small g-muted">You don’t pay anything yet. We’ll tell you when someone takes it.</p>
                             <button type="button" class="g-btn ghost block g-mt-4" @onclick="() => cancelOpen = true">Cancel task</button>
-                            <div class="g-sandbox"><strong>Sandbox</strong> Auto-claims in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Claim it now</button></div>
+                            <div class="g-sandbox"><strong>Test</strong> Someone takes it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
                         </div>
                         break;
 
                     case JobStatus.AwaitingPayment:
                         <div class="g-card dark">
-                            <p class="g-card-title">@tasker.FirstName is ready to help</p>
-                            <p class="g-small g-muted"><Icon Name="shield" Size="14" /> Held in escrow until you confirm the job is done.</p>
+                            <p class="g-card-title">@tasker.FirstName will do this</p>
+                            <p class="g-small g-muted"><Icon Name="shield" Size="14" /> After you pay, we keep the money. @tasker.FirstName gets it when you confirm the job is done.</p>
                             <button type="button" class="g-btn primary lg block g-mt-4" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
                             <button type="button" class="g-link g-block g-mt-4 g-mx-auto" @onclick="() => cancelOpen = true">Cancel task</button>
                         </div>
@@ -74,14 +74,14 @@
 
                     case JobStatus.InProgress:
                         <div class="g-card dark">
-                            <p class="g-card-title">Payment received</p>
-                            <p class="g-small g-muted">@Fmt.Rp(task.Price) held in escrow</p>
-                            <button type="button" class="g-btn primary block g-mt-4" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
+                            <p class="g-card-title">@(task.ProofSubmitted ? $"{tasker.FirstName} sent photos" : $"{tasker.FirstName} can start")</p>
+                            <p class="g-small g-muted">@(task.ProofSubmitted ? "Look at the photos on this page. If the job is done, confirm it." : $"You paid {Fmt.Rp(task.Price)}. We keep it until you confirm the job is done.")</p>
+                            <button type="button" class="g-btn primary block g-mt-4" @onclick="() => confirmOpen = true"><Icon Name="check" /> Yes, the job is done</button>
                             <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => chatOpen = true"><Icon Name="chat" /> Chat on WhatsApp</button>
                             @if (!task.ProofSubmitted)
                             {
                                 <p class="g-hint g-mt-3">No photos from @tasker.FirstName yet.</p>
-                                <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">@tasker.FirstName sends proof photos</button></div>
+                                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">Pretend @tasker.FirstName sent photos</button></div>
                             }
                         </div>
                         break;
@@ -90,8 +90,8 @@
                         <div class="g-card done-card">
                             <span class="big-check"><Icon Name="check" Size="30" /></span>
                             <StatusBadge Status="task.Status" />
-                            <p class="g-small g-muted g-mt-3">@Fmt.Rp(task.Price) was released to @tasker.Name@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
-                            <a class="g-btn ghost block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Request again</a>
+                            <p class="g-small g-muted g-mt-3">@tasker.Name got @Fmt.Rp(task.Price)@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
+                            <a class="g-btn ghost block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post this again</a>
                         </div>
                         <ReviewPanel Task="task" OtherId="@task.TaskerId" />
                         break;
@@ -99,7 +99,7 @@
                     default:
                         <div class="g-card">
                             <p class="g-card-title">Task cancelled</p>
-                            <p class="g-small g-muted">Nothing was charged.</p>
+                            <p class="g-small g-muted">You didn’t pay anything.</p>
                             <a class="g-btn block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post again</a>
                         </div>
                         break;
@@ -116,7 +116,7 @@
                 }
                 else if (task.ProblemReported)
                 {
-                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Support will reply on WhatsApp within one working day.</p>
+                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Don’t confirm the job until it’s solved.</p>
                 }
             </aside>
         </div>
@@ -135,7 +135,7 @@
 
     <ReportProblemModal Task="task" @bind-Open="reportOpen" />
 
-    <Modal @bind-Open="confirmOpen" Title="Is the job done?" Subtitle="The payment goes to the Tasker and can’t be pulled back.">
+    <Modal @bind-Open="confirmOpen" Title="Is the job done?" Subtitle="The Tasker gets the money. You can’t undo this.">
         @if (task.ProofSubmitted)
         {
             <ProofGallery Task="task" />
@@ -148,7 +148,7 @@
         <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => confirmOpen = false">Not yet</button>
     </Modal>
 
-    <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "It’s removed from the feed. No charge." : $"{tasker.FirstName} will be told. No charge.")">
+    <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "Nobody can take it after this. You don’t pay anything." : $"{tasker.FirstName} won’t do it. You don’t pay anything.")">
         <label class="g-field">
             <span class="g-label">Reason</span>
             <select class="g-input" @bind="cancelReason">
@@ -191,13 +191,13 @@
     {
         await Market.ConfirmCompletionAsync(task!.Id);
         confirmOpen = false;
-        Toasts.Show($"Payment released to {Market.PersonOf(task.TaskerId).FirstName}. Leave a review below.");
+        Toasts.Show($"{Market.PersonOf(task.TaskerId).FirstName} got the money. You can give stars below.");
     }
 
     private async Task CancelTask()
     {
         await Market.CancelAsync(task!.Id, cancelReason);
         cancelOpen = false;
-        Toasts.Show("Task cancelled. Nothing was charged.");
+        Toasts.Show("Task cancelled. You didn’t pay anything.");
     }
 }

@@ -14,14 +14,14 @@
     }
     else
     {
-        <p class="g-card-title">How was @other.FirstName?</p>
+        <p class="g-card-title">Give @other.FirstName stars</p>
         <StarInput @bind-Value="stars" Label="@($"Rate {other.FirstName}")" />
         <label class="g-field g-mt-3">
             <span class="g-label">Comment (optional)</span>
-            <textarea class="g-textarea short" maxlength="280" placeholder="What went well?" @bind="comment"></textarea>
+            <textarea class="g-textarea short" maxlength="280" placeholder="e.g. Came on time and cleaned everything." @bind="comment"></textarea>
         </label>
         <button type="button" class="g-btn block g-mt-4" disabled="@(stars == 0)" @onclick="Submit">
-            <Icon Name="star" /> Post review
+            <Icon Name="star" /> Send
         </button>
     }
 </div>
@@ -36,6 +36,6 @@
     private async Task Submit()
     {
         await Market.ReviewAsync(Task.Id, stars, comment);
-        Toasts.Show($"Thanks! Your review for {Market.PersonOf(OtherId).FirstName} is posted.");
+        Toasts.Show($"Your stars for {Market.PersonOf(OtherId).FirstName} are saved.");
     }
 }

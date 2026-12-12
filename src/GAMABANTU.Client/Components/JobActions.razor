@@ -10,11 +10,11 @@
             {
                 <p class="g-card-title">Waiting for payment</p>
             }
-            <p class="g-small"><Icon Name="clock" Size="15" /> Don’t start until @requester.FirstName has paid.</p>
+            <p class="g-small"><Icon Name="clock" Size="15" /> Don’t start yet. @requester.FirstName hasn’t paid.</p>
             <button type="button" class="g-link danger g-mt-3" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
-            <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Paid">@requester.FirstName completes the payment</button></div>
+            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Paid">Pretend @requester.FirstName paid</button></div>
         </div>
-        <Modal @bind-Open="releaseOpen" Title="Release this job?" Subtitle="It goes back to the feed. No money has moved.">
+        <Modal @bind-Open="releaseOpen" Title="Give this job back?" Subtitle="Other Taskers can take it then.">
             <label class="g-field">
                 <span class="g-label">Reason</span>
                 <select class="g-input" @bind="releaseReason">
@@ -24,7 +24,7 @@
                     }
                 </select>
             </label>
-            <button type="button" class="g-btn danger lg block g-mt-5" @onclick="Release">Release job</button>
+            <button type="button" class="g-btn danger lg block g-mt-5" @onclick="Release">Give it back</button>
             <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => releaseOpen = false">Keep it</button>
         </Modal>
         break;
@@ -33,13 +33,13 @@
         <div class="g-card @(Compact ? "tight" : "dark")">
             @if (!Compact)
             {
-                <p class="g-card-title">Payment received</p>
-                <p class="g-small g-muted g-mb-4">@Fmt.Rp(Job.Price) held in escrow</p>
+                <p class="g-card-title">@requester.FirstName has paid. You can start.</p>
+                <p class="g-small g-muted g-mb-4">You get @Fmt.Rp(Job.Price) when @requester.FirstName confirms the job is done.</p>
             }
             @if (Job.ProofSubmitted)
             {
                 <p class="g-notice green"><Icon Name="check-circle" /> Photos sent. Waiting for @requester.FirstName to confirm.</p>
-                <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Confirmed">@requester.FirstName confirms the job</button></div>
+                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Confirmed">Pretend @requester.FirstName confirmed</button></div>
             }
             <div class="g-row g-mt-3">
                 <button type="button" class="g-btn whatsapp sm" @onclick="() => chatOpen = true"><Icon Name="chat" Size="16" /> Chat on WhatsApp</button>
@@ -50,7 +50,7 @@
             </div>
         </div>
         <WhatsAppModal Contact="requester" @bind-Open="chatOpen"
-                       DefaultMessage="@($"Hi {requester.FirstName}, it's {Account.User?.FirstName} from GAMABANTU. I claimed “{Job.Title}”. When works for you?")" />
+                       DefaultMessage="@($"Hi {requester.FirstName}, it's {Account.User?.FirstName} from GAMABANTU. I took your job “{Job.Title}”. When should I come?")" />
         break;
 
     case JobStatus.Completed:
@@ -68,14 +68,14 @@
     [Parameter, EditorRequired] public TaskItem Job { get; set; } = default!;
     [Parameter] public bool Compact { get; set; }
 
-    private static readonly string[] releaseReasons = ["My schedule changed", "The job is different from the description", "I can't reach the requester", "Other"];
+    private static readonly string[] releaseReasons = ["My schedule changed", "The job is different from the description", "I can't reach the customer", "Other"];
     private bool chatOpen, releaseOpen;
     private string releaseReason = releaseReasons[0];
 
     private async Task Paid()
     {
         await Sandbox.SimulateRequesterPaidAsync(Job.Id);
-        Toasts.Show("Payment received. You can start the job.");
+        Toasts.Show("Paid. You can start the job.");
     }
 
     private async Task Confirmed()
@@ -88,6 +88,6 @@
     {
         await Market.ReleaseAsync(Job.Id, releaseReason);
         releaseOpen = false;
-        Toasts.Show("Job released. It’s back in the feed for other students.");
+        Toasts.Show("You gave the job back. Other Taskers can take it now.");
     }
 }

@@ -22,10 +22,10 @@ public static class Fmt
 
     public static string StatusLabel(JobStatus s, bool taskerView = false) => s switch
     {
-        JobStatus.Open => taskerView ? "Open" : "Finding a Tasker",
-        JobStatus.AwaitingPayment => "Awaiting payment",
+        JobStatus.Open => taskerView ? "Open" : "Waiting for a Tasker",
+        JobStatus.AwaitingPayment => "Waiting for payment",
         JobStatus.InProgress => "In progress",
-        JobStatus.Completed => "Completed",
+        JobStatus.Completed => "Done",
         _ => "Cancelled",
     };
 }

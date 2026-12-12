@@ -1,10 +1,10 @@
 @page "/my-jobs"
 
-<PageTitle>My Active Jobs · GAMABANTU</PageTitle>
+<PageTitle>My jobs · GAMABANTU</PageTitle>
 
 @if (Account.User is { Onboarded: true })
 {
-    <AppPage Title="My Active Jobs">
+    <AppPage Title="My jobs">
         <Actions><a class="g-btn outline" href="find-jobs">Find more jobs</a></Actions>
         <ChildContent>
             <div class="g-chips g-mb-5" role="tablist" aria-label="Filter by status">
@@ -22,8 +22,8 @@
                 <div class="g-empty">
                     <span class="g-icon-tile"><Icon Name="briefcase" /></span>
                     <p class="g-h2">No jobs here yet</p>
-                    <p class="g-muted">Claim a job and it will show up here.</p>
-                    <a class="g-btn g-mt-4" href="find-jobs">Find Jobs</a>
+                    <p class="g-muted">Jobs you take show up on this page.</p>
+                    <a class="g-btn g-mt-4" href="find-jobs">Find jobs</a>
                 </div>
             }
             <div class="jobs">

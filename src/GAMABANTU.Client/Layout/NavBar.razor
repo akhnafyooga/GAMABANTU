@@ -46,7 +46,7 @@
         }
         else
         {
-            <a class="login" href="login" @onclick="CloseAll">Log In</a>
+            <a class="login" href="login" @onclick="CloseAll">Log in</a>
         }
     </div>
 
@@ -73,7 +73,7 @@
     {
         <div class="popover bell" role="region" aria-label="Notifications">
             <div class="popover-head">
-                <p class="dropdown-heading">Latest updates</p>
+                <p class="dropdown-heading">Notifications</p>
                 @if (Notifications.UnreadCount > 0)
                 {
                     <button type="button" class="text-button" @onclick="Notifications.MarkAllReadAsync">Mark all as read</button>
@@ -103,10 +103,10 @@
                     <span class="account-email">@me.Email</span>
                 </span>
             </div>
-            <a class="account-link" href="dashboard" @onclick="CloseAll"><Icon Name="home" /> Dashboard</a>
+            <a class="account-link" href="dashboard" @onclick="CloseAll"><Icon Name="home" /> Home</a>
             <a class="account-link" href="people/me" @onclick="CloseAll"><Icon Name="user" /> My profile</a>
-            <a class="account-link" href="my-posts" @onclick="CloseAll"><Icon Name="list" /> My Posts</a>
-            <a class="account-link" href="my-jobs" @onclick="CloseAll"><Icon Name="briefcase" /> My Active Jobs</a>
+            <a class="account-link" href="my-posts" @onclick="CloseAll"><Icon Name="list" /> My tasks</a>
+            <a class="account-link" href="my-jobs" @onclick="CloseAll"><Icon Name="briefcase" /> My jobs</a>
             <a class="account-link" href="earnings" @onclick="CloseAll"><Icon Name="chart" /> Earnings</a>
             <a class="account-link" href="account" @onclick="CloseAll"><Icon Name="edit" /> Account &amp; settings</a>
             <button type="button" class="account-link logout" @onclick="SignOut"><Icon Name="logout" /> Log out</button>
@@ -118,7 +118,7 @@
         <div class="mobile-menu" id="mobile-menu">
             @if (Account.SignedIn)
             {
-                <a class="mobile-item dashboard" href="dashboard" @onclick="CloseAll">Dashboard</a>
+                <a class="mobile-item dashboard" href="dashboard" @onclick="CloseAll">Home</a>
             }
             @foreach (var group in Groups)
             {
