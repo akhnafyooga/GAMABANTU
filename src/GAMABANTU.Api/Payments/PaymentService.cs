@@ -9,7 +9,7 @@ namespace GAMABANTU.Api.Payments;
 /// Payments and refunds at Midtrans. Only Midtrans' own answer to our question moves a task:
 /// not the browser, and not a message by itself.
 /// </summary>
-public sealed class PaymentService(AppDbContext db, FlowService flow, MidtransClient midtrans, ILogger<PaymentService> log)
+public sealed class PaymentService(AppDbContext db, FlowService flow, MidtransClient midtrans, IConfiguration config, ILogger<PaymentService> log)
 {
     private static readonly TimeSpan AskAgain = TimeSpan.FromSeconds(5), LookAgain = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan[] RefundWaits = [TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(2)];
@@ -19,6 +19,24 @@ public sealed class PaymentService(AppDbContext db, FlowService flow, MidtransCl
     public static readonly TimeSpan Patience = TimeSpan.FromHours(1);
 
     public bool Enabled => midtrans.Enabled;
+
+    /// <summary>Pretend payments, until there is a Midtrans key. The person confirms it themselves and no money moves.</summary>
+    public bool Mock => !Enabled && config.GetValue<bool>("Payments:Mock");
+
+    /// <summary>Null when the payment is recorded, or a sentence that says why not. Safe to call twice.</summary>
+    public async Task<string?> ConfirmMockAsync(string id, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            db.ChangeTracker.Clear();
+            if (await db.Checkouts.FirstOrDefaultAsync(c => c.Id == id, ct) is not { ByMidtrans: false } s || await flow.FindAsync(s.TaskId, ct) is not { } t) return "We can’t find this payment.";
+            if (s.Status == CheckoutStatus.Paid) return null;
+            if (s.Status != CheckoutStatus.Pending || s.ExpiresAt <= DateTime.UtcNow) return "This code doesn’t work any more. Get a new one on the task.";
+            await flow.PaymentArrivedAsync(t, s, ct);
+            if (await flow.SaveAsync(ct)) return null;
+        }
+        return FlowService.JustChanged;
+    }
 
     public Task StartAsync(CheckoutSession session, CancellationToken ct)
     {
@@ -68,6 +86,12 @@ public sealed class PaymentService(AppDbContext db, FlowService flow, MidtransCl
     /// <summary>Everything that waits: payments without news and refunds to send. Any visit starts this.</summary>
     public async Task RunDueAsync(CancellationToken ct)
     {
+        // Nobody has to send back pretend money. Bank transfers still go through support.
+        foreach (var r in await db.Refunds.Where(r => !r.ByHand && r.State == RefundState.OnItsWay && db.Checkouts.Any(c => c.Id == r.CheckoutId && !c.ByMidtrans)).Take(AtOnce).ToListAsync(ct))
+            await flow.RefundSentAsync(r, ct);
+        await flow.SaveAsync(ct);
+        db.ChangeTracker.Clear();
+
         if (!Enabled) return;
         var now = DateTime.UtcNow;
         var look = now - LookAgain;

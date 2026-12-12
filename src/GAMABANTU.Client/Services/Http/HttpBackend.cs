@@ -337,6 +337,22 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     // ------------------------------------------------------------------ IPaymentService
 
+    public bool IsMock => state.MockPayments;
+
+    public async Task<MockPayment?> FindMockAsync(string id)
+    {
+        try
+        {
+            return await http.GetFromJsonAsync<MockPayment>($"api/pay/{Uri.EscapeDataString(id)}", Json);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    public async Task<string?> ConfirmMockAsync(string id) => (await SendAsync(HttpMethod.Post, $"api/pay/{Uri.EscapeDataString(id)}"))?.Text;
+
     public async Task<CheckoutSession?> StartCheckoutAsync(int taskId, PayMethod method, string? bank)
     {
         CheckoutSession? session = null;
@@ -357,7 +373,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     public async Task CheckCheckoutAsync(string id)
     {
-        if (state.Checkouts.FirstOrDefault(s => s.Id == id) is not { ByMidtrans: true } s || s.Status == CheckoutStatus.Paid) return;
+        if (state.Checkouts.FirstOrDefault(s => s.Id == id) is not { } s || s.Status == CheckoutStatus.Paid) return;
         try
         {
             var news = await http.GetFromJsonAsync<CheckoutSession>($"api/tasks/{s.TaskId}/checkout/{id}", Json);

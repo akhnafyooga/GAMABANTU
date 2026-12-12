@@ -86,7 +86,7 @@ Sign-in settings:
 | Setting | Purpose |
 | --- | --- |
 | `Auth:Google:ClientId` | OAuth client ID the client uses with Google Identity Services. `POST /api/auth/ugm` only accepts ID tokens issued for it. |
-| `TestTools` | Sign in without Google (`POST /api/auth/dev`), test payments and the **Test** buttons. On in Development, never in Production. |
+| `TestTools` | Sign in without Google (`POST /api/auth/dev`), and the **Test** buttons. On in Development, never in Production. |
 | `ConnectionStrings:Default` | PostgreSQL connection. Keep the password out of the repository. |
 | `Supabase:Url`, `Supabase:ServiceKey` | Where photos are kept. Without them, photos go to a folder on your computer. Needed in Production. The key is secret: see [08](docs/08-deployment.md#supabase-on-your-own-computer). |
 

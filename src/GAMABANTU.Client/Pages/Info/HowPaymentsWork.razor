@@ -21,7 +21,7 @@
                 <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/qris.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan the code with GoPay, OVO, DANA, ShopeePay or a banking app.</span></span></div>
                 <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/bank.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">BCA, BNI, BRI or Mandiri. You get a number to transfer to, from an ATM or banking app.</span></span></div>
             </div>
-            <p class="g-notice blue g-mt-4">Payments go through Midtrans, a payment company. This is a test version, so no real money is used.</p>
+            <p class="g-notice blue g-mt-4">@(Payments.IsMock ? "" : "Payments go through Midtrans, a payment company. ")This is a test version, so no real money is used.@(Payments.IsMock ? " You confirm the payment yourself." : "")</p>
         </div>
         <div class="g-card dark">
             <p class="g-card-title">Good to know</p>

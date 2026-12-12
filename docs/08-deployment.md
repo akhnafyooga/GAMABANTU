@@ -5,7 +5,7 @@
 | Website | Netlify | Blazor files |
 | API | Railway | .NET 10 in Docker |
 | Database and photos | Supabase | PostgreSQL, private `proofs` and `student-cards` buckets |
-| Payments | Midtrans sandbox | Test payments |
+| Payments | Mock, inside the API | Pretend payments. Midtrans sandbox can be added later. |
 | Sign-in | Google Cloud | UGM Google accounts |
 
 The files are ready. What is left needs your accounts: section 2, in the order of section 5.
@@ -53,7 +53,9 @@ The address and key stay outside the repository, in `%APPDATA%\Microsoft\UserSec
 
 Restart the API after saving. Without this file, photos go to a folder on your computer.
 
-### Midtrans
+### Midtrans (skip for now)
+
+Without Midtrans keys the website uses mock payments: scan the code or press **Confirm payment**. Adding the keys later switches to Midtrans.
 
 1. Sign up and switch to **Sandbox**.
 2. **Settings → Access Keys**: copy the **Server Key** and the **Signature Secret Key**.
@@ -95,9 +97,9 @@ To test on your own computer, add `"Auth": { "Google": { "ClientId": "..." } }` 
 |---|---|---|
 | `ConnectionStrings__Default` | `Host=…;Port=5432;Database=postgres;Username=postgres.…;Password=…;SSL Mode=Require;Maximum Pool Size=10` | **Yes** |
 | `Auth__Google__ClientId` | From Google | No |
-| `Midtrans__BaseUrl` | `https://api.sandbox.midtrans.com` | No |
-| `Midtrans__ServerKey` | From Midtrans | **Yes** |
-| `Midtrans__SignatureKey` | From Midtrans | **Yes** |
+| `Midtrans__BaseUrl` (later) | `https://api.sandbox.midtrans.com` | No |
+| `Midtrans__ServerKey` (later) | From Midtrans | **Yes** |
+| `Midtrans__SignatureKey` (later) | From Midtrans | **Yes** |
 | `Supabase__Url` | `https://….supabase.co` | No |
 | `Supabase__ServiceKey` | The secret key from Supabase | **Yes** |
 | `Support__Emails` | Who can resolve reports | No |
@@ -130,7 +132,6 @@ GitHub runs both builds on every pull request, and starts the API the way Railwa
 3. Netlify, with the Railway address in `API_URL`
 4. Open the Netlify address. The login page shows up.
 5. Add the Netlify address to Google
-6. Add the webhook address to Midtrans
 
 ---
 
@@ -141,7 +142,7 @@ Use two UGM accounts in two browsers.
 - [ ] Sign in with Google. A non-UGM account is refused.
 - [ ] A posts a task, B claims it
 - [ ] Both can chat
-- [ ] A pays in the Midtrans simulator. The page moves on by itself.
+- [ ] A scans the code with a phone and presses **Pay**. The page moves on by itself.
 - [ ] B sends a photo, A sees it
 - [ ] A confirms, B's earnings go up
 - [ ] Refreshing `/tasks/12` works

@@ -414,6 +414,14 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     // ------------------------------------------------------------------ IPaymentService
 
+    public bool IsMock => true;
+
+    public Task<MockPayment?> FindMockAsync(string id) =>
+        Task.FromResult(Session(id) is { } s && Find(s.TaskId) is { } t ? new MockPayment(s.Id, t.Title, s.Amount, s.ExpiresAt, s.Status) : null);
+
+    public async Task<string?> ConfirmMockAsync(string id) =>
+        Session(id) is { Status: not CheckoutStatus.Expired } && await SettleCheckoutAsync(id) ? null : "This code doesn’t work any more. Get a new one on the task.";
+
     public async Task<CheckoutSession?> StartCheckoutAsync(int taskId, PayMethod method, string? bank)
     {
         await RunClocksAsync();

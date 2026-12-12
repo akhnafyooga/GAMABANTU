@@ -17,6 +17,9 @@
     shape-rendering: crispEdges;
 }
 
+/* The code brings its own empty border. */
+svg.qr { padding: 0; }
+
 .va {
     display: flex;
     flex-direction: column;
