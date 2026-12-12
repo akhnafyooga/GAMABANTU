@@ -13,6 +13,7 @@ Checked on 12 December 2026, on `main` at `782b333`. The build passes and all 42
 What to do about it:
 
 - [09 · The flow](09-flow.md): every step, every backup plan
+- [10 · Trust](10-trust.md): what scares customers and Taskers, and the fixes
 - [06 · Step guide](06-step-guide.md): the new "where am I, what's next" element
 - [07 · Backend build](07-backend-build.md): database, API, Midtrans, chat
 - [08 · Deployment](08-deployment.md): Netlify, Railway, Supabase
@@ -126,4 +127,6 @@ Tested in the browser at phone (375 × 812) and laptop (1366 × 900) size.
 
 - The build warns about two packages with known security problems: `Microsoft.Extensions.Validation` 10.0.15 and `Microsoft.Bcl.Cryptography` 10.0.2. Update them.
 - Notification settings are saved but ignored when notifications are created.
-- "New jobs nearby" is a setting with nothing behind it. Remove it for now.
+- "New jobs nearby" is a setting with nothing behind it. It starts working once onboarding asks for areas ([10](10-trust.md)).
+- Anyone can open `GET /people/{id}` without signing in.
+- Sign-in doesn't check Google's `hd` field.

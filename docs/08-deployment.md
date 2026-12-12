@@ -8,7 +8,7 @@
 | Payments | Midtrans sandbox | Test payments |
 | Sign-in | Google Cloud | UGM Google accounts |
 
-Files marked 🔨 don't exist yet. They come in step 8 of [07](07-backend-build.md).
+Files marked 🔨 don't exist yet. They come in step 9 of [07](07-backend-build.md).
 
 ---
 
@@ -35,7 +35,7 @@ Only you can do these, because they need your accounts.
    - Not the direct connection: it needs IPv6, which Railway leaves off.
    - Not port 6543: that mode has limits that can break EF Core.
 3. Turn **off** the Data API.
-4. Create a **private** storage bucket: `proofs`.
+4. Create two **private** storage buckets: `proofs` and `student-cards`.
 
 ### Midtrans
 
@@ -100,7 +100,7 @@ ENTRYPOINT ["dotnet", "GAMABANTU.Api.dll"]
 
 The API must listen on `PORT`. Add a `.dockerignore` too (`bin`, `obj`, `.git`, `*.db`, `proofs`).
 
-These files are drafts. They get tested in step 8.
+These files are drafts. They get tested in step 9.
 
 ### 🔨 `netlify.toml` (repository root)
 

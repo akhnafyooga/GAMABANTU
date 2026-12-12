@@ -96,6 +96,8 @@ stateDiagram-v2
 |---|---|
 | The Tasker can't do it any more | "I can't do this" refunds the customer in full |
 | The customer doesn't need it any more | They ask to cancel. The Tasker agrees, or answers "I'm already done". No answer in 24 hours: refunded. |
+| The Tasker arrives and nobody is there | "Nobody is here" with a photo. The customer has 30 minutes to answer, then support decides. |
+| The wrong person arrives | No arrival code, so don't let them in. Report it, and the money is held. |
 | The Tasker is late | The day after "needed by", the customer can choose **Refund me** or **Give more time** |
 | The customer agrees to more time | They pick a later day. The clock starts again. |
 | Both go quiet | Refunded 3 days after the "needed by" day |
@@ -143,7 +145,8 @@ Before payment there's no money to hold, so a report only goes to support, and e
 | **Getting in** | | |
 | Not a UGM account | "Use your UGM Google account" | Choose another account |
 | Google window is closed or blocked | "Sign-in didn't finish" | Try again |
-| Setup not finished | The setup page, every time | Finish, then continue where they were |
+| Setup not finished | The screen where they stopped | Finish, then continue where they were |
+| Student card not checked yet | "Scan your card to post or claim" | Scan it. Looking around still works. |
 | Signed out in the middle of something | Sign-in, with a note | Back to the same page. A half-written post is kept. |
 | **Connection** | | |
 | No internet | A bar: "You're offline" | Goes away by itself. Buttons wait. |
@@ -169,7 +172,7 @@ Before payment there's no money to hold, so a report only goes to support, and e
 |---|---|
 | Midtrans | Everything except paying and refunds. Refunds wait and try again. |
 | Photo storage | "I'm done" with a note |
-| Chat | WhatsApp, after payment |
+| Chat | WhatsApp, if both switched it on |
 | Google | People who are already signed in stay signed in |
 | Database or API | Nothing. The site shows the "can't reach" page. |
 
@@ -181,6 +184,7 @@ Before payment there's no money to hold, so a report only goes to support, and e
 |---|---|---|
 | Payment code | 15 minutes | Get a new one |
 | Unpaid claim | 24 hours, or the end of the "needed by" day | Cancelled |
+| "Nobody is here" without an answer | 30 minutes | On hold |
 | Cancel request without an answer | 24 hours | Refunded |
 | Fix request without an answer | 2 days | On hold |
 | Work not confirmed | 3 days | Confirmed, Tasker is paid |
