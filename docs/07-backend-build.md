@@ -47,7 +47,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 | Users | Have | Add year, areas, job types, card check status and date; remove the WhatsApp number |
 | StudentCards | **New** | NIM (unique), photo, status, consent time, delete-after date |
 | CardViews | Have | Who in support opened a card, and when |
-| Blocks | **New** | Who blocked whom |
+| Blocks | Have | Who blocked whom |
 | Tasks | Have | Add `ArrivalCode`, `ArrivedAt`, `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
 | PastTaskers | **New** | Who left or was replaced on a task, so they can't claim it again |
 | Refunds | **New** | Task, amount, how, status (waiting for bank account, on its way, sent, failed); only one per task |
@@ -71,7 +71,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 ## 3. API list
 
-All paths start with `/api`. ✅ exists, 🔨 to build.
+All paths start with `/api`. ✅ exists.
 
 ### Account
 
@@ -83,8 +83,8 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | ✅ | `POST /me/student-card` | Send the card, get the result |
 | ✅ | `POST /me/notices/{id}/read` · `POST /me/notices/read` | Bell |
 | ✅ | `GET /people/{id}` | Profile and reviews, only when signed in |
-| 🔨 | `DELETE /me` | Delete my account, when no task is open |
-| 🔨 | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock |
+| ✅ | `DELETE /me` | Delete my account. Not while a task is open, a refund is on its way, earnings are left, or support is looking at a report. Finished tasks and payments stay without the name. |
+| ✅ | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock. Neither sees or claims the other's open jobs. A task they already share goes on. |
 
 ### Tasks
 

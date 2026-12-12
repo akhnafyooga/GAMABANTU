@@ -43,6 +43,8 @@ public interface IAccountService
     Task<bool> UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs);
     Task<bool> SavePayoutAccountAsync(PayoutAccount account);
     Task<bool> SignOutAsync();
+    /// <summary>Null when it worked, or a sentence that says why not.</summary>
+    Task<string?> DeleteAccountAsync();
 }
 
 /// <summary>/api/tasks, /api/people</summary>
@@ -57,6 +59,9 @@ public interface IMarketplaceService
     TaskItem? Find(int id);
     Person PersonOf(string? id);
     bool Knows(string personId);
+    /// <summary>People I blocked, oldest first.</summary>
+    IReadOnlyList<string> Blocked { get; }
+    Task<bool> BlockAsync(string personId, bool block);
     IEnumerable<TaskItem> MyRequests { get; }
     IEnumerable<TaskItem> MyJobs { get; }
     IEnumerable<TaskItem> OpenJobs { get; }

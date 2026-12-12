@@ -3,6 +3,7 @@ using GAMABANTU.Api.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 
 namespace GAMABANTU.Api.Auth;
 
@@ -26,6 +27,13 @@ public static class Session
                 o.ExpireTimeSpan = TimeSpan.FromDays(30);
                 o.SlidingExpiration = true;
                 // An API answers with status codes, not redirects to a login page.
+                // Other phones and browsers are signed out too when someone deletes their account.
+                o.Events.OnValidatePrincipal = async c =>
+                {
+                    var db = c.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                    var id = c.Principal?.UserId();
+                    if (!await db.Users.AnyAsync(u => u.Id == id && u.DeletedAt == null, c.HttpContext.RequestAborted)) c.RejectPrincipal();
+                };
                 o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
                 o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
             });

@@ -26,13 +26,15 @@ public static class UpdateEndpoints
             var user = userId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);
             var me = user?.Id;
 
-            var tasks = await db.Tasks.AsNoTracking().Where(t => t.Status == JobStatus.Open && t.RequesterId != me).OrderByDescending(t => t.CreatedAt).Take(OpenTasks).ToListAsync(ct);
+            var tasks = await db.OpenTasksFor(me).AsNoTracking().Where(t => t.RequesterId != me).OrderByDescending(t => t.CreatedAt).Take(OpenTasks).ToListAsync(ct);
             if (me is not null) tasks.AddRange(await db.Tasks.AsNoTracking().Where(t => t.RequesterId == me || t.TaskerId == me).OrderBy(t => t.Id).ToListAsync(ct));
-            if (task is not null && tasks.All(t => t.Id != task) && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == task, ct) is { } extra && extra.CanSee(me)) tasks.Add(extra);
+            if (task is not null && tasks.All(t => t.Id != task) && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == task, ct) is { } extra && extra.CanSee(me)
+                && (extra.IsParticipant(me) || !await db.AreBlockedAsync(me, extra.RequesterId, ct))) tasks.Add(extra);
             var visible = tasks.Select(t => t.ToDto(me)).ToList();
             if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools, GoogleClientId: config["Auth:Google:ClientId"] is { Length: > 0 } google ? google : null));
 
-            var shown = visible.SelectMany(t => new[] { t.RequesterId, t.TaskerId }).Append(me).Append(person).OfType<string>().Distinct().ToList();
+            var blocked = await db.Blocks.Where(b => b.ById == me).OrderBy(b => b.At).Select(b => b.PersonId).ToListAsync(ct);
+            var shown = visible.SelectMany(t => new[] { t.RequesterId, t.TaskerId }).Concat(blocked).Append(me).Append(person).OfType<string>().Distinct().ToList();
             var reviews = await db.Reviews.AsNoTracking().Where(r => shown.Contains(r.ToId) || r.FromId == me).OrderByDescending(r => r.At).ThenBy(r => r.Id).ToListAsync(ct);
             var known = shown.Concat(reviews.Select(r => r.FromId)).Distinct().ToList(); // Reviews show who wrote them.
             var done = await db.Tasks.Where(t => t.Status == JobStatus.Completed && known.Contains(t.TaskerId!)).GroupBy(t => t.TaskerId!).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
@@ -56,7 +58,7 @@ public static class UpdateEndpoints
                 await db.Checkouts.AsNoTracking().Where(c => unpaid.Contains(c.TaskId)).OrderBy(c => c.ExpiresAt).ToListAsync(ct),
                 [.. chats.Select(c => new ChatSummary(c.Key, c.Count, c.Unread))],
                 mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools,
-                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null));
+                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null, Blocked: blocked));
         });
 
         var notices = app.MapGroup("/api/me/notices").RequireAuthorization();
