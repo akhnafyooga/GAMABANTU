@@ -59,13 +59,13 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 | Messages | Have | Task, Tasker, sender, text, time, read |
 | Withdrawals | Have | Who, amount, time, and the bank account as it was then |
 | Photos | **New** | Owner, task, purpose (before, done, fix, report, chat, receipt), file name, time |
-| DataProtectionKeys | **New** | Keeps people signed in after a deploy |
+| DataProtectionKeys | Have | Keeps people signed in after a deploy |
 
 ### Keep it private
 
 - Supabase can publish tables through its own web API. **Turn the Data API off**; we don't use it.
 - Put our tables in their own schema, `app`, not `public`.
-- All photos go in a **private** bucket called `proofs`. Only our API reads it. See section 9.
+- Photos go in a **private** bucket called `proofs`, student cards in their own private bucket `student-cards`. Only our API reads them. See section 9.
 
 ---
 
@@ -99,7 +99,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | ✅ | `POST /tasks/{id}/reviews` | Stars |
 | ✅ | `GET /tasks/{id}/photos/{file}` | One photo, only for people who may see it |
 
-Photos are sent inside the action for now. Section 9 changes that in step 8.
+Photos are sent inside the action for now. Sending them one at a time (section 9) is not built yet.
 
 ### Payments
 
@@ -301,7 +301,19 @@ This way a failed photo is retried alone, and the form never loses its text.
 
 - Today: 2 photos, only for finished work, saved in a local folder.
 - `IProofStore` becomes `IPhotoStore`, with a local folder for development and Supabase online.
-- Old endpoint `GET /tasks/{id}/proof/{file}` is replaced by `GET /photos/{id}`.
+
+### Built in step 8
+
+- Photos are kept in Supabase as soon as `Supabase:Url` and `Supabase:ServiceKey` are set. In Production the API doesn't start without them.
+- Every photo still goes through the API, at `/tasks/{id}/photos/{file}`, which checks who is asking.
+- When Supabase doesn't answer, the person reads that photos don't work right now and nothing is saved.
+- The login keys are in the database, so a restart doesn't sign people out.
+
+### Not built yet
+
+- Sending photos one at a time before the action (`POST /photos`).
+- The API's own clean copy. The website already makes a new, smaller JPEG without the GPS location, but the API doesn't check that.
+- Deleting evidence after 90 days. A student card is deleted right after support decides.
 
 ---
 

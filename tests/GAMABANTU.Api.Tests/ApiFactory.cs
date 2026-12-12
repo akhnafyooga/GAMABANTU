@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Shared;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -36,7 +35,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<IGoogleIdTokenValidator>(Google);
-            s.AddDataProtection().UseEphemeralDataProtectionProvider();
         });
     }
 

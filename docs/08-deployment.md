@@ -4,7 +4,7 @@
 |---|---|---|
 | Website | Netlify | Blazor files |
 | API | Railway | .NET 10 in Docker |
-| Database and photos | Supabase | PostgreSQL, private `proofs` bucket |
+| Database and photos | Supabase | PostgreSQL, private `proofs` and `student-cards` buckets |
 | Payments | Midtrans sandbox | Test payments |
 | Sign-in | Google Cloud | UGM Google accounts |
 
@@ -36,6 +36,22 @@ Only you can do these, because they need your accounts.
    - Not port 6543: that mode has limits that can break EF Core.
 3. Turn **off** the Data API.
 4. Create two **private** storage buckets: `proofs` and `student-cards`.
+5. **Project Settings → API Keys**: the API needs a **secret** key (`sb_secret_…`). Never use it in the website.
+
+#### Supabase on your own computer
+
+The address and key stay outside the repository, in `%APPDATA%\Microsoft\UserSecrets\gamabantu-api\secrets.json`:
+
+```json
+{
+  "Supabase": {
+    "Url": "https://YOUR-PROJECT.supabase.co",
+    "ServiceKey": "sb_secret_…"
+  }
+}
+```
+
+Restart the API after saving. Without this file, photos go to a folder on your computer.
 
 ### Midtrans
 
@@ -72,7 +88,7 @@ Only you can do these, because they need your accounts.
 | `Midtrans__ServerKey` | From Midtrans | **Yes** |
 | `Midtrans__SignatureKey` | From Midtrans | **Yes** |
 | `Supabase__Url` | `https://….supabase.co` | No |
-| `Supabase__ServiceKey` | From Supabase | **Yes** |
+| `Supabase__ServiceKey` | The secret key from Supabase | **Yes** |
 | `Support__Emails` | Who can resolve reports | No |
 
 - Supabase shows the connection as `postgresql://…`. .NET needs the `Host=…;` form above.

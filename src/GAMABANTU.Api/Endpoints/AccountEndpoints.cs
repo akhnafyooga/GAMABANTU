@@ -12,7 +12,7 @@ namespace GAMABANTU.Api.Endpoints;
 public static class AccountEndpoints
 {
     /// <summary>The folder for card photos that wait for support.</summary>
-    public const string Cards = "cards";
+    public const string Cards = SupabasePhotoStore.CardsFolder;
 
     public static void Accept(UserEntity user)
     {
@@ -47,7 +47,7 @@ public static class AccountEndpoints
         {
             return nimUsed;
         }
-        if (photo is not null) store.Delete(Cards, photo);
+        if (photo is not null) await store.DeleteAsync(Cards, photo, CancellationToken.None); // Also when the person closes the page now.
         return null;
     }
 

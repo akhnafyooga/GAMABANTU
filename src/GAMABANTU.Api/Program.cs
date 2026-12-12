@@ -14,7 +14,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
 builder.Services.AddSessionAuth(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>();
-builder.Services.AddSingleton<IPhotoStore, FilePhotoStore>();
+
+// Photos go to Supabase once both settings are there. A folder on this computer is only for trying things out.
+var (supabaseUrl, supabaseKey) = (builder.Configuration["Supabase:Url"], builder.Configuration["Supabase:ServiceKey"]);
+if (supabaseUrl is { Length: > 0 } && supabaseKey is { Length: > 0 })
+    builder.Services.AddHttpClient<IPhotoStore, SupabasePhotoStore>(http => SupabasePhotoStore.Configure(http, supabaseUrl, supabaseKey));
+else if (supabaseUrl is { Length: > 0 } || supabaseKey is { Length: > 0 } || builder.Environment.IsProduction())
+    throw new InvalidOperationException("Set both Supabase:Url and Supabase:ServiceKey.");
+else builder.Services.AddSingleton<IPhotoStore, FilePhotoStore>();
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddSingleton<SupportTeam>();
@@ -62,6 +70,19 @@ await using (var scope = app.Services.CreateAsyncScope())
     if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:Seed")) await DevSeed.RunAsync(db);
 }
 
+app.Use(async (http, next) =>
+{
+    try
+    {
+        await next(http);
+    }
+    catch (PhotoStoreException e) when (!http.Response.HasStarted)
+    {
+        app.Logger.LogError(e, "Photo storage failed.");
+        http.Response.Clear();
+        await Results.Problem(PhotoStoreException.Sorry, statusCode: StatusCodes.Status503ServiceUnavailable).ExecuteAsync(http);
+    }
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

@@ -1,5 +1,6 @@
 using System.Net;
 using GAMABANTU.Shared;
+using Microsoft.AspNetCore.Hosting;
 
 namespace GAMABANTU.Api.Tests;
 
@@ -85,8 +86,15 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     [Fact]
     public async Task Test_tools_never_exist_in_production()
     {
-        await using var production = factory.WithWebHostBuilder(b => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(b, "Production"));
+        await using var production = factory.WithWebHostBuilder(b => b.UseEnvironment("Production").UseSetting("Supabase:Url", "https://example.supabase.co").UseSetting("Supabase:ServiceKey", "test-key"));
         var response = await production.CreateClient().PostJsonAsync("/api/auth/dev", new DevSignInRequest("Nadia Putri", "nadia.putri@mail.ugm.ac.id"));
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Production_does_not_start_without_a_lasting_place_for_photos()
+    {
+        await using var production = factory.WithWebHostBuilder(b => b.UseEnvironment("Production"));
+        Assert.Contains("Supabase:Url", Assert.Throws<InvalidOperationException>(() => production.CreateClient()).Message);
     }
 }
