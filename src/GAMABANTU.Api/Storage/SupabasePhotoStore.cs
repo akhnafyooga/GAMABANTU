@@ -47,22 +47,22 @@ public sealed class SupabasePhotoStore(HttpClient http, ILogger<SupabasePhotoSto
     }
 
     /// <summary>The decision this belongs to is already saved, so a failure is logged instead of shown.</summary>
-    public async Task DeleteAsync(string folder, string fileName, CancellationToken ct)
+    public async Task<bool> DeleteAsync(string folder, string fileName, CancellationToken ct)
     {
-        if (!PhotoNames.IsOurs(fileName)) return;
+        if (!PhotoNames.IsOurs(fileName)) return true;
         for (var attempt = 1; ; attempt++)
         {
             try
             {
                 using var request = new HttpRequestMessage(HttpMethod.Delete, PathOf(folder, fileName));
                 using var response = await SendAsync(request, ct);
-                if (response.IsSuccessStatusCode || await IsMissingAsync(response, ct)) return;
+                if (response.IsSuccessStatusCode || await IsMissingAsync(response, ct)) return true;
                 throw await FailedAsync("delete", response, ct);
             }
             catch (PhotoStoreException e) when (attempt == DeleteTries)
             {
                 log.LogError(e, "Delete this photo by hand: {Path}", PathOf(folder, fileName));
-                return;
+                return false;
             }
             catch (PhotoStoreException)
             {

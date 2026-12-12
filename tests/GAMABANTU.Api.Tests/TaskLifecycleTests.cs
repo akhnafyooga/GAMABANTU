@@ -13,7 +13,7 @@ public sealed class TaskLifecycleTests(ApiFactory factory) : IClassFixture<ApiFa
     private const string Salsa = "salsa.nabila@mail.ugm.ac.id";
     private static readonly string[] Others = [Salsa, "bayu.santoso@mail.ugm.ac.id", "reza.hakim@mail.ugm.ac.id", "ayu.lestari@mail.ugm.ac.id", "fajar.nugroho@mail.ugm.ac.id"];
 
-    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0x00, 0xFF, 0xD9];
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x07, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0x00, 0xFF, 0xDA, 0x00, 0x02, 0x01, 0xFF, 0xD9];
     private static readonly string Photo = "data:image/jpeg;base64," + Convert.ToBase64String(Jpeg);
     private static readonly Place Sekip = new(-7.76812, 110.37345, "Sekip", "Jl. Sekip 12", "Blue gate");
 

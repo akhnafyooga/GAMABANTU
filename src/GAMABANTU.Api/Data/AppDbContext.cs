@@ -42,6 +42,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.Entity.Version++;
             e.Entity.DueAt = TaskFlow.NextMoment(e.Entity);
+            e.Entity.EndedAt = AccountRules.IsOver(e.Entity.Status) ? e.Entity.EndedAt ?? DateTime.UtcNow : null;
         }
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
     }

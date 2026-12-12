@@ -49,9 +49,13 @@ public static class TaskEndpoints
             var (photos, problem) = await TaskPhotos.SaveAsync(store, db, id, me, body.Photos, ct);
             if (problem is not null) return Replies.Invalid(problem);
 
+            var old = t.Photos;
             Apply(t, body);
             (t.Photos, t.UpdatedAt) = (photos, DateTime.UtcNow);
-            return await flow.SaveAsync(ct) ? Results.Ok(t.ToDto(me)) : Replies.Conflict(FlowService.JustChanged);
+            var saved = await flow.SaveAsync(ct);
+            // Nobody can open these any more: the ones taken off the task, or the new ones when someone else was first.
+            foreach (var link in saved ? old.Except(photos) : photos.Except(old)) await store.DeleteAsync(id.ToString(), TaskPhotos.FileOf(link), CancellationToken.None);
+            return saved ? Results.Ok(t.ToDto(me)) : Replies.Conflict(FlowService.JustChanged);
         });
 
         // First claim wins. When two people press at the same moment, only one save goes through.

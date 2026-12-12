@@ -2,6 +2,10 @@
 
 @* Everything that was sent as proof: before, after, what wasn't right, and the fix. *@
 <div class="proof">
+    @if (Task.PhotosDeletedAt is not null)
+    {
+        <p class="note">We delete photos 90 days after a task ends.</p>
+    }
     @if (Task.Photos.Count > 0)
     {
         <div><p class="label">Before</p><PhotoGrid Photos="Task.Photos" Caption="Before" /></div>

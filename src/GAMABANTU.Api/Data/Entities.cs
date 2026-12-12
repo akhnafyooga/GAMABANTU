@@ -60,6 +60,9 @@ public sealed class TaskEntity : TaskItem
     /// <summary>When a clock or a reminder needs this task next.</summary>
     [JsonIgnore] public DateTime? DueAt { get; set; }
 
+    /// <summary>When it was completed or cancelled. Photos are kept for a while after that.</summary>
+    [JsonIgnore] public DateTime? EndedAt { get; set; }
+
     public TaskItem Copy() => (TaskItem)MemberwiseClone();
 }
 
