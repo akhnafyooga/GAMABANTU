@@ -37,7 +37,17 @@ The Blazor client implements the whole journey in the New Design style: near-bla
 | Tasker | `/find-jobs` (search, category), `/jobs/{id}` (claim), `/my-jobs`, `/my-jobs/{id}/proof`, `/earnings` |
 | Shared | `/notifications`, `/account` |
 
-Until the client is wired to the API, `Services/Local/LocalBackend.cs` holds the data in the browser (`localStorage`) and stands in for the server. Controls labelled **Sandbox** play the other side, for example a Tasker claiming your task, Midtrans confirming a payment, or a requester confirming your work. Reset the demo data from **Account & settings**. The API already has UGM sign-in, onboarding and the task lifecycle with atomic claiming (see [docs/03-backend-handoff.md](docs/03-backend-handoff.md)); Midtrans payments, notifications reading and payouts are still to come.
+Until the client is wired to the API, `Services/Local/LocalBackend.cs` holds the data in the browser (`localStorage`) and stands in for the server. Controls labelled **Sandbox** play the other side, for example a Tasker claiming your task, Midtrans confirming a payment, or a requester confirming your work. Reset the demo data from **Account & settings**. The API already has UGM sign-in, onboarding and the task lifecycle with atomic claiming (see [docs/07-backend-build.md](docs/07-backend-build.md)); Midtrans payments, notifications reading and payouts are still to come.
+
+## Project documents
+
+| Read | For |
+| --- | --- |
+| [05 · Current state](docs/05-current-state.md) | What works and what is missing |
+| [06 · Step guide](docs/06-step-guide.md) | The "whose turn is it" element on every task |
+| [07 · Backend build](docs/07-backend-build.md) | Supabase, API list, Midtrans sandbox, chat, build order |
+| [08 · Deployment](docs/08-deployment.md) | Netlify, Railway and Supabase setup |
+| [02 · Architecture](docs/02-architecture.md) · [04 · Frontend guidelines](docs/04-frontend-guidelines.md) | How the code is organised, how to build screens |
 
 ## Build and run
 
