@@ -39,8 +39,7 @@
 
                 <div class="g-field">
                     <span class="g-label">Where</span>
-                    <CampusMap Interactive="true" @bind-Value="location" />
-                    <span class="g-small g-strong"><Icon Name="pin" Size="14" /> @(location ?? "Choose a place on the map")</span>
+                    <PlacePicker @bind-Value="place" Last="Market.LastPlace" />
                 </div>
             </div>
 
@@ -69,7 +68,7 @@
                     <p class="g-card-title">Your task</p>
                     <dl class="g-kv-list">
                         <div class="g-kv"><dt>Category</dt><dd>@Catalog.Of(category).Name</dd></div>
-                        <div class="g-kv"><dt>Where</dt><dd>@(location ?? "Not chosen yet")</dd></div>
+                        <div class="g-kv"><dt>Where</dt><dd>@(place?.Area ?? "Not chosen yet")</dd></div>
                         <div class="g-kv"><dt>You pay</dt><dd>@Fmt.Rp(price)</dd></div>
                     </dl>
                     <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay after someone claims it.</p>
@@ -106,7 +105,7 @@
     private Category category = Category.Cleaning;
     private string title = "";
     private string details = "";
-    private string? location;
+    private Place? place;
     private int price = 50_000;
     private bool saving;
     private Dictionary<string, string> errors = [];
@@ -155,7 +154,7 @@
         category = t.Category;
         title = t.Title;
         details = t.Details;
-        location = t.Location;
+        place = t.Place;
         price = t.Price;
     }
 
@@ -176,12 +175,13 @@
         errors = [];
         if (title.Trim().Length < 5) errors["title"] = "Write a title of at least 5 letters.";
         if (details.Trim().Length < 10) errors["details"] = "Write a bit more about what needs to be done.";
-        if (location is null) errors["location"] = "Choose a place.";
+        if (place is null) errors["location"] = "Choose a place.";
+        else if (!PlaceRules.InRange(place.Point)) errors["location"] = "The place is too far from Yogyakarta. Check the pin.";
         if (price < Catalog.MinPrice) errors["price"] = $"The price must be at least {Fmt.Rp(Catalog.MinPrice)}.";
         if (errors.Count > 0) return;
 
         saving = true;
-        var draft = new TaskDraft(title, details, category, location!, price);
+        var draft = new TaskDraft(title, details, category, place!.Area, price, place);
         if (editing is not null)
         {
             await Market.UpdateTaskAsync(editing.Id, draft);

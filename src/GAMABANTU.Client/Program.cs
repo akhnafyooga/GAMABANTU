@@ -21,6 +21,7 @@ builder.Services.AddSingleton<IPaymentService>(sp => sp.GetRequiredService<Local
 builder.Services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<IEarningsService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<ISandbox>(sp => sp.GetRequiredService<LocalBackend>());
+builder.Services.AddScoped<LocationService>();
 builder.Services.AddSingleton<ToastService>();
 builder.Services.AddSingleton<AppModeService>();
 

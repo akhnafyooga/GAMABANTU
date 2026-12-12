@@ -30,6 +30,8 @@ public sealed class LocalBackend(IJSRuntime js) :
         {
             var json = await js.InvokeAsync<string?>("localStorage.getItem", StorageKey);
             if (!string.IsNullOrEmpty(json) && JsonSerializer.Deserialize<Snapshot>(json) is { } saved) data = saved;
+            // Data saved before the map existed has only a place name.
+            foreach (var t in data.Tasks) SeedData.AddPlace(t);
         }
         catch (Exception ex) when (ex is JSException or JsonException)
         {
@@ -139,6 +141,8 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public int HeldInEscrow => MyRequests.Where(t => t.Status == JobStatus.InProgress).Sum(t => t.Price);
 
+    public Place? LastPlace => data.LastPlace;
+
     public async Task<TaskItem> PostTaskAsync(TaskDraft draft)
     {
         var task = new TaskItem { Id = NextId(), Status = JobStatus.Open, CreatedAt = DateTime.Now, RequesterId = Me };
@@ -157,12 +161,14 @@ public sealed class LocalBackend(IJSRuntime js) :
         return CommitAsync();
     }
 
-    private static void Apply(TaskItem t, TaskDraft d)
+    private void Apply(TaskItem t, TaskDraft d)
     {
         t.Title = d.Title.Trim();
         t.Details = d.Details.Trim();
         t.Category = d.Category;
         t.Location = d.Location;
+        t.Place = d.Place;
+        data.LastPlace = d.Place ?? data.LastPlace;
         t.Price = d.Price;
     }
 
@@ -406,6 +412,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         public List<Payout> Payouts { get; set; } = [];
         public List<Review> Reviews { get; set; } = [];
         public List<ProblemReport> Reports { get; set; } = [];
+        public Place? LastPlace { get; set; }
         public int LastId { get; set; }
     }
 }

@@ -14,12 +14,12 @@ public static class Catalog
 
     public static CategoryInfo Of(Category c) => Categories.First(x => x.Key == c);
 
-    /// <summary>Pinnable spots on the campus map (x/y in a 600×320 viewBox).</summary>
-    public static readonly IReadOnlyList<(string Name, int X, int Y)> Spots =
+    /// <summary>Known places around UGM: the list to choose from when the map can't be used.</summary>
+    public static readonly IReadOnlyList<Spot> Spots =
     [
-        ("Pogung Kidul", 92, 52), ("Jl. Kaliurang", 300, 34), ("Sendowo", 520, 62),
-        ("Fakultas Teknik", 170, 132), ("Perpustakaan UGM", 360, 120), ("Balairung", 268, 196),
-        ("Karangmalang", 488, 214), ("Sekip", 96, 262), ("Asrama Kinanti", 520, 286), ("Fakultas Hukum", 262, 288),
+        new("Pogung Kidul", -7.7606, 110.3745), new("Jl. Kaliurang", -7.7552, 110.3831), new("Sendowo", -7.7723, 110.3702),
+        new("Fakultas Teknik", -7.7659, 110.3738), new("Perpustakaan UGM", -7.7689, 110.3777), new("Balairung", -7.7677, 110.3786),
+        new("Karangmalang", -7.7716, 110.3850), new("Sekip", -7.7746, 110.3717), new("Asrama Kinanti", -7.7632, 110.3775), new("Fakultas Hukum", -7.7694, 110.3811),
     ];
 
     public static readonly int[] PricePresets = [25_000, 50_000, 75_000, 100_000];
@@ -29,4 +29,9 @@ public static class Catalog
     public const int MinPrice = 10_000;
     public const int MaxPrice = 5_000_000;
     public static readonly TimeSpan CheckoutWindow = TimeSpan.FromMinutes(15);
+}
+
+public sealed record Spot(string Name, double Lat, double Lng)
+{
+    public GeoPoint Point => new(Lat, Lng);
 }

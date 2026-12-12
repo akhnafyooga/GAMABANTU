@@ -1,5 +1,7 @@
 @page "/find-jobs"
 
+@inject LocationService Location
+
 <PageTitle>Find jobs · GAMABANTU</PageTitle>
 
 <AppPage Title="Find jobs" Subtitle="@Lead">
@@ -27,6 +29,24 @@
 
     @{ var jobs = Results.ToList(); }
     <p class="g-small g-muted g-mt-5 g-mb-3" aria-live="polite">@jobs.Count result@(jobs.Count == 1 ? "" : "s")</p>
+    <div class="g-row between g-mb-5">
+        <div class="g-chips" role="radiogroup" aria-label="Show jobs as">
+            <button type="button" role="radio" aria-checked="@(asMap ? "false" : "true")" class="g-chip @(asMap ? null : "active")" @onclick="() => asMap = false">List</button>
+            <button type="button" role="radio" aria-checked="@(asMap ? "true" : "false")" class="g-chip @(asMap ? "active" : null)" @onclick="() => asMap = true">Map</button>
+        </div>
+        @if (Location.Here is null)
+        {
+            <button type="button" class="g-link" disabled="@locating" @onclick="ShowDistance">@(locating ? "Finding you…" : "Show distance from me")</button>
+        }
+        else
+        {
+            <button type="button" class="g-link" @onclick="() => Location.Here = null">Hide distance</button>
+        }
+    </div>
+    @if (locationError is not null)
+    {
+        <p class="g-notice grey g-mb-5" role="status">@locationError</p>
+    }
 
     @if (jobs.Count == 0)
     {
@@ -38,7 +58,14 @@
         </div>
     }
 
-    <div class="g-grid-3 g-swap" @key="category">
+    @if (asMap && jobs.Count > 0)
+    {
+        <JobsMap Areas="AreasOf(jobs)" @bind-Selected="area" Here="Location.Here" />
+        jobs = jobs.Where(j => KeyOf(j) == area).ToList();
+        <p class="g-small g-muted g-mt-3 g-mb-3">@(jobs.Count == 0 ? "Tap a price to see the job. You get the exact place after payment." : jobs[0].Location)</p>
+    }
+
+    <div class="g-grid-3 g-swap" @key="@((category, asMap, area))">
         @foreach (var job in jobs)
         {
             <a class="g-ticket v" href="jobs/@job.Id">
@@ -48,7 +75,7 @@
                         <span class="g-xs g-muted @(IsNew(job) ? "fresh" : null)">@Fmt.Ago(job.CreatedAt)</span>
                     </span>
                     <span class="g-h3 job-title">@job.Title</span>
-                    <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location</span>
+                    <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location@(DistanceTo(job) is { } d ? $" · {d}" : null)</span>
                 </span>
                 <span class="g-ticket-stub">
                     <span class="g-price">@Fmt.Rp(job.Price)</span>
@@ -64,6 +91,32 @@
 
     private string query = "";
     private Category? category;
+    private bool asMap, locating;
+    private string? area, locationError;
+
+    private static string? KeyOf(TaskItem j) => j.Place is null ? null : PlaceRules.Blur(j.Place.Point).ToString();
+
+    private List<JobsMap.JobArea> AreasOf(List<TaskItem> jobs) =>
+        jobs.Where(j => j.Place is not null).GroupBy(j => KeyOf(j)!).Select(g =>
+        {
+            var p = Market.AreaOf(g.First())!;
+            var one = g.Count() == 1;
+            var label = one ? $"{g.First().Price / 1000}k" : $"{g.Count()} jobs"; // Short, so labels next to each other fit.
+            return new JobsMap.JobArea(g.Key, p.Lat, p.Lng, label, $"{g.First().Location}: {(one ? Fmt.Rp(g.First().Price) : label)}");
+        }).ToList();
+
+    private string? DistanceTo(TaskItem job) =>
+        Location.Here is { } me && Market.AreaOf(job) is { } there ? PlaceRules.Distance(PlaceRules.Metres(me, there)) : null;
+
+    private async Task ShowDistance()
+    {
+        locating = true;
+        locationError = null;
+        var found = await Location.LocateAsync();
+        locating = false;
+        if (found.Found) Location.Here = found.Point;
+        else locationError = found.Status == "denied" ? "Location is turned off for this site, so we can’t show the distance." : "We couldn’t find your location. Try again.";
+    }
 
     private string Lead
     {

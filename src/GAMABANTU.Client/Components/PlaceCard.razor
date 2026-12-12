@@ -1,0 +1,49 @@
+@inherits AppComponent
+
+@* Where a task is. The exact place shows only to the people PlaceRules allows. *@
+@if (Market.AreaOf(Task) is { } area)
+{
+    var exact = Market.ExactPlaceOf(Task);
+    <div class="g-card">
+        <p class="g-card-title">Where</p>
+        <AreaMap @key="@(exact?.Point ?? area)" Point="@(exact?.Point ?? area)" Radius="@(exact is null ? PlaceRules.AreaMetres : null)" Label="@($"Map of {Task.Location}")" />
+        @if (exact is null)
+        {
+            <p class="g-strong g-mt-3">@Task.Location</p>
+            <p class="g-small g-muted">@Hidden</p>
+        }
+        else
+        {
+            <p class="g-strong g-mt-3">@(exact.Address.Length > 0 ? exact.Address : exact.Area)</p>
+            @if (exact.Note.Length > 0)
+            {
+                <p class="g-small">@exact.Note</p>
+            }
+            @if (Task.RequesterId == Me)
+            {
+                <p class="g-small g-muted">@Shared</p>
+            }
+            else
+            {
+                <a class="g-btn g-mt-4" href="@Directions(exact)" target="_blank" rel="noopener"><Icon Name="arrow-up-right" Size="16" /> Open directions</a>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+
+    private string Hidden => Task.Status is JobStatus.Open or JobStatus.AwaitingPayment
+        ? "The Tasker gets the exact place after payment."
+        : "The exact place is hidden again because the job is done.";
+
+    private string Shared => Task.Status switch
+    {
+        JobStatus.Open or JobStatus.AwaitingPayment => "Only you see the exact place until you pay.",
+        JobStatus.InProgress => $"{Market.PersonOf(Task.TaskerId).FirstName} can see the exact place.",
+        _ => "Only you see the exact place.",
+    };
+
+    private static string Directions(Place p) => FormattableString.Invariant($"https://www.google.com/maps/dir/?api=1&destination={p.Lat},{p.Lng}");
+}

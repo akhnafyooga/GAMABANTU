@@ -55,6 +55,8 @@ internal static class SeedData
             T("TPB Physics study session", "Kinematics and Newton's laws review before the midterm.", Category.Tutoring, "Fakultas Teknik", 100_000, JobStatus.Completed, TimeSpan.FromDays(1), "ayu", Me),
         };
 
+        tasks.ForEach(AddPlace);
+
         var laundry = tasks.First(t => t.Id == 102);
         laundry.ProofSubmitted = true;
         laundry.ProofNote = "Both bags are at your door. The receipt is inside the first bag.";
@@ -107,5 +109,13 @@ internal static class SeedData
         R("salsa", Me, 4, "Great tutoring session, ran 10 minutes over.", 14);
 
         return new LocalBackend.Snapshot { Tasks = tasks, Messages = messages, Notices = notices, Payouts = payouts, Reviews = reviews, LastId = id };
+    }
+
+    /// <summary>Gives a demo task an exact place near its area, so the map has something to show.</summary>
+    internal static void AddPlace(TaskItem t)
+    {
+        if (t.Place is not null || Catalog.Spots.FirstOrDefault(s => s.Name == t.Location) is not { } spot) return;
+        var note = t.Id == 113 ? "Leave the bags at the front desk." : "";
+        t.Place = new Place(spot.Lat + (t.Id % 5 - 2) * 0.0004, spot.Lng + (t.Id % 7 - 3) * 0.0003, spot.Name, spot.Name, note);
     }
 }

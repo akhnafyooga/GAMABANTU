@@ -18,5 +18,7 @@ public static class Fmt
 
     public static string Date(DateTime at) => at.ToString("ddd, d MMM", CultureInfo.InvariantCulture);
 
+    public static string Metres(double m) => m < 1000 ? $"{Math.Round(m / 10) * 10:0} m" : $"{(m / 1000).ToString("0.0", CultureInfo.InvariantCulture)} km";
+
     public static string Month(DateTime at) => at.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 }

@@ -1,0 +1,168 @@
+@inherits MapBase<PlacePicker>
+
+@* Where the task happens: use my location, tap or drag the pin, or choose from the list. *@
+<div class="picker">
+    <div class="g-row">
+        <button type="button" class="g-btn outline" disabled="@locating" @onclick="UseMyLocation"><Icon Name="pin" Size="16" /> @(locating ? "Finding you…" : "Use my location")</button>
+        @if (Last is not null && Last != Value)
+        {
+            <button type="button" class="g-btn ghost last" @onclick="UseLast"><Icon Name="refresh" Size="16" /> <span>@(Last.Address.Length > 0 ? Last.Address : Last.Area)</span></button>
+        }
+    </div>
+
+    @if (message is not null)
+    {
+        <p class="g-notice grey g-swap" role="status" @key="message">@message</p>
+    }
+
+    <div class="map-box @(Failed ? "hidden" : null)"><div @ref="Box" class="map-canvas" role="application" aria-label="Map. Tap to place the pin."></div></div>
+    @if (Failed)
+    {
+        <p class="g-notice grey" role="status">The map didn’t load. Choose a place from the list.</p>
+    }
+
+    <select class="g-input" aria-label="Choose a place from the list" value="@(Catalog.Spots.FirstOrDefault(s => s.Point == Value?.Point)?.Name ?? "")" @onchange="OnSelect">
+        <option value="" disabled>Or choose from the list…</option>
+        @foreach (var spot in Catalog.Spots.OrderBy(s => s.Name))
+        {
+            <option value="@spot.Name">@spot.Name</option>
+        }
+    </select>
+
+    @if (Value is not null)
+    {
+        <div class="g-swap fields">
+            <label class="g-field">
+                <span class="g-label">Address</span>
+                <input class="g-input" maxlength="@PlaceRules.AddressMax" placeholder="@(looking ? "Looking for the address…" : "Type the address")" value="@Value.Address" @onchange="e => Set(Value! with { Address = Text(e) })" />
+            </label>
+            <label class="g-field">
+                <span class="g-label">Note (optional)</span>
+                <input class="g-input" maxlength="@PlaceRules.NoteMax" placeholder="e.g. Blue gate, 2nd floor" value="@Value.Note" @onchange="e => Set(Value! with { Note = Text(e) })" />
+            </label>
+            <p class="g-hint"><Icon Name="lock" Size="13" /> Until you pay, others only see “@Value.Area” and a circle of about @PlaceRules.AreaMetres m.</p>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public Place? Value { get; set; }
+    [Parameter] public EventCallback<Place?> ValueChanged { get; set; }
+
+    /// <summary>The place of the last task, offered as a shortcut.</summary>
+    [Parameter] public Place? Last { get; set; }
+
+    private bool locating, looking;
+    private string? message;
+    private CancellationTokenSource? lookup;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        var view = Value?.Point ?? PlaceRules.Campus;
+        await OpenAsync("picker", Value?.Point, new { view.Lat, view.Lng, zoom = Value is null ? 15 : 17 });
+    }
+
+    private Task Set(Place? place)
+    {
+        Value = place;
+        return ValueChanged.InvokeAsync(place);
+    }
+
+    private async Task ShowPin(GeoPoint p, double? accuracy = null)
+    {
+        if (Map is not null) await Map.InvokeVoidAsync("place", p.Lat, p.Lng, accuracy);
+    }
+
+    private static string Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() ?? "";
+
+    private async Task UseMyLocation()
+    {
+        locating = true;
+        message = null;
+        var found = await Location.LocateAsync();
+        locating = false;
+        if (!found.Found)
+        {
+            message = found.Status == "denied"
+                ? "Location is turned off for this site. Tap the map to place the pin."
+                : "We couldn’t find your location. Tap the map to place the pin.";
+            return;
+        }
+        var rough = found.Accuracy > PlaceRules.RoughMetres;
+        if (rough) message = $"This may be off by about {Fmt.Metres(found.Accuracy)}. Drag the pin to the right spot.";
+        await ShowPin(found.Point, rough ? found.Accuracy : null);
+        await MoveTo(found.Point);
+    }
+
+    private async Task UseLast()
+    {
+        Stop();
+        message = null;
+        var place = Last!;
+        await Set(place);
+        await ShowPin(place.Point);
+    }
+
+    private async Task OnSelect(ChangeEventArgs e)
+    {
+        if (Catalog.Spots.FirstOrDefault(s => s.Name == e.Value as string) is not { } spot) return;
+        Stop();
+        message = null;
+        await Set(new Place(spot.Lat, spot.Lng, spot.Name, spot.Name, Value?.Note ?? ""));
+        await ShowPin(spot.Point);
+    }
+
+    [JSInvokable]
+    public Task PinMoved(double lat, double lng)
+    {
+        message = null;
+        return MoveTo(new GeoPoint(lat, lng));
+    }
+
+    private async Task MoveTo(GeoPoint p)
+    {
+        Stop();
+        await Set(new Place(p.Lat, p.Lng, PlaceRules.NearestArea(p), "", Value?.Note ?? ""));
+        if (!PlaceRules.InRange(p))
+        {
+            message = "This place is far from Yogyakarta. Check the pin.";
+            StateHasChanged();
+            return;
+        }
+        looking = true;
+        StateHasChanged();
+
+        // Wait a moment, so moving the pin a few times asks for one address, not many.
+        var mine = lookup = new CancellationTokenSource();
+        AddressResult? found = null;
+        try
+        {
+            await Task.Delay(1000, mine.Token);
+            found = await Location.AddressAsync(p, mine.Token);
+        }
+        catch (OperationCanceledException) { }
+        if (lookup != mine) return;
+
+        looking = false;
+        if (found is not null && Value is not null)
+        {
+            // Keep an address the person typed while we were looking.
+            await Set(Value with { Address = Value.Address.Length > 0 ? Value.Address : found.Address, Area = found.Area ?? Value.Area });
+        }
+        StateHasChanged();
+    }
+
+    private void Stop()
+    {
+        lookup?.Cancel();
+        lookup = null;
+        looking = false;
+    }
+
+    public override ValueTask DisposeAsync()
+    {
+        Stop();
+        return base.DisposeAsync();
+    }
+}

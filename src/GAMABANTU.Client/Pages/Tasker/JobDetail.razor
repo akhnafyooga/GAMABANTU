@@ -52,6 +52,10 @@
                     <p class="g-card-title">Details</p>
                     <p class="g-body">@job.Details</p>
                 </div>
+                @if (mine || job.Status == JobStatus.Open)
+                {
+                    <PlaceCard Task="job" />
+                }
                 @if (mine && job.ProofSubmitted)
                 {
                     <div class="g-card">
