@@ -111,7 +111,7 @@ app.MapHealthChecks("/health");
 app.MapMarketplace();
 app.MapUpdates(testTools);
 app.MapTasks();
-app.MapPayments(testTools);
+app.MapPayments();
 app.MapChat();
 app.MapEarnings();
 app.MapSupport();

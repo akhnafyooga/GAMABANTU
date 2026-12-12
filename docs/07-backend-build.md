@@ -104,8 +104,9 @@ Photos are sent inside the action for now. Sending them one at a time (section 9
 
 | | Endpoint | Does |
 |---|---|---|
-| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Without a Midtrans key only the test payment works. |
+| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Without a Midtrans key it is a mock payment. |
 | ✅ | `GET /tasks/{id}/checkout/{payment}` | "Paid yet?" Asks Midtrans at most every 5 seconds. |
+| ✅ | `GET /pay/{payment}` · `POST /pay/{payment}` | Mock payment: what the scanned code shows, and paying it |
 | ✅ | `POST /payments/webhook` | Midtrans tells us the result |
 
 ### Earnings, chat, support
@@ -133,6 +134,14 @@ With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google)
 ---
 
 ## 4. Midtrans sandbox
+
+**For now payments are a mock**, also online. No Midtrans account is needed, and no money moves.
+
+- The QR code opens `/pay/{payment}` on any phone, without signing in. **Pay** there records the payment. Opening the page doesn't.
+- **Confirm payment** under the code does the same. A Virtual Account shows an example number and the same button.
+- The task moves on by itself within a few seconds.
+- A QRIS refund arrives by itself. A bank transfer refund still goes through support.
+- It is `Payments:Mock` in `appsettings.json`. It turns itself off as soon as there is a Midtrans server key, and everything below applies.
 
 ### How a payment goes
 

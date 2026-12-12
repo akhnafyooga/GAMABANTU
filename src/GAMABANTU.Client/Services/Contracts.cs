@@ -98,6 +98,12 @@ public interface IChatService
 /// <summary>/api/payments (Midtrans). The webhook moves the task to In progress.</summary>
 public interface IPaymentService
 {
+    /// <summary>True while payments are pretend: the person confirms them here or by scanning the code.</summary>
+    bool IsMock { get; }
+    /// <summary>The payment behind a scanned code. Null when it doesn't exist.</summary>
+    Task<MockPayment?> FindMockAsync(string id);
+    /// <summary>Null when it worked, or a sentence that says why not.</summary>
+    Task<string?> ConfirmMockAsync(string id);
     /// <summary>Null when the task can't be paid any more.</summary>
     Task<CheckoutSession?> StartCheckoutAsync(int taskId, PayMethod method, string? bank);
     CheckoutSession? Session(string id);

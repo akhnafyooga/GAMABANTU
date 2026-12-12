@@ -8,19 +8,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GAMABANTU.Api.Endpoints;
 
-/// <summary>Paying for a task. With a Midtrans key it runs in their sandbox, otherwise only the test payment works.</summary>
+/// <summary>Paying for a task. With a Midtrans key it runs in their sandbox, otherwise it is a mock payment.</summary>
 public static class PaymentEndpoints
 {
     public const string JustPaid = "Your payment just came in. Look at the task again.";
 
-    public static IEndpointRouteBuilder MapPayments(this IEndpointRouteBuilder app, bool testTools)
+    public static IEndpointRouteBuilder MapPayments(this IEndpointRouteBuilder app)
     {
         var checkout = app.MapGroup("/api/tasks/{id:int}/checkout").RequireAuthorization();
 
         checkout.MapPost("", async (int id, CheckoutRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, PaymentService payments, CancellationToken ct) =>
         {
             var me = principal.UserId()!;
-            if (!payments.Enabled && !testTools) return Replies.Conflict("Payments aren’t open yet.");
+            if (!payments.Enabled && !payments.Mock) return Replies.Conflict("Payments aren’t open yet.");
             if (!Enum.IsDefined(body.Method)) return Replies.Invalid("Choose how you want to pay.");
             await flow.RunDueAsync(ct);
             if (await flow.FindAsync(id, ct) is not { } t || !t.IsParticipant(me)) return Replies.NotFound();
@@ -64,6 +64,20 @@ public static class PaymentEndpoints
             t.CheckoutUntil = null;
             return await flow.SaveAsync(ct) ? Results.NoContent() : Replies.Conflict(FlowService.JustChanged);
         });
+
+        // The code on the screen opens /pay/{id} on any phone. Like a real QR code, whoever has it can pay. Opening it doesn't pay yet.
+        app.MapGet("/api/pay/{payment}", async (string payment, AppDbContext db, PaymentService payments, HttpResponse response, CancellationToken ct) =>
+        {
+            response.Headers.CacheControl = "no-store";
+            if (!payments.Mock || await db.Checkouts.AsNoTracking().FirstOrDefaultAsync(c => c.Id == payment && !c.ByMidtrans, ct) is not { } s) return Replies.NotFound("We can’t find this payment.");
+            var title = await db.Tasks.Where(t => t.Id == s.TaskId).Select(t => t.Title).FirstAsync(ct);
+            var over = s.Status == CheckoutStatus.Pending && s.ExpiresAt <= DateTime.UtcNow;
+            return Results.Ok(new MockPayment(s.Id, title, s.Amount, s.ExpiresAt, over ? CheckoutStatus.Expired : s.Status));
+        });
+
+        app.MapPost("/api/pay/{payment}", async (string payment, PaymentService payments, CancellationToken ct) =>
+            !payments.Mock ? Replies.NotFound("We can’t find this payment.")
+            : await payments.ConfirmMockAsync(payment, ct) is { } problem ? Replies.Conflict(problem) : Results.NoContent());
 
         // Midtrans calls this when something happens to a payment. The message only makes us ask them ourselves.
         app.MapPost("/api/payments/webhook", async (MidtransAnswer message, MidtransClient midtrans, PaymentService payments, CancellationToken ct) =>

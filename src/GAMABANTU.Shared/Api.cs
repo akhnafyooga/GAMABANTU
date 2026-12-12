@@ -37,7 +37,10 @@ public sealed record CheckoutRequest(PayMethod Method, string? Bank);
 public sealed record AppState(
     UserAccount? User, List<TaskItem> Tasks, List<Person> People, List<Review> Reviews, List<Notice> Notices,
     List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, List<ChatSummary> Chats, Place? LastPlace, bool TestTools, int? SupportWaiting = null, string? GoogleClientId = null,
-    List<string>? Blocked = null);
+    List<string>? Blocked = null, bool MockPayments = false);
+
+/// <summary>GET /api/pay/{id}. What someone sees after scanning the code of a mock payment. They don't need to be signed in.</summary>
+public sealed record MockPayment(string Id, string Title, int Amount, DateTime ExpiresAt, CheckoutStatus Status);
 
 /// <summary>How many messages the chat of a task has, and how many are new for me. The messages load when the chat opens.</summary>
 public sealed record ChatSummary(int TaskId, int Count, int Unread);

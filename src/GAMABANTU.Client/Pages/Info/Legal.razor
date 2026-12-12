@@ -1,7 +1,7 @@
 @page "/terms"
 @page "/privacy"
 
-@{ var privacy = Nav.ToBaseRelativePath(Nav.Uri).StartsWith("privacy"); var doc = privacy ? Sandbox.CanReset ? Privacy with { Sections = [Demo, .. Privacy.Sections] } : Privacy with { Sections = [.. Privacy.Sections, .. Online] } : Terms; }
+@{ var privacy = Nav.ToBaseRelativePath(Nav.Uri).StartsWith("privacy"); var doc = privacy ? Sandbox.CanReset ? Privacy with { Sections = [Demo, .. Privacy.Sections] } : Privacy with { Sections = [.. Privacy.Sections, .. Online, .. Payments.IsMock ? [] : Midtrans] } : Terms; }
 <PageTitle>@doc.Title · GAMABANTU</PageTitle>
 
 <AppPage Narrow="true" Title="@doc.Title" Subtitle="@doc.Intro">
@@ -56,11 +56,13 @@
 
     private static readonly (string, string)[] Online =
     [
-        ("Who helps us run this", "Google tells us your name and email when you log in. Supabase stores the data and photos. Railway and Netlify run the website. Midtrans handles payments, and gets only the task number and the price."),
+        ("Who helps us run this", "Google tells us your name and email when you log in. Supabase stores the data and photos. Railway and Netlify run the website."),
         ("When there's a problem", "Support can see the task, the messages and the photos after someone reports a problem. They also see your bank account when they have to send you money by hand."),
         ("How long photos stay", "We take the hidden location out of every photo. Photos on a task are deleted 90 days after it ends, unless a report or refund is still open. The receipt of a refund is deleted 90 days after we sent the money."),
         ("Deleting your account", "Go to Account and choose “Delete my account”. Finish your open tasks and withdraw your earnings first. We delete your name, email, student card details, bank account and the stars you got. Finished tasks, with their messages and photos, and payment records stay without your name."),
     ];
+
+    private static readonly (string, string)[] Midtrans = [("Payments", "Midtrans handles payments. It gets only the task number and the price.")];
 
     private static readonly Doc Privacy = new("Your data", "What we ask for and who can see it.",
     [

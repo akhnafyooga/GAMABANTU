@@ -53,14 +53,14 @@
             }
             else if (Current.Method == PayMethod.Qris)
             {
-                <svg class="qr" viewBox="0 0 29 29" role="img" aria-label="QRIS code for @Fmt.Rp(Task.Price)">
-                    <rect width="29" height="29" fill="#fff" />
+                <svg class="qr" viewBox="0 0 @QrSize @QrSize" role="img" aria-label="Code to pay @Fmt.Rp(Task.Price)">
+                    <rect width="@QrSize" height="@QrSize" fill="#fff" />
                     @foreach (var (x, y) in qrCells)
                     {
                         <rect x="@x" y="@y" width="1" height="1" fill="#111" />
                     }
                 </svg>
-                <p class="g-small g-muted">Scan this with an e-wallet or banking app.</p>
+                <p class="g-small g-muted">Scan this with your phone’s camera, then press Pay. Or confirm it here.</p>
             }
             else
             {
@@ -71,22 +71,32 @@
                         <strong>@biller</strong>
                         <span class="g-small g-muted">and this payment number</span>
                     }
+                    else if (!Current.ByMidtrans)
+                    {
+                        <span class="g-small g-muted">Example @Current.Bank number. Don’t send real money to it.</span>
+                    }
                     else
                     {
                         <span class="g-small g-muted">In your @Current.Bank app, choose Virtual Account and enter this number</span>
                     }
                     <strong>@Current.VaNumber</strong>
-                    <button type="button" class="g-btn ghost sm" @onclick="CopyVa"><Icon Name="copy" Size="16" /> Copy number</button>
+                    @if (Current.ByMidtrans)
+                    {
+                        <button type="button" class="g-btn ghost sm" @onclick="CopyVa"><Icon Name="copy" Size="16" /> Copy number</button>
+                    }
                 </div>
             }
             <p class="g-small" aria-live="polite">Pay within <strong>@Remaining</strong></p>
             <p class="g-xs g-muted">Payment number @Current.Id</p>
         </div>
-        @if (Sandbox.Enabled && !Current.ByMidtrans)
+        @if (Current.ByMidtrans)
         {
-            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+            <button type="button" class="g-btn ghost block g-mt-3" disabled="@checking" @onclick="Check">I’ve paid, check now</button>
         }
-        <button type="button" class="g-btn ghost block g-mt-3" disabled="@checking" @onclick="Check">I’ve paid, check now</button>
+        else
+        {
+            <button type="button" class="g-btn primary lg block g-mt-3" disabled="@starting" @onclick="Confirm">@(starting ? "One moment…" : "Confirm payment")</button>
+        }
         <button type="button" class="g-link change" disabled="@starting" @onclick="Restart">Pay another way</button>
     }
 </Modal>
@@ -103,6 +113,7 @@
     private int seconds;
     private Timer? timer;
     private List<(int X, int Y)> qrCells = [];
+    private int QrSize => qrCells.Count == 0 ? 1 : qrCells.Max(c => c.X) + 5; // With the empty border that cameras need.
 
     private CheckoutSession? Current => sessionId is null ? null : Payments.Session(sessionId);
 
@@ -140,7 +151,7 @@
     private void Show(CheckoutSession session)
     {
         sessionId = session.Id;
-        qrCells = BuildQr(Task.Id);
+        qrCells = session.ByMidtrans ? [] : BuildQr($"{Nav.BaseUri}pay/{session.Id}");
         timer?.Dispose();
         timer = new Timer(_ => InvokeAsync(Tick), null, 1000, 1000);
     }
@@ -186,13 +197,14 @@
         sessionId = null;
     }
 
-    private async Task Settle()
+    private async Task Confirm()
     {
         if (sessionId is null) return;
         starting = true; // The timer also looks, but the message should show once.
-        var paid = await Sandbox.SettleCheckoutAsync(sessionId);
+        var problem = await Payments.ConfirmMockAsync(sessionId);
         starting = false;
-        if (paid) await Finish();
+        if (problem is null) await Finish();
+        else Toasts.Show(problem, isError: true);
     }
 
     private async Task CopyVa()
@@ -208,30 +220,13 @@
         }
     }
 
-    /// <summary>Deterministic QR-like pattern with the three finder squares (decorative in the sandbox).</summary>
-    private static List<(int, int)> BuildQr(int seed)
+    /// <summary>The code opens the page of this payment, so any phone can pay it.</summary>
+    private static List<(int, int)> BuildQr(string address)
     {
-        var cells = new List<(int, int)>();
-        var rng = new Random(seed * 7919);
-        (int X, int Y)[] finders = [(X: 0, Y: 0), (X: 22, Y: 0), (X: 0, Y: 22)];
-        for (var y = 0; y < 29; y++)
-        {
-            for (var x = 0; x < 29; x++)
-            {
-                var f = finders.FirstOrDefault(f => x >= f.X - 1 && x <= f.X + 7 && y >= f.Y - 1 && y <= f.Y + 7, (X: -99, Y: -99));
-                if (f.X != -99)
-                {
-                    int dx = x - f.X, dy = y - f.Y;
-                    var inside = dx is >= 0 and <= 6 && dy is >= 0 and <= 6;
-                    if ((inside && (dx is 0 or 6 || dy is 0 or 6)) || (dx is >= 2 and <= 4 && dy is >= 2 and <= 4)) cells.Add((x, y));
-                }
-                else if (rng.NextDouble() < 0.47)
-                {
-                    cells.Add((x, y));
-                }
-            }
-        }
-        return cells;
+        using var generator = new QRCoder.QRCodeGenerator();
+        using var code = generator.CreateQrCode(address, QRCoder.QRCodeGenerator.ECCLevel.M);
+        var rows = code.ModuleMatrix;
+        return [.. Enumerable.Range(0, rows.Count).SelectMany(y => Enumerable.Range(0, rows.Count).Where(x => rows[y][x]).Select(x => (x, y)))];
     }
 
     public override void Dispose()

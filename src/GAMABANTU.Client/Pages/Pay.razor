@@ -1,0 +1,67 @@
+@page "/pay/{PaymentId}"
+@inherits AppComponent
+
+@* Opens after scanning the code of a mock payment, usually on a phone that isn't signed in. *@
+<PageTitle>Pay · GAMABANTU</PageTitle>
+
+<div class="g-page">
+    <div class="pay g-card">
+        @if (loading)
+        {
+            <p class="g-muted" role="status">One moment…</p>
+        }
+        else if (payment is null)
+        {
+            <span class="g-icon-tile amber"><Icon Name="alert" Size="22" /></span>
+            <h1 class="g-h2">We can’t find this payment</h1>
+            <p class="g-small g-muted">Open the task again and scan the code on the screen.</p>
+        }
+        else if (payment.Status == CheckoutStatus.Paid)
+        {
+            <span class="g-icon-tile done"><Icon Name="check" Size="22" /></span>
+            <h1 class="g-h2" role="status">Payment recorded</h1>
+            <p class="amount">@Fmt.Rp(payment.Amount)</p>
+            <p class="g-small g-muted">You can close this page. The task on your other screen moves on by itself.</p>
+        }
+        else if (payment.Status == CheckoutStatus.Expired || payment.ExpiresAt <= DateTime.Now)
+        {
+            <span class="g-icon-tile amber"><Icon Name="clock" Size="22" /></span>
+            <h1 class="g-h2">Time is up</h1>
+            <p class="g-small g-muted">This code doesn’t work any more. Get a new one on the task.</p>
+        }
+        else
+        {
+            <h1 class="g-h2">@payment.Title</h1>
+            <p class="amount">@Fmt.Rp(payment.Amount)</p>
+            <p class="g-notice grey">This is a test version. No real money is used.</p>
+            @if (problem is not null)
+            {
+                <p class="g-error" role="alert"><Icon Name="alert" Size="14" /> @problem</p>
+            }
+            <button type="button" class="g-btn primary lg block" disabled="@busy" @onclick="Confirm">@(busy ? "One moment…" : $"Pay {Fmt.Rp(payment.Amount)}")</button>
+            <p class="g-xs g-muted">Payment number @payment.Id</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string PaymentId { get; set; } = "";
+
+    private MockPayment? payment;
+    private bool loading = true, busy;
+    private string? problem;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        payment = await Payments.FindMockAsync(PaymentId);
+        loading = false;
+    }
+
+    private async Task Confirm()
+    {
+        busy = true;
+        problem = await Payments.ConfirmMockAsync(PaymentId);
+        if (problem is null) payment = payment! with { Status = CheckoutStatus.Paid };
+        busy = false;
+    }
+}
