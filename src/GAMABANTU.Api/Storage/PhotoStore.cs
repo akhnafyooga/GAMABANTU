@@ -1,24 +1,34 @@
 using System.Text.RegularExpressions;
 using GAMABANTU.Api.Data;
+using GAMABANTU.Api.Endpoints;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 
 namespace GAMABANTU.Api.Storage;
 
-/// <summary>Where photos are kept. Local disk today; a private Supabase bucket in step 8.</summary>
+/// <summary>Where photos are kept: private Supabase buckets when they are set up, otherwise a folder on this computer.</summary>
 public interface IPhotoStore
 {
     /// <summary>Saves the image and returns its file name.</summary>
     Task<string> SaveAsync(string folder, byte[] image, string extension, CancellationToken ct);
 
     /// <summary>Null when the file doesn't exist or the name isn't one this store created.</summary>
-    Stream? Open(string folder, string fileName);
+    Task<Stream?> OpenAsync(string folder, string fileName, CancellationToken ct);
 
-    void Delete(string folder, string fileName);
+    Task DeleteAsync(string folder, string fileName, CancellationToken ct);
 }
 
-public sealed partial class FilePhotoStore(IConfiguration config, IHostEnvironment env) : IPhotoStore
+public static partial class PhotoNames
+{
+    public static string New(string extension) => $"{Guid.NewGuid():N}.{extension}";
+    public static bool IsOurs(string fileName) => FileName().IsMatch(fileName);
+
+    [GeneratedRegex(@"^[0-9a-f]{32}\.(jpg|png|webp)\z")]
+    private static partial Regex FileName();
+}
+
+public sealed class FilePhotoStore(IConfiguration config, IHostEnvironment env) : IPhotoStore
 {
     private readonly string root = Path.GetFullPath(config["Storage:PhotosPath"] is { Length: > 0 } p ? p : Path.Combine(env.ContentRootPath, "photos"));
 
@@ -26,22 +36,21 @@ public sealed partial class FilePhotoStore(IConfiguration config, IHostEnvironme
     {
         var dir = Path.Combine(root, folder);
         Directory.CreateDirectory(dir);
-        var name = $"{Guid.NewGuid():N}.{extension}";
+        var name = PhotoNames.New(extension);
         await File.WriteAllBytesAsync(Path.Combine(dir, name), image, ct);
         return name;
     }
 
-    public Stream? Open(string folder, string fileName) => PathOf(folder, fileName) is { } path && File.Exists(path) ? File.OpenRead(path) : null;
+    public Task<Stream?> OpenAsync(string folder, string fileName, CancellationToken ct) =>
+        Task.FromResult<Stream?>(PathOf(folder, fileName) is { } path && File.Exists(path) ? File.OpenRead(path) : null);
 
-    public void Delete(string folder, string fileName)
+    public Task DeleteAsync(string folder, string fileName, CancellationToken ct)
     {
-        if (PathOf(folder, fileName) is { } path) File.Delete(path);
+        if (PathOf(folder, fileName) is { } path && File.Exists(path)) File.Delete(path);
+        return Task.CompletedTask;
     }
 
-    private string? PathOf(string folder, string fileName) => FileName().IsMatch(fileName) ? Path.Combine(root, folder, fileName) : null;
-
-    [GeneratedRegex(@"^[0-9a-f]{32}\.(jpg|png|webp)\z")]
-    private static partial Regex FileName();
+    private string? PathOf(string folder, string fileName) => PhotoNames.IsOurs(fileName) ? Path.Combine(root, folder, fileName) : null;
 }
 
 /// <summary>Photos arrive inside the request as "data:image/…" text and are kept as files. The task keeps their links.</summary>
@@ -50,8 +59,23 @@ public static partial class TaskPhotos
     public const string NotAPhoto = "Photos must be JPEG, PNG or WebP images of 5 MB or smaller.";
 
     /// <summary>The browser keeps the photo but asks us each time, so the next person on a shared laptop can't open it.</summary>
-    public const string AskFirst = "private, no-cache";
-    public static EntityTagHeaderValue TagOf(string file) => new($"\"{file}\""); // A saved photo never changes.
+    private const string AskFirst = "private, no-cache";
+
+    /// <summary>Sends a photo. Call it only after checking that this person may see it.</summary>
+    public static async Task<IResult> ShowAsync(IPhotoStore store, string folder, string file, HttpResponse response, CancellationToken ct, bool keep = true)
+    {
+        response.Headers.CacheControl = keep ? AskFirst : "no-store";
+        response.Headers.XContentTypeOptions = "nosniff";
+        var tag = new EntityTagHeaderValue($"\"{file}\""); // A saved photo never changes, so a browser that has it doesn't need it again.
+        if (keep && response.HttpContext.Request.GetTypedHeaders().IfNoneMatch.Any(t => t.Compare(tag, useStrongComparison: false)))
+        {
+            response.Headers.ETag = tag.ToString();
+            return Results.StatusCode(StatusCodes.Status304NotModified);
+        }
+        return await store.OpenAsync(folder, file, ct) is { } stream
+            ? Results.File(stream, ImageKind.ContentTypeOf(file), entityTag: keep ? tag : null)
+            : Replies.NotFound("We can’t find this photo.");
+    }
 
     public static string LinkTo(int taskId, string file) => $"/api/tasks/{taskId}/photos/{file}";
 
@@ -71,7 +95,7 @@ public static partial class TaskPhotos
                 if (from?.RequesterId != userId || !from.Photos.Contains(photo)) return ([], NotAPhoto);
                 if (fromId == taskId) { images.Add((photo, [], "")); continue; }
                 using var copy = new MemoryStream();
-                await using (var stream = store.Open(link.Groups[1].Value, link.Groups[2].Value))
+                await using (var stream = await store.OpenAsync(link.Groups[1].Value, link.Groups[2].Value, ct))
                 {
                     if (stream is null) continue;
                     await stream.CopyToAsync(copy, ct);

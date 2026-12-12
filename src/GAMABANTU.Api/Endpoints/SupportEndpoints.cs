@@ -36,7 +36,7 @@ public static class SupportEndpoints
         {
             var me = principal.UserId();
             return await db.Refunds.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && r.UserId == me, ct) is { ReceiptFile: { } file }
-                ? Photo(store, Receipts, file, response) : Replies.NotFound("We can’t find this photo.");
+                ? await TaskPhotos.ShowAsync(store, Receipts, file, response, ct) : Replies.NotFound("We can’t find this photo.");
         }).RequireAuthorization();
 
         var support = app.MapGroup("/api/support").RequireAuthorization();
@@ -89,7 +89,7 @@ public static class SupportEndpoints
             if (await CasesFor(db, principal.UserId()!).AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t) return Replies.NotFound(Gone);
             var reports = await db.Reports.AsNoTracking().Where(r => r.TaskId == id).ToListAsync(ct);
             List<List<string>> lists = [t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos, .. reports.Select(r => r.Photos)];
-            return lists.Any(l => l.Contains(link)) || await Chat(db, t).AnyAsync(m => m.Photo == link, ct) ? Photo(store, id.ToString(), file, response) : Replies.NotFound("We can’t find this photo.");
+            return lists.Any(l => l.Contains(link)) || await Chat(db, t).AnyAsync(m => m.Photo == link, ct) ? await TaskPhotos.ShowAsync(store, id.ToString(), file, response, ct) : Replies.NotFound("We can’t find this photo.");
         });
 
         support.MapPost("/tasks/{id:int}/decide", async (int id, SupportDecision body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
@@ -120,7 +120,7 @@ public static class SupportEndpoints
             if (await Cards(db).AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId && u.Id != me, ct) is not { CardPhoto: { } file }) return Replies.NotFound(Gone);
             db.CardViews.Add(new CardViewEntity { UserId = userId, ViewerId = me, At = DateTime.UtcNow });
             await db.SaveChangesAsync(ct);
-            return Photo(store, AccountEndpoints.Cards, file, response, keep: false);
+            return await TaskPhotos.ShowAsync(store, AccountEndpoints.Cards, file, response, ct, keep: false);
         });
 
         support.MapPost("/cards/{userId}/decide", async (string userId, SupportCardDecision body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
@@ -156,7 +156,7 @@ public static class SupportEndpoints
                     return Results.NoContent();
                 }
             }
-            store.Delete(Receipts, file);
+            await store.DeleteAsync(Receipts, file, CancellationToken.None);
             return Replies.Conflict(first ? FlowService.JustChanged : Gone);
         });
 
@@ -197,12 +197,4 @@ public static class SupportEndpoints
     private static List<string> Links(List<string> photos) => [.. photos.Select(Link)];
 
     private static IQueryable<ChatMessage> Chat(AppDbContext db, TaskEntity t) => db.Messages.Where(m => m.TaskId == t.Id && m.TaskerId == t.TaskerId);
-
-    private static IResult Photo(IPhotoStore store, string folder, string file, HttpResponse response, bool keep = true)
-    {
-        if (store.Open(folder, file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
-        response.Headers.CacheControl = keep ? TaskPhotos.AskFirst : "no-store";
-        response.Headers.XContentTypeOptions = "nosniff";
-        return Results.File(stream, ImageKind.ContentTypeOf(file), entityTag: keep ? TaskPhotos.TagOf(file) : null);
-    }
 }
