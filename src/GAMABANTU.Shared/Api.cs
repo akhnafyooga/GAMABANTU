@@ -42,7 +42,7 @@ public sealed record AppState(
 public sealed record ChatSummary(int TaskId, int Count, int Unread);
 
 /// <summary>POST /api/tasks/{id}/messages</summary>
-public sealed record MessageRequest(string Text);
+public sealed record MessageRequest(string Text, string? Photo = null);
 
 /// <summary>Answer of POST /api/earnings/withdraw</summary>
 public sealed record WithdrawReply(int Amount);

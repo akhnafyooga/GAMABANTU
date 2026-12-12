@@ -81,7 +81,7 @@ public interface IChatService
     Task RefreshAsync(int taskId);
     int CountIn(int taskId);
     int UnreadIn(int taskId);
-    Task<bool> SendAsync(int taskId, string text);
+    Task<bool> SendAsync(int taskId, string text, string? photo = null);
     Task MarkThreadReadAsync(int taskId);
 }
 

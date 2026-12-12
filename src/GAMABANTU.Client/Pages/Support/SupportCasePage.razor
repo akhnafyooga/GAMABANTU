@@ -59,7 +59,7 @@
                         <ol class="talk">
                             @foreach (var m in c.Messages)
                             {
-                                <li @key="m.Id"><span class="g-strong">@NameOf(m.SenderId)</span> <span class="g-xs g-muted">@Fmt.Date(m.At), @m.At.ToString("HH.mm")</span><span class="said">@m.Text</span></li>
+                                <li @key="m.Id"><span class="g-strong">@NameOf(m.SenderId)</span> <span class="g-xs g-muted">@Fmt.Date(m.At), @m.At.ToString("HH.mm")</span><span class="said">@m.Text</span>@if (m.Photo is { } photo) { <div class="g-mt-2"><PhotoGrid Photos="[photo]" Caption="@($"Photo from {NameOf(m.SenderId)}")" /></div> }</li>
                             }
                         </ol>
                     </div>

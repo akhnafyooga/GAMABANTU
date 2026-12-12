@@ -12,7 +12,6 @@ Three rules keep it free of dead ends:
 
 **Built so far:** the table in `TaskFlow.cs`, all screens and all clocks, in the API with the same table, and what happens when the API can't be reached. Still to come:
 
-- Photos in chat: step 8.
 - Real payments, automatic refunds, and what happens when Midtrans is down or a refund fails: step 9.
 - Support works at `/support`. The test panel can still play support, so one person can try the whole flow.
 

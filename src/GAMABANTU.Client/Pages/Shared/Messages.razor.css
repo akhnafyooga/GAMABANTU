@@ -61,3 +61,31 @@
 .chat-form { display: flex; gap: var(--gb-sp-2); }
 .chat-form .g-input { flex: 1; min-width: 0; }
 .chat-note { margin-top: var(--gb-sp-3); }
+
+.chat-photo { width: min(240px, 100%); padding: 0; border: 0; cursor: zoom-in; }
+.chat-large { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; }
+
+.chat-add {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    height: 48px;
+    border: 1px solid var(--gb-line-strong);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color var(--gb-dur) var(--gb-ease);
+}
+.chat-add:hover { background: var(--gb-sunken); }
+.chat-add:focus-within { outline: 2px solid var(--gb-ink); outline-offset: 2px; }
+.chat-add ::deep .file { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+
+.chat-preview {
+    display: flex;
+    align-items: center;
+    gap: var(--gb-sp-3);
+    margin-bottom: var(--gb-sp-3);
+    animation: chat-in var(--gb-dur-enter) var(--gb-ease);
+}
+.chat-preview img { width: 96px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--gb-sunken); }
+.chat-error { margin-bottom: var(--gb-sp-3); }

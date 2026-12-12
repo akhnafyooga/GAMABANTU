@@ -78,16 +78,18 @@ public static class SupportEndpoints
             response.Headers.CacheControl = "no-store";
             if (await CasesFor(db, principal.UserId()!).AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t) return Replies.NotFound(Gone);
             var view = (await ViewAsync(db, [t], DateTime.UtcNow, ct))[0];
-            return Results.Ok(view with { Messages = await db.Messages.AsNoTracking().Where(m => m.TaskId == id && m.TaskerId == t.TaskerId).OrderBy(m => m.Id).ToListAsync(ct) });
+            var messages = await Chat(db, t).AsNoTracking().OrderBy(m => m.Id).ToListAsync(ct);
+            foreach (var m in messages.Where(m => m.Photo is not null)) m.Photo = Link(m.Photo!);
+            return Results.Ok(view with { Messages = messages });
         });
 
         support.MapGet("/tasks/{id:int}/photos/{file}", async (int id, string file, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, HttpResponse response, CancellationToken ct) =>
         {
-            var link = $"/api/tasks/{id}/photos/{file}";
+            var link = TaskPhotos.LinkTo(id, file);
             if (await CasesFor(db, principal.UserId()!).AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t) return Replies.NotFound(Gone);
             var reports = await db.Reports.AsNoTracking().Where(r => r.TaskId == id).ToListAsync(ct);
             List<List<string>> lists = [t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos, .. reports.Select(r => r.Photos)];
-            return lists.Any(l => l.Contains(link)) ? Photo(store, id.ToString(), file, response) : Replies.NotFound("We can’t find this photo.");
+            return lists.Any(l => l.Contains(link)) || await Chat(db, t).AnyAsync(m => m.Photo == link, ct) ? Photo(store, id.ToString(), file, response) : Replies.NotFound("We can’t find this photo.");
         });
 
         support.MapPost("/tasks/{id:int}/decide", async (int id, SupportDecision body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
@@ -191,13 +193,16 @@ public static class SupportEndpoints
         return t;
     }
 
-    private static List<string> Links(List<string> photos) => [.. photos.Select(p => p.Replace("/api/tasks/", "/api/support/tasks/"))];
+    private static string Link(string photo) => photo.Replace("/api/tasks/", "/api/support/tasks/");
+    private static List<string> Links(List<string> photos) => [.. photos.Select(Link)];
+
+    private static IQueryable<ChatMessage> Chat(AppDbContext db, TaskEntity t) => db.Messages.Where(m => m.TaskId == t.Id && m.TaskerId == t.TaskerId);
 
     private static IResult Photo(IPhotoStore store, string folder, string file, HttpResponse response, bool keep = true)
     {
         if (store.Open(folder, file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
-        response.Headers.CacheControl = keep ? "private, max-age=86400" : "no-store";
+        response.Headers.CacheControl = keep ? TaskPhotos.AskFirst : "no-store";
         response.Headers.XContentTypeOptions = "nosniff";
-        return Results.File(stream, ImageKind.ContentTypeOf(file));
+        return Results.File(stream, ImageKind.ContentTypeOf(file), entityTag: keep ? TaskPhotos.TagOf(file) : null);
     }
 }

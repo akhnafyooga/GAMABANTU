@@ -375,10 +375,11 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public int UnreadIn(int taskId) => Thread(taskId).Count(m => !m.Read && m.SenderId != Me);
 
-    public async Task<bool> SendAsync(int taskId, string text)
+    public async Task<bool> SendAsync(int taskId, string text, string? photo = null)
     {
-        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status) is not { } clean) return false;
-        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, At = DateTime.Now });
+        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status, photo is not null) is not { } clean) return false;
+        if (photo is not null && !ChatRules.CanSendPhoto(t)) return false;
+        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, Photo = photo, At = DateTime.Now });
         await CommitAsync();
         return true;
     }

@@ -595,6 +595,9 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Property<DateTime>("At")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Photo")
+                        .HasColumnType("text");
+
                     b.Property<bool>("Read")
                         .HasColumnType("boolean");
 

@@ -99,13 +99,15 @@ public static class TaskEndpoints
         tasks.MapGet("/{id:int}/photos/{file}", async (int id, string file, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, HttpResponse response, CancellationToken ct) =>
         {
             var me = principal.UserId();
-            var link = $"/api/tasks/{id}/photos/{file}";
+            var link = TaskPhotos.LinkTo(id, file);
             if (await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
             List<string>[] shared = t.IsParticipant(me) ? [t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos] : [t.Photos];
-            if (!shared.Any(list => list.Contains(link)) || store.Open(id.ToString(), file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
-            response.Headers.CacheControl = "private, max-age=86400";
+            var allowed = shared.Any(list => list.Contains(link))
+                || t.IsParticipant(me) && await db.Messages.AnyAsync(m => m.TaskId == id && m.TaskerId == t.TaskerId && m.Photo == link, ct);
+            if (!allowed || store.Open(id.ToString(), file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
+            response.Headers.CacheControl = TaskPhotos.AskFirst;
             response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(stream, ImageKind.ContentTypeOf(file));
+            return Results.File(stream, ImageKind.ContentTypeOf(file), entityTag: TaskPhotos.TagOf(file));
         });
 
         tasks.MapPost("/{id:int}/reviews", async (int id, ReviewRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>

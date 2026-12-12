@@ -202,7 +202,7 @@ Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-s
 
 ### What it does
 
-- One chat per task and Tasker. Text up to 500 characters, with one photo if needed.
+- One chat per task and Tasker. Text up to 500 characters, with one photo if needed. Photos work once the task is paid, because a photo could show the phone number we hide in the text.
 - Opens at the claim. Read-only after the task is done or cancelled.
 - If a Tasker gives the job back, the next Tasker **can't** see the old messages.
 - New messages count in the bell: one notification per chat until it is read.

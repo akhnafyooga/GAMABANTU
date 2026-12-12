@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 
 namespace GAMABANTU.Api.Storage;
 
@@ -46,7 +47,13 @@ public sealed partial class FilePhotoStore(IConfiguration config, IHostEnvironme
 /// <summary>Photos arrive inside the request as "data:image/…" text and are kept as files. The task keeps their links.</summary>
 public static partial class TaskPhotos
 {
-    private const string NotAPhoto = "Photos must be JPEG, PNG or WebP images of 5 MB or smaller.";
+    public const string NotAPhoto = "Photos must be JPEG, PNG or WebP images of 5 MB or smaller.";
+
+    /// <summary>The browser keeps the photo but asks us each time, so the next person on a shared laptop can't open it.</summary>
+    public const string AskFirst = "private, no-cache";
+    public static EntityTagHeaderValue TagOf(string file) => new($"\"{file}\""); // A saved photo never changes.
+
+    public static string LinkTo(int taskId, string file) => $"/api/tasks/{taskId}/photos/{file}";
 
     /// <summary>Saves new photos and keeps the ones the person already had on this or another task of theirs.</summary>
     public static async Task<(List<string> Links, string? Problem)> SaveAsync(IPhotoStore store, AppDbContext db, int taskId, string userId, IReadOnlyList<string>? photos, CancellationToken ct)
@@ -77,7 +84,7 @@ public static partial class TaskPhotos
 
         var links = new List<string>();
         foreach (var (keep, bytes, extension) in images)
-            links.Add(keep ?? $"/api/tasks/{taskId}/photos/{await store.SaveAsync(taskId.ToString(), bytes, extension, ct)}");
+            links.Add(keep ?? LinkTo(taskId, await store.SaveAsync(taskId.ToString(), bytes, extension, ct)));
         return (links, null);
     }
 
