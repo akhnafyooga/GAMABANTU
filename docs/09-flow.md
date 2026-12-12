@@ -172,7 +172,7 @@ Before payment there's no money to hold, so a report only goes to support, and e
 |---|---|
 | Midtrans | Everything except paying and refunds. Refunds wait and try again. |
 | Photo storage | "I'm done" with a note |
-| Chat | WhatsApp, if both switched it on |
+| Chat | Everything else. Messages you typed stay in the box so you can send them again. |
 | Google | People who are already signed in stay signed in |
 | Database or API | Nothing. The site shows the "can't reach" page. |
 
