@@ -21,12 +21,23 @@ public sealed class Person
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Faculty { get; set; } = "UGM student";
+    /// <summary>The year they started, from a checked student card.</summary>
+    public int? Year { get; set; }
+    public bool CardChecked { get; set; }
     public int TasksDone { get; set; }
     public string WhatsApp { get; set; } = "";
     public DateTime JoinedAt { get; set; }
 
     public string Initials => Names.Initials(Name);
     public string FirstName => Names.First(Name);
+
+    /// <summary>One line that helps people decide. Never claims a check that wasn't done.</summary>
+    public string TrustLine => string.Join(" · ", new[]
+    {
+        CardChecked ? "UGM card checked" : "UGM card not checked yet",
+        CardChecked ? $"{Faculty} {Year}".Trim() : null,
+        TasksDone == 0 ? "New here" : $"{TasksDone} task{(TasksDone == 1 ? "" : "s")} done",
+    }.Where(x => x is not null));
 }
 
 public sealed class UserAccount
@@ -39,6 +50,12 @@ public sealed class UserAccount
     public string Faculty { get; set; } = "UGM student";
     public StartMode Mode { get; set; } = StartMode.Both;
     public bool Onboarded { get; set; }
+    /// <summary>The setup screen to continue on: 2 card, 3 about you, 4 how it works. Signing in is 1.</summary>
+    public int SetupStep { get; set; } = 2;
+    public StudentCard Card { get; set; } = new();
+    /// <summary>The kinds of jobs and the areas a Tasker wants. Empty means all.</summary>
+    public List<Category> Jobs { get; set; } = [];
+    public List<string> Areas { get; set; } = [];
     public DateTime JoinedAt { get; set; }
     public NotificationPrefs Prefs { get; set; } = new();
     public PayoutAccount? Payout { get; set; }

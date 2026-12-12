@@ -177,19 +177,65 @@ public sealed class LocalBackend(IJSRuntime js) :
     public Task SignInAsync(string name, string email)
     {
         // Demo accounts start with three months of seeded history.
-        data.User ??= new UserAccount { JoinedAt = DateTime.Today.AddMonths(-3), Faculty = "Teknik" };
-        data.User.Name = name;
+        data.User ??= new UserAccount { JoinedAt = DateTime.Today.AddMonths(-3), Faculty = "UGM student" };
+        if (!StudentCards.CanUse(data.User)) data.User.Name = name; // A checked name stays the name on the card.
         data.User.Email = email;
         return CommitAsync();
     }
 
-    public Task CompleteOnboardingAsync(StartMode mode)
+    public Task GoToSetupAsync(int step)
     {
         if (data.User is null) return Task.CompletedTask;
-        data.User.Mode = mode;
+        data.User.SetupStep = step;
+        return CommitAsync();
+    }
+
+    public Task SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas)
+    {
+        if (data.User is null) return Task.CompletedTask;
+        (data.User.Mode, data.User.Jobs, data.User.Areas) = (mode, [.. jobs], [.. areas]);
+        return CommitAsync();
+    }
+
+    public Task CompleteOnboardingAsync()
+    {
+        if (data.User is null) return Task.CompletedTask;
         data.User.Onboarded = true;
         return CommitAsync();
     }
+
+    public async Task<CardState> SendCardAsync(CardForm form)
+    {
+        if (data.User is not { } user || user.Card.State is CardState.Checked or CardState.Waiting || StudentCards.Problem(form, DateTime.Now) is not null) return data.User?.Card.State ?? CardState.None;
+        var nim = form.Kind == CardKind.Student ? StudentCards.CleanNim(form.Nim)! : "";
+        var why = StudentCards.NeedsSupport(form, user.Name, nim == SeedData.UsedNim);
+        user.Card = new() { State = CardState.Waiting, Kind = form.Kind, Name = form.Name.Trim(), Nim = nim, Photo = why is null ? null : form.Photo, Reason = why ?? "", SentAt = DateTime.Now };
+        if (why is null) AcceptCard(user);
+        await CommitAsync();
+        return user.Card.State;
+    }
+
+    private static void AcceptCard(UserAccount user)
+    {
+        var card = user.Card;
+        (card.State, card.CheckedAt, card.Photo, card.Reason) = (CardState.Checked, DateTime.Now, null, "");
+        user.Faculty = card.Kind == CardKind.Staff ? "UGM staff" : StudentCards.Faculty(card.Nim) ?? "UGM student";
+    }
+
+    public IReadOnlyList<SandboxMove> CardMoves => data.User?.Card.State != CardState.Waiting ? [] :
+    [
+        new("Support: card is fine", () =>
+        {
+            AcceptCard(data.User!);
+            return NotifyAsync("Your student card is checked. You can post and claim now.", "account", NoticeKind.Info);
+        }),
+        new("Support: say no", () =>
+        {
+            var card = data.User!.Card;
+            (card.State, card.Photo, card.Reason) = (CardState.Refused, null, "The photo is too blurry to read.");
+            return NotifyAsync("We couldn’t check your student card. See why and try again.", "student-card", NoticeKind.Info);
+        }),
+    ];
 
     public Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs)
     {
@@ -225,7 +271,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         {
             return new Person
             {
-                Id = Me, Name = data.User?.Name ?? "You", Faculty = data.User?.Faculty ?? "UGM student",
+                Id = Me, Name = data.User?.Name ?? "You", Faculty = data.User?.Faculty ?? "UGM student", CardChecked = StudentCards.CanUse(data.User), Year = StudentCards.CanUse(data.User) ? StudentCards.Year(data.User!.Card.Nim) : null,
                 JoinedAt = data.User?.JoinedAt ?? DateTime.Today, TasksDone = data.Tasks.Count(t => t.TaskerId == Me && t.Status == JobStatus.Completed),
             };
         }
@@ -248,8 +294,9 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public Place? LastPlace => data.LastPlace;
 
-    public async Task<TaskItem> PostTaskAsync(TaskDraft draft)
+    public async Task<TaskItem?> PostTaskAsync(TaskDraft draft)
     {
+        if (!StudentCards.CanUse(data.User)) return null;
         var task = new TaskItem { Id = NextId(), Status = JobStatus.Open, CreatedAt = DateTime.Now, RequesterId = Me };
         Apply(task, draft);
         data.Tasks.Add(task);
@@ -281,6 +328,7 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public async Task<ClaimResult> ClaimAsync(int id)
     {
+        if (!StudentCards.CanUse(data.User)) return ClaimResult.NeedsCard;
         await RunClocksAsync();
         if (Find(id) is not { } t) return ClaimResult.NotAvailable;
         if (t.Status == JobStatus.AwaitingPayment) return ClaimResult.Taken;

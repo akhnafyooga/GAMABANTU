@@ -77,3 +77,6 @@ a:hover .claim { border-color: var(--gb-ink); background: var(--gb-ink); color: 
    container width, and let the category pill and the time wrap. */
 .g-grid-3 { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .g-ticket .g-row.between { flex-wrap: wrap; gap: var(--gb-sp-2); }
+
+/* Cards above it: the card check and "Your turn". */
+.g-section + .filters { margin-top: var(--gb-sp-8); }

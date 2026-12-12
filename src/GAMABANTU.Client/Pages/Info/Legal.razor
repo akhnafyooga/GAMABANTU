@@ -42,7 +42,7 @@
     private static readonly Doc Terms = new("Rules", "The rules for using GAMABANTU.",
     [
         ("Test version", "GAMABANTU is a university course project. No real money is used, and nobody is answering reports yet."),
-        ("Who can use it", "People with a UGM email address. One account per person. You can post tasks, claim jobs, or both."),
+        ("Who can use it", "People with a UGM email address. One account per person. You need a checked student or staff card to post or claim. You can post tasks, claim jobs, or both."),
         ("Price", "The requester sets the price. The Tasker agrees to it by claiming the job. Don't ask for more money later."),
         ("Claiming a job", "The first Tasker to claim a job gets it. They can give it back until the requester pays."),
         ("Paying", "The requester pays GAMABANTU after a Tasker claims the task. GAMABANTU keeps the money and gives it to the Tasker when the requester confirms the job is done."),
@@ -54,12 +54,13 @@
     private static readonly Doc Privacy = new("Your data", "What we ask for and who can see it.",
     [
         ("Test version", "Everything you enter is saved in this browser only. It isn't sent to us. To delete your tasks, go to Account and choose “Reset demo data”. To delete everything, clear this site's data in your browser."),
-        ("What we ask for", "Your name and UGM email. If you claim jobs, also a bank account. We also keep your tasks, messages, photos and stars."),
+        ("What we ask for", "Your name, UGM email, and your student card before you post or claim. If you claim jobs, also a bank account. We also keep your tasks, messages, photos and stars."),
+        ("Your student card", "Your device reads the name and NIM from the photo. If everything matches, the photo is deleted right away. If not, support looks at it first, and then it's deleted. We keep your name, NIM and the date it was checked."),
         ("Your messages", "Only you and the other person on the task can read them."),
         ("Your bank account", "It's where your earnings go. Other people can't see it."),
         ("Where your task is", "The exact place is saved with the task. Until you pay, others only see the area and a circle of about 300 m. After you pay, the Tasker on that job sees the exact place until the job is done."),
         ("Your own location", "We ask for it only when you press a button, and take it once. We don't follow you. If you look for jobs, your location isn't saved."),
         ("The map", "Maps and addresses come from OpenStreetMap. It sees which part of the map you open and where you put the pin, but not your name."),
-        ("What others see", "Your name, faculty, stars and comments."),
+        ("What others see", "People who are logged in see your name, faculty, year, number of tasks done, stars and comments, and that your card is checked. They never see your NIM."),
     ]);
 }

@@ -8,9 +8,16 @@
         <span class="g-avatar xl @(isMe ? "me" : null)">@p.Initials</span>
         <div class="g-stack tight">
             <h1 class="g-title sm">@p.Name</h1>
-            <p class="g-small g-muted">@p.Faculty · Joined @Fmt.Month(p.JoinedAt)</p>
+            <p class="g-small g-muted">@p.Faculty @p.Year · Joined @Fmt.Month(p.JoinedAt)</p>
             <div class="g-row g-mt-2">
-                <span class="g-badge done"><Icon Name="shield" Size="12" /> UGM account</span>
+                @if (p.CardChecked)
+                {
+                    <span class="g-badge neutral"><Icon Name="shield" Size="12" /> UGM card checked</span>
+                }
+                else
+                {
+                    <span class="g-badge open">UGM card not checked yet</span>
+                }
                 @if (isMe)
                 {
                     <a class="g-btn ghost sm" href="account"><Icon Name="edit" Size="16" /> Edit profile</a>
@@ -72,7 +79,7 @@
 
     protected override void OnParametersSet()
     {
-        if (PersonId == Me && RequireSignIn()) return;
+        if (RequireSignIn()) return; // Names and reviews are for members only.
         if (Market.PersonOf(PersonId).Name == PersonId) Nav.NavigateTo("not-found", replace: true);
     }
 }

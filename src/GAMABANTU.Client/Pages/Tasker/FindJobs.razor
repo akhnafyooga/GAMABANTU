@@ -7,15 +7,20 @@
 <AppPage Title="Find jobs" Subtitle="@Lead">
     @if (Account.User is { Onboarded: true })
     {
+        <CardNotice />
         <YourTurn Tasks="Market.MyJobs" />
     }
     <div class="filters">
         <span class="g-input-group search"><span class="g-prefix" aria-hidden="true"><Icon Name="search" /></span><input class="g-input" type="search" placeholder="Search jobs, e.g. laundry" aria-label="Search jobs" @bind="query" @bind:event="oninput" /></span>
         <div class="g-chips" role="radiogroup" aria-label="Category">
-            <button type="button" role="radio" aria-checked="@(category is null ? "true" : "false")" class="g-chip @(category is null ? "active" : null)" @onclick="() => category = null">All</button>
+            <button type="button" role="radio" aria-checked="@(category is null && !forYou ? "true" : "false")" class="g-chip @(category is null && !forYou ? "active" : null)" @onclick="() => (category, forYou) = (null, false)">All</button>
+            @if (HasWishes)
+            {
+                <button type="button" role="radio" aria-checked="@(forYou ? "true" : "false")" class="g-chip @(forYou ? "active" : null)" @onclick="() => (category, forYou) = (null, true)">For you</button>
+            }
             @foreach (var c in Catalog.Categories)
             {
-                <button type="button" role="radio" aria-checked="@(category == c.Key ? "true" : "false")" class="g-chip @(category == c.Key ? "active" : null)" @onclick="() => category = c.Key">
+                <button type="button" role="radio" aria-checked="@(category == c.Key ? "true" : "false")" class="g-chip @(category == c.Key ? "active" : null)" @onclick="() => (category, forYou) = (c.Key, false)">
                     @c.Name
                 </button>
             }
@@ -65,7 +70,7 @@
         <p class="g-small g-muted g-mt-3 g-mb-3">@(jobs.Count == 0 ? "Tap a price to see the job. You get the exact place after payment." : jobs[0].Location)</p>
     }
 
-    <div class="g-grid-3 g-swap" @key="@((category, asMap, area))">
+    <div class="g-grid-3 g-swap" @key="@((category, forYou, asMap, area))">
         @foreach (var job in jobs)
         {
             <a class="g-ticket v" href="jobs/@job.Id">
@@ -91,7 +96,8 @@
 
     private string query = "";
     private Category? category;
-    private bool asMap, locating;
+    private bool asMap, locating, forYou;
+    private bool HasWishes => Account.User is { Mode: not StartMode.Requester } u && (u.Jobs.Count > 0 || u.Areas.Count > 0);
     private string? area, locationError;
 
     private static string? KeyOf(TaskItem j) => j.Place is null ? null : PlaceRules.Blur(j.Place.Point).ToString();
@@ -138,6 +144,7 @@
             var q = query.Trim();
             return Market.OpenJobs.Where(j =>
                 (category is null || j.Category == category) &&
+                (!forYou || PlaceRules.ForYou(j, Market.AreaOf(j) is { } p ? new GeoPoint(p.Lat, p.Lng) : null, Account.User!.Jobs, Account.User.Areas)) &&
                 (q.Length == 0 || j.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Details.Contains(q, StringComparison.OrdinalIgnoreCase) || j.Location.Contains(q, StringComparison.OrdinalIgnoreCase)))
                 .OrderByDescending(j => j.CreatedAt);
         }
@@ -147,5 +154,6 @@
     {
         query = "";
         category = null;
+        forYou = false;
     }
 }

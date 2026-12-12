@@ -59,8 +59,9 @@ public sealed record TaskGuide
             (JobStatus.Open, false) => new()
             {
                 Step = 2, Turn = "Open to everyone", Title = "Want this job?",
-                Text = $"Claim it only if you can really do it. You can message {other} after you claim.",
-                Next = $"{other} pays, then you start",
+                // No name here: visitors who aren't logged in see this too.
+                Text = "Claim it only if you can really do it. You can send messages after you claim.",
+                Next = "the requester pays, then you start",
             },
             (JobStatus.AwaitingPayment, true) => new()
             {

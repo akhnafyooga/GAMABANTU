@@ -1,0 +1,33 @@
+@inherits ComponentBase
+
+@* Which jobs and areas a Tasker wants to see first. Nothing chosen means everything. *@
+<div class="g-field">
+    <span class="g-label g-mb-3">Which jobs?</span>
+    <div class="g-chips">
+        @foreach (var c in Catalog.Categories)
+        {
+            var on = Jobs.Contains(c.Key);
+            <button type="button" class="g-chip @(on ? "active" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => JobsChanged.InvokeAsync(Toggle(Jobs, c.Key))">@c.Name</button>
+        }
+    </div>
+</div>
+<div class="g-field">
+    <span class="g-label g-mb-3">Which areas?</span>
+    <div class="g-chips">
+        @foreach (var s in Catalog.Spots)
+        {
+            var on = Areas.Contains(s.Name);
+            <button type="button" class="g-chip @(on ? "active" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => AreasChanged.InvokeAsync(Toggle(Areas, s.Name))">@s.Name</button>
+        }
+    </div>
+    <span class="g-hint g-mt-3">Choose nothing to see everything.</span>
+</div>
+
+@code {
+    [Parameter] public List<Category> Jobs { get; set; } = [];
+    [Parameter] public EventCallback<List<Category>> JobsChanged { get; set; }
+    [Parameter] public List<string> Areas { get; set; } = [];
+    [Parameter] public EventCallback<List<string>> AreasChanged { get; set; }
+
+    private static List<T> Toggle<T>(List<T> list, T item) => list.Contains(item) ? [.. list.Where(x => !Equals(x, item))] : [.. list, item];
+}

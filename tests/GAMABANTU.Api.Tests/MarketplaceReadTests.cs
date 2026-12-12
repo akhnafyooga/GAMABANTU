@@ -56,7 +56,11 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     [Fact]
     public async Task Profile_has_rating_and_reviews_but_no_phone_number()
     {
-        var profile = await client.GetJsonAsync<PersonProfile>("/api/people/raka");
+        var signedOut = await client.GetAsync("/api/people/raka", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
+
+        var member = await factory.SignInAsync("dimas.pratama@mail.ugm.ac.id");
+        var profile = await member.GetJsonAsync<PersonProfile>("/api/people/raka");
         Assert.Equal("Raka Aditya", profile.Person.Name);
         Assert.Equal(3, profile.Rating.Count);
         Assert.InRange(profile.Rating.Average, 4.6, 4.7);

@@ -58,6 +58,15 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("gmail.com")]
+    public async Task Ugm_address_without_googles_own_proof_is_rejected(string? hosted)
+    {
+        var response = await factory.CreateClient().PostJsonAsync("/api/auth/ugm", new UgmSignInRequest(factory.Google.Issue("x.y@mail.ugm.ac.id", hosted: hosted)));
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     [Fact]
     public async Task Invalid_token_is_refused()
     {

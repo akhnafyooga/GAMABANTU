@@ -63,10 +63,10 @@ public sealed class FakeGoogle : IGoogleIdTokenValidator
 {
     private readonly Dictionary<string, GoogleIdentity> tokens = [];
 
-    public string Issue(string email, bool verified = true, string? name = null, string? subject = null)
+    public string Issue(string email, bool verified = true, string? name = null, string? subject = null, string? hosted = "mail.ugm.ac.id")
     {
         var token = $"token-{Guid.NewGuid():N}";
-        lock (tokens) tokens[token] = new GoogleIdentity(subject ?? $"sub-{email}", email, verified, name);
+        lock (tokens) tokens[token] = new GoogleIdentity(subject ?? $"sub-{email}", email, verified, name, hosted);
         return token;
     }
 

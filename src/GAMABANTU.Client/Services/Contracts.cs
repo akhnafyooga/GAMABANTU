@@ -21,7 +21,12 @@ public interface IAccountService
 
     Task SignInWithUgmAsync();
     Task SignInAsync(string name, string email);
-    Task CompleteOnboardingAsync(StartMode mode);
+    /// <summary>Remembers the setup screen, so someone who leaves continues there.</summary>
+    Task GoToSetupAsync(int step);
+    Task SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas);
+    Task CompleteOnboardingAsync();
+    /// <summary>Checks the card, or hands it to support. The form must have no <see cref="StudentCards.Problem"/>.</summary>
+    Task<CardState> SendCardAsync(CardForm form);
     Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs);
     Task SavePayoutAccountAsync(PayoutAccount account);
     Task SignOutAsync();
@@ -43,7 +48,8 @@ public interface IMarketplaceService
     /// <summary>The place of my last posted task, offered again for the next one.</summary>
     Place? LastPlace { get; }
 
-    Task<TaskItem> PostTaskAsync(TaskDraft draft);
+    /// <summary>Null when the student card isn't checked yet.</summary>
+    Task<TaskItem?> PostTaskAsync(TaskDraft draft);
     Task UpdateTaskAsync(int id, TaskDraft draft);
     Task<ClaimResult> ClaimAsync(int id);
     /// <summary>Every other step of the flow. Null when it worked, or a sentence that says why not.</summary>
@@ -51,7 +57,7 @@ public interface IMarketplaceService
     Task ReviewAsync(int taskId, int stars, string comment);
 }
 
-public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore }
+public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore, NeedsCard }
 
 /// <summary>/api/tasks/{id}/messages. One chat per task and Tasker.</summary>
 public interface IChatService
@@ -104,6 +110,8 @@ public interface ISandbox
     Task SimulateReplyAsync(int taskId);
     /// <summary>What the other person, support or the clock could do with my task right now.</summary>
     IReadOnlyList<SandboxMove> MovesFor(int taskId);
+    /// <summary>What support could decide about my student card.</summary>
+    IReadOnlyList<SandboxMove> CardMoves { get; }
     Task ResetAsync();
 }
 

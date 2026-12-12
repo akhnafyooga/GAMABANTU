@@ -1,0 +1,4 @@
+.cards { display: grid; gap: var(--gb-sp-3); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.cards li { counter-increment: step; display: grid; grid-template-columns: 32px 1fr; column-gap: var(--gb-sp-3); padding: var(--gb-sp-4); border: 1px solid var(--gb-line); border-radius: 12px; background: var(--gb-surface); }
+.cards li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gb-ink); color: var(--gb-on-dark); font-size: 14px; font-weight: 600; }
+.cards span { margin-top: var(--gb-sp-1); color: var(--gb-text-2); font-size: 14px; line-height: 1.45; }

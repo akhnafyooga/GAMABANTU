@@ -1,0 +1,36 @@
+@inherits ComponentBase
+
+@* Three steps for each role. Used in setup and in Help. *@
+@if (Mode == StartMode.Both)
+{
+    <div class="g-chips g-mb-5" role="radiogroup" aria-label="Show the steps for">
+        <button type="button" role="radio" aria-checked="@(tasker ? "false" : "true")" class="g-chip @(tasker ? null : "active")" @onclick="() => tasker = false">Getting help</button>
+        <button type="button" role="radio" aria-checked="@(tasker ? "true" : "false")" class="g-chip @(tasker ? "active" : null)" @onclick="() => tasker = true">Doing jobs</button>
+    </div>
+}
+<ol class="cards g-swap" @key="tasker">
+    @foreach (var (title, text) in tasker || Mode == StartMode.Tasker ? forTasker : forRequester)
+    {
+        <li><strong>@title</strong><span>@text</span></li>
+    }
+</ol>
+
+@code {
+    [Parameter] public StartMode Mode { get; set; } = StartMode.Both;
+
+    private bool tasker;
+
+    private static readonly (string, string)[] forRequester =
+    [
+        ("Post a task", "It’s free until someone claims it."),
+        ("Pay", "We keep the money. The Tasker doesn’t have it yet."),
+        ("Check the work, then confirm", "Then the Tasker gets the money."),
+    ];
+
+    private static readonly (string, string)[] forTasker =
+    [
+        ("Claim a job", "The first Tasker to claim it gets it."),
+        ("Wait until it’s paid", "Never start before the app says so."),
+        ("Do it and send photos", "You get the money when they confirm, or after 3 days."),
+    ];
+}

@@ -11,7 +11,11 @@
                     <p class="g-card-title">Profile</p>
                     <label class="g-field">
                         <span class="g-label">Full name</span>
-                        <input class="g-input" autocomplete="name" @bind="name" />
+                        <input class="g-input" autocomplete="name" readonly="@StudentCards.CanUse(user)" @bind="name" />
+                        @if (StudentCards.CanUse(user))
+                        {
+                            <span class="g-hint">We checked this name with your card, so you can’t change it.</span>
+                        }
                     </label>
                     <label class="g-field">
                         <span class="g-label">UGM email</span>
@@ -28,6 +32,28 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="g-card">
+                    <p class="g-card-title">Student card</p>
+                    @if (user.Card.State == CardState.Checked)
+                    {
+                        <p class="g-body">@Market.PersonOf(Me).TrustLine</p>
+                        <p class="g-small g-muted g-mt-2">Checked on @Fmt.Date(user.Card.CheckedAt!.Value). The photo is deleted.@(user.Card.Nim.Length > 0 ? $" Only you can see your NIM: {user.Card.Nim}." : "")</p>
+                    }
+                    else
+                    {
+                        <p class="g-body">@(user.Card.State == CardState.Waiting ? "Support is checking your card." : user.Card.State == CardState.Refused ? user.Card.Reason : "Not checked yet. You need it to post and claim.")</p>
+                        <a class="g-btn ghost sm g-mt-3" href="student-card">@(user.Card.State == CardState.Waiting ? "See more" : "Check my card")</a>
+                    }
+                </div>
+
+                @if (mode != StartMode.Requester)
+                {
+                    <div class="g-card">
+                        <p class="g-card-title">Jobs for you</p>
+                        <JobWishes @bind-Jobs="jobs" @bind-Areas="areas" />
+                    </div>
+                }
 
                 <div class="g-card">
                     <p class="g-card-title">Payout account</p>
@@ -95,6 +121,8 @@
 
     private string name = "";
     private StartMode mode;
+    private List<Category> jobs = [];
+    private List<string> areas = [];
     private NotificationPrefs prefs = new();
     private string? error;
 
@@ -104,7 +132,7 @@
         if (RequireSignIn()) return;
         var u = Account.User!;
         name = u.Name;
-        mode = u.Mode;
+        (mode, jobs, areas) = (u.Mode, u.Jobs, u.Areas);
         prefs = new NotificationPrefs { Payments = u.Prefs.Payments, Claims = u.Prefs.Claims, Payouts = u.Prefs.Payouts, NearbyJobs = u.Prefs.NearbyJobs };
     }
 
@@ -115,6 +143,7 @@
         error = name.Trim().Length < 3 ? "Enter your full name." : null;
         if (error is not null) return;
         await Account.UpdateProfileAsync(name.Trim(), mode, prefs);
+        await Account.SaveAboutAsync(mode, jobs, areas);
         Toasts.Show("Changes saved.");
     }
 

@@ -1,0 +1,45 @@
+@page "/student-card"
+
+<PageTitle>Student card · GAMABANTU</PageTitle>
+
+@if (Account.User is { Onboarded: true } user)
+{
+    <AppPage Narrow="true" Title="Student card" BackHref="@Back" BackLabel="Back">
+        @if (user.Card.State == CardState.Checked)
+        {
+            <div class="g-card">
+                <p class="g-card-title"><Icon Name="check-circle" /> Your card is checked</p>
+                <p class="g-small g-muted">You can post tasks and claim jobs. The photo is deleted.</p>
+                <a class="g-btn g-mt-4" href="@Back">Continue</a>
+            </div>
+        }
+        else
+        {
+            @if (user.Card.State != CardState.None)
+            {
+                <CardNotice Button="false" />
+            }
+            @if (user.Card.State != CardState.Waiting)
+            {
+                <div class="g-card @(user.Card.State == CardState.Refused ? "g-mt-4" : null)"><StudentCardForm Sent="Sent" /></div>
+            }
+        }
+    </AppPage>
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private string Back => Validation.SafeReturnUrl(ReturnUrl) is { } r && !r.StartsWith("student-card") ? r : "account";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        RequireSignIn();
+    }
+
+    private void Sent(CardState state)
+    {
+        if (state == CardState.Checked) Nav.NavigateTo(Back, replace: true);
+    }
+}
