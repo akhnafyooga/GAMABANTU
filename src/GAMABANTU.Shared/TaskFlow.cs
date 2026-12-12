@@ -199,6 +199,9 @@ public static class TaskFlow
             case FlowAction.Answer:
                 t.HeldAnswered = true;
                 break;
+            case FlowAction.SupportRefund or FlowAction.SupportPay or FlowAction.SupportContinue:
+                t.SupportNote = text;
+                break;
         }
 
         if (rule.To == JobStatus.OnHold)

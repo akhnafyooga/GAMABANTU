@@ -14,7 +14,7 @@ namespace GAMABANTU.Client.Services.Http;
 /// API for news every 15 seconds while the tab is visible. A save that is refused shows its reason as a toast.
 /// </summary>
 public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toasts, NavigationManager nav) :
-    IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISandbox
+    IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISupportService, ISandbox
 {
     private const string Visitor = "visitor";
     private static readonly TimeSpan Normal = TimeSpan.FromSeconds(15), Soon = TimeSpan.FromSeconds(3);
@@ -347,6 +347,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
         Session(id) is { Status: CheckoutStatus.Pending } s ? SaveAsync(HttpMethod.Post, $"api/tasks/{s.TaskId}/checkout/stop") : Task.CompletedTask;
 
     public IReadOnlyList<Refund> RefundsWithoutAccount => [.. state.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
+    public string? ReceiptFor(int taskId) => state.Refunds.FirstOrDefault(r => r.TaskId == taskId && r.Receipt is not null)?.Receipt;
 
     // ------------------------------------------------------------------ INotificationService
 
@@ -380,6 +381,27 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
         var no = await SendAsync(HttpMethod.Post, "api/earnings/withdraw", null, async content => amount = (await content.ReadFromJsonAsync<WithdrawReply>(Json))!.Amount);
         if (no is not null) toasts.Show(no.Text, isError: true);
         return amount;
+    }
+
+    // ------------------------------------------------------------------ ISupportService
+
+    public int? Waiting => state.SupportWaiting;
+
+    public Task<SupportInbox?> InboxAsync() => GetAsync<SupportInbox>("api/support");
+    public Task<SupportCase?> CaseAsync(int taskId) => GetAsync<SupportCase>($"api/support/tasks/{taskId}");
+
+    public async Task<string?> DecideAsync(int taskId, FlowAction action, string note) =>
+        (await SendAsync(HttpMethod.Post, $"api/support/tasks/{taskId}/decide", new SupportDecision(action, note)))?.Text;
+    public async Task<string?> DecideCardAsync(string userId, bool ok, string reason) =>
+        (await SendAsync(HttpMethod.Post, $"api/support/cards/{userId}/decide", new SupportCardDecision(ok, reason)))?.Text;
+    public async Task<string?> RefundSentAsync(int refundId, string receipt) =>
+        (await SendAsync(HttpMethod.Post, $"api/support/refunds/{refundId}/sent", new RefundSentRequest(receipt)))?.Text;
+    public Task<bool> MarkReportReadAsync(int taskId) => SaveAsync(HttpMethod.Post, $"api/support/tasks/{taskId}/read");
+
+    private async Task<T?> GetAsync<T>(string url) where T : class
+    {
+        try { return await http.GetFromJsonAsync<T>(url, Json); }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return null; }
     }
 
     // ------------------------------------------------------------------ ISandbox: only what another real person can't do

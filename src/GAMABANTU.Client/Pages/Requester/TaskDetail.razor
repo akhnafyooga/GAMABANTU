@@ -28,6 +28,11 @@
                     <ReviewPanel Task="task" OtherId="@task.TaskerId" />
                 }
 
+                @if (Payments.ReceiptFor(task.Id) is { } receipt)
+                {
+                    <div class="g-card"><p class="g-card-title">Receipt of your refund</p><PhotoGrid Photos="[receipt]" Caption="Transfer receipt" /></div>
+                }
+
                 <div class="g-card">
                     <p class="g-card-title">Details</p>
                     <p class="g-body">@task.Details</p>

@@ -154,7 +154,7 @@ It asked for a WhatsApp number and "Get help / Find work / Both". That's all.
 
 ### New: four short screens
 
-**Built (in the demo):** all four screens, the card check, support's yes and no as test buttons, the gate on posting and claiming, the trust line, and "For you" in the job list. The rules are in `StudentCards.cs`, the reader is in `wwwroot/js/card.js`.
+**Built (in the demo):** all four screens, the card check, support's answer at `/support`, the gate on posting and claiming, the trust line, and "For you" in the job list. The rules are in `StudentCards.cs`, the reader is in `wwwroot/js/card.js`.
 
 The API has the same gate, and one NIM works for one account only. The name and NIM are read on the phone, so the API can't check them against the photo. Still to come: private storage for photos that support has to see (step 8). Start small, Share this job, Block and fair reviews don't have a step in [07](07-backend-build.md) yet.
 
@@ -191,7 +191,6 @@ These are in the app now and aren't true. Fix them before real people use it.
 | Privacy | We get your faculty from sign-in | Google doesn't give us that |
 | Privacy | Delete your account in settings | That button doesn't exist |
 | Privacy | "Canteen admin" can see payments | Left over from another project |
-| Terms and Help | Support reviews messages and refunds you | There's no support tool yet |
 | Help | Email support@gamabantu.id | Check that this inbox exists |
 
 Deleting an account is part of the plan now: not while a task is open, and payment records stay without the name.

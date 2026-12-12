@@ -1,3 +1,4 @@
+using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -5,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GAMABANTU.Api.Flow;
 
 /// <summary>Moves tasks with <see cref="TaskFlow"/> and does what follows: money, refunds and notifications, all in one save.</summary>
-public sealed class FlowService(AppDbContext db)
+public sealed class FlowService(AppDbContext db, SupportTeam support)
 {
     public const string JustChanged = "This task just changed. Look at it again.";
 
@@ -68,13 +69,27 @@ public sealed class FlowService(AppDbContext db)
     {
         foreach (var r in await db.Refunds.Where(r => r.UserId == userId && r.State == RefundState.NeedsAccount).ToListAsync(ct))
         {
-            r.State = RefundState.OnItsWay;
+            (r.State, r.ByHand) = (RefundState.OnItsWay, true);
+            await RefundWaitsAsync(ct);
             if (await db.Tasks.FirstOrDefaultAsync(t => t.Id == r.TaskId, ct) is { Refund: not null } t) t.Refund = r.State;
         }
     }
 
     public void Notify(string userId, string text, string href, NoticeKind kind) =>
         db.Notices.Add(new NoticeEntity { UserId = userId, Text = text, Href = href, Kind = kind, At = DateTime.UtcNow });
+
+    private Task RefundWaitsAsync(CancellationToken ct) => TellSupportAsync("support?show=refunds", "A refund is waiting. Send it and add the receipt.", ct);
+
+    /// <summary>One unread notification per list, however much is waiting in it.</summary>
+    public async Task TellSupportAsync(string href, string text, CancellationToken ct)
+    {
+        if (support.Emails.Count == 0) return;
+        foreach (var id in await db.Users.Where(u => support.Emails.Contains(u.Email)).Select(u => u.Id).ToListAsync(ct))
+        {
+            if (db.Notices.Local.Any(n => n.UserId == id && n.Href == href && !n.Read) || await db.Notices.AnyAsync(n => n.UserId == id && n.Href == href && !n.Read, ct)) continue;
+            Notify(id, text, href, NoticeKind.Support);
+        }
+    }
 
     /// <summary>False when another request changed the task first. Then nothing of this one is saved.</summary>
     public async Task<bool> SaveAsync(CancellationToken ct)
@@ -97,6 +112,10 @@ public sealed class FlowService(AppDbContext db)
             db.Payouts.Add(new PayoutEntity { UserId = t.TaskerId!, TaskId = t.Id, Title = t.Title, Amount = t.Price, At = DateTime.UtcNow });
         if (t.Status == JobStatus.Cancelled && t.Money == Money.Refunded) await AddRefundAsync(t, t.Price, t.Refund!.Value, ct);
 
+        if (action == FlowAction.Report || t.Status == JobStatus.OnHold && action != FlowAction.Answer) await TellSupportAsync("support", "A problem is waiting for support.", ct);
+        if (SupportRules.IsDecision(action) || action is FlowAction.Solved or FlowAction.SupportLate)
+            foreach (var report in await db.Reports.Where(r => r.TaskId == t.Id && r.HandledAt == null).ToListAsync(ct)) report.HandledAt = DateTime.UtcNow;
+
         if (by != t.RequesterId && FlowNotices.For(action, t, toRequester: true, First(tasker)) is { } r)
             Notify(t.RequesterId, r.Text, $"tasks/{t.Id}", r.Kind);
         if (tasker is not null && by != tasker.Id && FlowNotices.For(action, t, toRequester: false, First(t.Requester)) is { } n)
@@ -106,9 +125,11 @@ public sealed class FlowService(AppDbContext db)
     private async Task AddRefundAsync(TaskEntity t, int amount, RefundState state, CancellationToken ct)
     {
         var requester = t.Requester ?? await db.Users.FirstAsync(u => u.Id == t.RequesterId, ct);
-        if (state == RefundState.NeedsAccount && requester.PayoutBank is not null) state = RefundState.OnItsWay;
+        var byHand = state == RefundState.NeedsAccount;
+        if (byHand && requester.PayoutBank is not null) state = RefundState.OnItsWay;
         if (t.Refund is not null) t.Refund = state;
-        db.Refunds.Add(new RefundEntity { UserId = t.RequesterId, TaskId = t.Id, Title = t.Title, Amount = amount, State = state, At = DateTime.UtcNow });
+        db.Refunds.Add(new RefundEntity { UserId = t.RequesterId, TaskId = t.Id, Title = t.Title, Amount = amount, State = state, ByHand = byHand, At = DateTime.UtcNow });
+        if (byHand && state == RefundState.OnItsWay) await RefundWaitsAsync(ct);
     }
 
     public static string First(UserEntity? u) => u?.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "The Tasker";

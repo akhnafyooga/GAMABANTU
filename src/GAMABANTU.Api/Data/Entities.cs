@@ -92,6 +92,12 @@ public sealed class WithdrawalEntity
 public sealed class RefundEntity : Refund
 {
     public string UserId { get; set; } = "";
+    /// <summary>The payment company can't send this one back, so support does it.</summary>
+    public bool ByHand { get; set; }
+    /// <summary>File name of the transfer receipt, and who in support sent it.</summary>
+    public string? ReceiptFile { get; set; }
+    public string? SentBy { get; set; }
+    public DateTime? SentAt { get; set; }
 }
 
 public sealed class ReportEntity
@@ -103,5 +109,16 @@ public sealed class ReportEntity
     public string Details { get; set; } = "";
     /// <summary>Only for support. No page shows them to the other person.</summary>
     public List<string> Photos { get; set; } = [];
+    public DateTime At { get; set; }
+    /// <summary>When support answered or the two people solved it.</summary>
+    public DateTime? HandledAt { get; set; }
+}
+
+/// <summary>Who in support opened the photo of a student card, and when.</summary>
+public sealed class CardViewEntity
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = "";
+    public string ViewerId { get; set; } = "";
     public DateTime At { get; set; }
 }

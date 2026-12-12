@@ -1,5 +1,7 @@
 @* The landing-page navbar, used on every screen. Signed-in visitors get notifications and an account menu. *@
 
+@inject ISupportService Support
+
 <header class="navbar" @onmouseleave="CloseDesktopMenu" @onkeydown="OnKeyDown">
     <a class="brand" href="" @onclick="CloseAll" aria-label="GAMABANTU home">
         <span class="brand-mark" aria-hidden="true">G</span>
@@ -109,6 +111,7 @@
             <a class="account-link" href="my-jobs" @onclick="CloseAll"><Icon Name="briefcase" /> My jobs</a>
             <a class="account-link" href="earnings" @onclick="CloseAll"><Icon Name="chart" /> Earnings</a>
             <a class="account-link" href="account" @onclick="CloseAll"><Icon Name="edit" /> Account &amp; settings</a>
+            @if (Support.Waiting is { } waiting) { <a class="account-link" href="support" @onclick="CloseAll"><Icon Name="flag" /> Support@(waiting > 0 ? $" ({waiting})" : "")</a> }
             <button type="button" class="account-link logout" @onclick="SignOut"><Icon Name="logout" /> Log out</button>
         </div>
     }

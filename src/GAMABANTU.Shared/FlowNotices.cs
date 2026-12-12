@@ -9,6 +9,7 @@ public static class FlowNotices
         var task = $"“{t.Title}”";
         var price = Fmt.Rp(t.Price);
         var back = toRequester ? $"{price} goes back to you." : $"{other} gets the money back.";
+        var why = t.SupportNote.Length > 0 ? $" Their reason: “{t.SupportNote}”" : "";
         return action switch
         {
             FlowAction.Claim => ($"{other} claimed {task}. Pay {price} so {other} can start.", NoticeKind.Claim),
@@ -30,9 +31,9 @@ public static class FlowNotices
             FlowAction.AskFix => ($"{other} asked for a fix on {task}. Answer within 2 days.", NoticeKind.Proof),
             FlowAction.Report when t.Status == JobStatus.OnHold => ($"{other} reported a problem with {task}. Support is checking it.", NoticeKind.Support),
             FlowAction.Solved => ($"{other} says the problem with {task} is solved. The job continues.", NoticeKind.Support),
-            FlowAction.SupportContinue => ($"Support checked {task}. The job continues.", NoticeKind.Support),
-            FlowAction.SupportRefund => ($"Support decided about {task}. {back}", NoticeKind.Support),
-            FlowAction.SupportPay => ($"Support decided about {task}. {price} goes to {(toRequester ? other : "you")}.", NoticeKind.Support),
+            FlowAction.SupportContinue => ($"Support checked {task}. The job continues.{why}", NoticeKind.Support),
+            FlowAction.SupportRefund => ($"Support decided about {task}. {back}{why}", NoticeKind.Support),
+            FlowAction.SupportPay => ($"Support decided about {task}. {price} goes to {(toRequester ? other : "you")}.{why}", NoticeKind.Support),
             FlowAction.NobodyClaimed => ($"Nobody claimed {task} in time, so it’s closed. You can post it again.", NoticeKind.Claim),
             FlowAction.NotPaid => ($"{task} wasn’t paid in time, so it’s cancelled.", NoticeKind.Payment),
             FlowAction.NoAnswerAtDoor => ($"{(toRequester ? "You" : other)} didn’t answer in 30 minutes. Support is checking {task}.", NoticeKind.Support),

@@ -1,0 +1,16 @@
+.late { color: var(--gb-red); font-weight: 600; }
+
+/* The whole card has to be readable, so it is never cropped. */
+.card-photo {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    max-height: 46dvh;
+    object-fit: contain;
+    border-radius: 10px;
+    background: var(--gb-sunken);
+}
+
+.g-kv-list.below { margin-top: var(--gb-sp-4); }
+.long { overflow-wrap: anywhere; }
+.copy { display: flex; align-items: center; gap: var(--gb-sp-2); }

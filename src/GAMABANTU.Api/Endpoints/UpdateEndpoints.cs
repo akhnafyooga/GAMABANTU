@@ -15,7 +15,7 @@ public static class UpdateEndpoints
     public static IEndpointRouteBuilder MapUpdates(this IEndpointRouteBuilder app, bool testTools)
     {
         // "task" and "person" add one the page needs that isn't in the lists.
-        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, HttpResponse response, CancellationToken ct) =>
+        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, SupportTeam support, HttpResponse response, CancellationToken ct) =>
         {
             response.Headers.CacheControl = "no-store";
             await flow.RunDueAsync(ct);
@@ -53,7 +53,8 @@ public static class UpdateEndpoints
                 [.. await db.Refunds.AsNoTracking().Where(r => r.UserId == me).OrderByDescending(r => r.At).ToListAsync(ct)],
                 await db.Checkouts.AsNoTracking().Where(c => unpaid.Contains(c.TaskId)).OrderBy(c => c.ExpiresAt).ToListAsync(ct),
                 [.. chats.Select(c => new ChatSummary(c.Key, c.Count, c.Unread))],
-                mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools));
+                mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools,
+                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null));
         });
 
         var notices = app.MapGroup("/api/me/notices").RequireAuthorization();

@@ -1,4 +1,5 @@
 @inherits AppComponent
+@inject ISupportService Support
 @inject AppModeService Modes
 
 @* Figma "App Header / Customer Mode" and "App Header / Tasker Mode". On phones it collapses
@@ -98,6 +99,7 @@
             <div class="menu-group">
                 <a class="menu-item" href="people/me" @onclick="CloseAll"><Icon Name="user" /> My profile</a>
                 <a class="menu-item" href="account" @onclick="CloseAll"><Icon Name="edit" /> Account</a>
+                @if (Support.Waiting is { } waiting) { <a class="menu-item" href="support" @onclick="CloseAll"><Icon Name="flag" /> Support@(waiting > 0 ? $" ({waiting})" : "")</a> }
                 <a class="menu-item" href="help" @onclick="CloseAll"><Icon Name="help" /> Help</a>
             </div>
             <button type="button" class="menu-item danger" @onclick="SignOut"><Icon Name="logout" /> Log out</button>

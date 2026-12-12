@@ -10,7 +10,7 @@
             <button type="button" class="remove" aria-label="Remove photo @(i + 1)" @onclick="() => Remove(i)"><Icon Name="x" Size="16" /></button>
         </div>
     }
-    @if (Value.Count < TaskLimits.PhotosMax)
+    @if (Value.Count < Max)
     {
         <label class="g-photo add @(Value.Count == 0 ? "wide" : null)">
             <InputFile accept="image/*" OnChange="Add" class="file" disabled="@loading" aria-label="@Label" />
@@ -27,6 +27,7 @@
 @code {
     [Parameter] public List<string> Value { get; set; } = [];
     [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
+    [Parameter] public int Max { get; set; } = TaskLimits.PhotosMax;
     [Parameter] public string Label { get; set; } = "Add a photo";
 
     private bool loading;

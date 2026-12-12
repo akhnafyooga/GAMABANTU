@@ -8,7 +8,7 @@ namespace GAMABANTU.Client.Services.Local;
 /// The demo without a server, for design work. One snapshot in localStorage, and <see cref="ISandbox"/> plays the other student.
 /// </summary>
 public sealed class LocalBackend(IJSRuntime js) :
-    IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISandbox
+    IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISupportService, ISandbox
 {
     private const string StorageKey = "gamabantu.state.v5";
     internal const string Me = "me";
@@ -433,6 +433,17 @@ public sealed class LocalBackend(IJSRuntime js) :
     }
 
     public IReadOnlyList<Refund> RefundsWithoutAccount => [.. data.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
+    public string? ReceiptFor(int taskId) => null;
+
+    // The demo has nobody in support. The test buttons play it.
+    int? ISupportService.Waiting => null;
+    Task<SupportInbox?> ISupportService.InboxAsync() => Task.FromResult<SupportInbox?>(null);
+    Task<SupportCase?> ISupportService.CaseAsync(int taskId) => Task.FromResult<SupportCase?>(null);
+    Task<string?> ISupportService.DecideAsync(int taskId, FlowAction action, string note) => NoSupport;
+    Task<string?> ISupportService.DecideCardAsync(string userId, bool ok, string reason) => NoSupport;
+    Task<string?> ISupportService.RefundSentAsync(int refundId, string receipt) => NoSupport;
+    Task<bool> ISupportService.MarkReportReadAsync(int taskId) => Task.FromResult(false);
+    private static Task<string?> NoSupport => Task.FromResult<string?>("The demo has no support.");
 
     // ------------------------------------------------------------------ INotificationService
 

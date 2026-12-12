@@ -21,6 +21,36 @@ public static class AccountEndpoints
         user.Faculty = user.CardKind == CardKind.Staff ? "UGM staff" : StudentCards.Faculty(user.CardNim) ?? "UGM student";
     }
 
+    /// <summary>Support's answer about a card. Either way the photo goes. Returns why it didn't work, or null.</summary>
+    public static async Task<string?> DecideCardAsync(UserEntity user, bool ok, string reason, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct)
+    {
+        const string nimUsed = "Another account already uses this NIM.";
+        if (user.CardState != CardState.Waiting) return "Someone already decided about this card.";
+        if (ok && user.CardNim.Length > 0 && await db.Users.AnyAsync(u => u.Nim == user.CardNim && u.Id != user.Id, ct)) return nimUsed;
+        var photo = user.CardPhoto;
+        if (ok)
+        {
+            Accept(user);
+            user.Name = user.CardName; // Others read "card checked" next to this name, so it has to be the one on the card.
+            flow.Notify(user.Id, "Your student card is checked. You can post and claim now.", "account", NoticeKind.Info);
+        }
+        else
+        {
+            (user.CardState, user.CardPhoto, user.CardReason) = (CardState.Refused, null, reason);
+            flow.Notify(user.Id, "We couldn’t check your student card. See why and try again.", "student-card", NoticeKind.Info);
+        }
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (ok)
+        {
+            return nimUsed;
+        }
+        if (photo is not null) store.Delete(Cards, photo);
+        return null;
+    }
+
     public static IEndpointRouteBuilder MapAccount(this IEndpointRouteBuilder app, bool devSignIn)
     {
         var auth = app.MapGroup("/api/auth");
@@ -99,7 +129,7 @@ public static class AccountEndpoints
             return Results.Ok(user.ToAccount());
         });
 
-        me.MapPost("/student-card", async (CardForm body, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, CancellationToken ct) =>
+        me.MapPost("/student-card", async (CardForm body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
         {
             if (await CurrentAsync(principal, db, ct) is not { } user) return Results.Unauthorized();
             if (user.CardState is CardState.Checked or CardState.Waiting) return Replies.Conflict("We already have your card.");
@@ -112,7 +142,11 @@ public static class AccountEndpoints
             var why = StudentCards.NeedsSupport(body, user.Name, nim.Length > 0 && await db.Users.AnyAsync(u => u.Nim == nim, ct));
             (user.CardKind, user.CardName, user.CardNim, user.CardSentAt, user.CardReason) = (body.Kind, body.Name.Trim(), nim, DateTime.UtcNow, why ?? "");
             if (why is null) Accept(user);
-            else (user.CardState, user.CardPhoto) = (CardState.Waiting, await store.SaveAsync(Cards, photo.Bytes, photo.Extension, ct)); // Kept only until support answers.
+            else
+            {
+                (user.CardState, user.CardPhoto) = (CardState.Waiting, await store.SaveAsync(Cards, photo.Bytes, photo.Extension, ct)); // Kept only until support answers.
+                await flow.TellSupportAsync("support?show=cards", "A student card is waiting for support.", ct);
+            }
             try
             {
                 await db.SaveChangesAsync(ct);

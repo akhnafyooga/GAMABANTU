@@ -1,0 +1,182 @@
+@page "/support/{TaskId:int}"
+@inject ISupportService Support
+
+@* One problem with everything support needs to be fair: both stories, the photos, the chat and what was agreed. *@
+<PageTitle>Problem · GAMABANTU</PageTitle>
+
+@if (Support.Waiting is not null && loaded)
+{
+    @if (found is not { } c)
+    {
+        <AppPage Narrow="true" BackHref="support" BackLabel="Support">
+            <div class="g-empty"><p class="g-h2">This isn’t waiting any more</p><p class="g-muted">It was decided, or the two people solved it.</p></div>
+        </AppPage>
+    }
+    else
+    {
+        var t = c.Task;
+        <AppPage Title="@t.Title" BackHref="support" BackLabel="Support">
+            <div class="g-split">
+                <div class="g-stack">
+                    <div class="g-card">
+                        <p class="g-card-title">What happened</p>
+                        @if (c.Reports.Count == 0)
+                        {
+                            <p class="g-body">@(t.NobodyHereAt is not null ? $"{Tasker} was at the place and said nobody was there. {Requester} didn’t answer in 30 minutes." : $"{Requester} asked for a fix. {Tasker} didn’t answer in 2 days.")</p>
+                        }
+                        <ol class="stories">
+                            @foreach (var r in c.Reports)
+                            {
+                                <li @key="r.Id">
+                                    <p class="g-strong">@NameOf(r.FromId) <span class="g-small g-muted">@RoleOf(r.FromId) · @Fmt.Ago(r.At)</span></p>
+                                    <p class="g-small g-muted">@(r.Reason == "Answer" ? "Their side" : r.Reason)</p>
+                                    <p class="story">@r.Details</p>
+                                    @if (r.Photos.Count > 0) { <div class="g-mt-3"><PhotoGrid Photos="r.Photos" Caption="@($"Photo from {NameOf(r.FromId)}")" /></div> }
+                                </li>
+                            }
+                        </ol>
+                        @if (c.NeedsDecision && c.Reports.Count > 0 && !t.HeldAnswered)
+                        {
+                            <p class="g-notice grey g-mt-4"><Icon Name="clock" Size="16" /> @NameOf(t.HeldBy == t.RequesterId ? t.TaskerId : t.RequesterId) hasn’t told their side yet.</p>
+                        }
+                    </div>
+
+                    @if (t.NobodyHerePhotos.Count > 0)
+                    {
+                        <div class="g-card"><p class="g-card-title">Photo of the empty place</p><PhotoGrid Photos="t.NobodyHerePhotos" Caption="The place" /></div>
+                    }
+                    @if (t.Photos.Count > 0 || t.ProofSubmitted || t.FixUsed)
+                    {
+                        <div class="g-card"><p class="g-card-title">Photos and notes</p><TaskProof Task="t" /></div>
+                    }
+
+                    <div class="g-card">
+                        <p class="g-card-title">Their chat</p>
+                        @if (c.Messages.Count == 0)
+                        {
+                            <p class="g-muted">They didn’t write to each other.</p>
+                        }
+                        <ol class="talk">
+                            @foreach (var m in c.Messages)
+                            {
+                                <li @key="m.Id"><span class="g-strong">@NameOf(m.SenderId)</span> <span class="g-xs g-muted">@Fmt.Date(m.At), @m.At.ToString("HH.mm")</span><span class="said">@m.Text</span></li>
+                            }
+                        </ol>
+                    </div>
+                </div>
+
+                <aside class="g-stack">
+                    @if (c.NeedsDecision)
+                    {
+                        <form class="g-card" @onsubmit="Decide" novalidate>
+                            <p class="g-card-title">Your decision</p>
+                            <div role="radiogroup" aria-label="Your decision">
+                                @foreach (var (action, title, text) in Choices(t))
+                                {
+                                    <button type="button" role="radio" aria-checked="@(choice == action ? "true" : "false")" class="g-choice @(choice == action ? "selected" : null)" @onclick="() => choice = action">
+                                        <span class="g-radio" aria-hidden="true"></span>
+                                        <span class="g-choice-body"><span class="g-choice-title">@title</span><span class="g-small g-muted">@text</span></span>
+                                    </button>
+                                }
+                            </div>
+                            <label class="g-field g-mt-4">
+                                <span class="g-label">Why?</span>
+                                <textarea class="g-textarea short" maxlength="@SupportRules.NoteMax" placeholder="The photos show that…" @bind="note" @bind:event="oninput" @bind:after="() => error = null"></textarea>
+                                <span class="g-hint">Both people read this.</span>
+                            </label>
+                            @if (error is not null) { <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p> }
+                            <button type="submit" class="g-btn lg block g-mt-4" disabled="@(busy || choice is null)">@(choice is { } a ? Choices(t).First(x => x.Item1 == a).Item2 : "Choose first")</button>
+                            @if (choice is FlowAction.SupportPay or FlowAction.SupportRefund) { <p class="g-hint g-mt-2">You can’t change this later.</p> }
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="g-card">
+                            <p class="g-card-title">Nothing to decide</p>
+                            <p class="g-small g-muted">@(t.Status == JobStatus.Completed ? "The job was already done and paid when this came in." : "No money is held for this task.")</p>
+                            <button type="button" class="g-btn block g-mt-4" disabled="@busy" @onclick="Read">I read it</button>
+                        </div>
+                    }
+
+                    <div class="g-card">
+                        <p class="g-card-title">What was agreed</p>
+                        <p class="g-small">@t.Details</p>
+                        <dl class="g-kv-list g-mt-3">
+                            <div class="g-kv"><dt>Price</dt><dd>@Fmt.Rp(t.Price)</dd></div>
+                            @if (t.PaidWith is { } method) { <div class="g-kv"><dt>Paid with</dt><dd>@(method == PayMethod.Qris ? "QRIS" : "Bank transfer")</dd></div> }
+                            @if (t.NeededBy is { } day) { <div class="g-kv"><dt>Needed by</dt><dd>@Fmt.Date(day)</dd></div> }
+                            <div class="g-kv"><dt>Tasker arrived</dt><dd>@(t.ArrivedAt is { } at ? $"{Fmt.Date(at)}, {at:HH.mm}" : "No code entered")</dd></div>
+                            @if (t.DoneAt is { } done) { <div class="g-kv"><dt>Said it’s done</dt><dd>@Fmt.Date(done), @done.ToString("HH.mm")</dd></div> }
+                        </dl>
+                    </div>
+
+                    <div class="g-card">
+                        <p class="g-card-title">The people</p>
+                        @foreach (var p in c.People)
+                        {
+                            <a class="g-row person" href="people/@p.Id" @key="p.Id">
+                                <span class="g-avatar sm">@p.Initials</span>
+                                <span class="g-stack xs"><strong>@p.Name</strong><span class="g-xs g-muted">@RoleOf(p.Id) · @p.TrustLine</span></span>
+                            </a>
+                        }
+                    </div>
+                </aside>
+            </div>
+        </AppPage>
+    }
+}
+
+@code {
+    [Parameter] public int TaskId { get; set; }
+
+    private SupportCase? found;
+    private bool loaded, busy;
+    private FlowAction? choice;
+    private string note = "";
+    private string? error;
+
+    private string Requester => NameOf(found?.Task.RequesterId);
+    private string Tasker => NameOf(found?.Task.TaskerId);
+    private string NameOf(string? id) => found?.People.FirstOrDefault(p => p.Id == id)?.FirstName ?? "Someone";
+    private string RoleOf(string? id) => id == found?.Task.RequesterId ? "Requester" : id == found?.Task.TaskerId ? "Tasker" : "Left this task";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (RequireSignIn()) return;
+        if (Support.Waiting is null) { Nav.NavigateTo("not-found", replace: true); return; }
+        (found, choice, note, error) = (await Support.CaseAsync(TaskId), null, "", null);
+        loaded = true;
+    }
+
+    private IEnumerable<(FlowAction, string, string)> Choices(TaskItem t) =>
+    [
+        (FlowAction.SupportRefund, $"Give the money back to {Requester}", $"{Tasker} gets nothing. The task is cancelled."),
+        (FlowAction.SupportPay, $"Pay {Tasker}", $"{Tasker} gets {Fmt.Rp(t.Price)}. The task is done."),
+        (FlowAction.SupportContinue, "Let the job continue", t.HeldFrom == JobStatus.Checking ? $"{Requester} checks the work again." : $"{Tasker} goes on with the job."),
+    ];
+
+    private async Task Decide()
+    {
+        if (busy || choice is not { } action) return;
+        error = SupportRules.NoteProblem(note);
+        if (error is not null) return;
+        busy = true;
+        error = await Support.DecideAsync(TaskId, action, note.Trim());
+        busy = false;
+        if (error is null) Leave("Decided. Both people got a message.");
+    }
+
+    private async Task Read()
+    {
+        if (busy) return;
+        busy = true;
+        if (await Support.MarkReportReadAsync(TaskId)) Leave("Done. It’s off the list.");
+        busy = false;
+    }
+
+    private void Leave(string toast)
+    {
+        Toasts.Show(toast);
+        Nav.NavigateTo("support");
+    }
+}

@@ -32,11 +32,11 @@ public sealed record CheckoutRequest(PayMethod Method, string? Bank);
 
 /// <summary>
 /// GET /api/updates. Everything the website shows to one person, so every page agrees and a check for news is one call.
-/// Visitors get the open tasks without names or photos.
+/// Visitors get the open tasks without names or photos. SupportWaiting is null for everyone who isn't in support.
 /// </summary>
 public sealed record AppState(
     UserAccount? User, List<TaskItem> Tasks, List<Person> People, List<Review> Reviews, List<Notice> Notices,
-    List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, List<ChatSummary> Chats, Place? LastPlace, bool TestTools);
+    List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, List<ChatSummary> Chats, Place? LastPlace, bool TestTools, int? SupportWaiting = null);
 
 /// <summary>How many messages the chat of a task has, and how many are new for me. The messages load when the chat opens.</summary>
 public sealed record ChatSummary(int TaskId, int Count, int Unread);
