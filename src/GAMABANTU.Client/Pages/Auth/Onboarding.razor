@@ -2,7 +2,7 @@
 
 <PageTitle>Finish your account · GAMABANTU</PageTitle>
 
-<AuthShell Headline="Two quick things first.">
+<AuthShell Headline="Your number, and what you want to do">
     <div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
     <p class="g-eyebrow">Step 2 of 2</p>
     <h2 class="g-title sm">Finish your account</h2>
@@ -14,11 +14,11 @@
                 <span class="g-prefix">+62</span>
                 <input class="g-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="812-3456-7890" @bind="phone" />
             </span>
-            <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
+            <span class="g-hint"><Icon Name="lock" Size="13" /> The other person sees it only after the task is paid.</span>
         </label>
 
         <fieldset class="g-field g-fieldset g-mt-6">
-            <legend class="g-label g-mb-3">How do you want to start?</legend>
+            <legend class="g-label g-mb-3">What do you want to do?</legend>
             @foreach (var (value, title, text, icon) in modes)
             {
                 <button type="button" class="g-choice @(mode == value ? "selected" : null)" aria-label="@title: @text" aria-pressed="@(mode == value ? "true" : "false")" @onclick="() => mode = value">
@@ -42,9 +42,9 @@
 
     private static readonly (StartMode, string, string, string)[] modes =
     [
-        (StartMode.Requester, "Get help", "Post tasks and pay into escrow.", "img/icons/menu-request.svg"),
-        (StartMode.Tasker, "Find work", "Claim paid jobs around campus.", "img/icons/menu-search.svg"),
-        (StartMode.Both, "Both", "Switch any time from the menu.", "img/icons/menu-guide.svg"),
+        (StartMode.Requester, "Get help", "Post tasks for other people to do.", "img/icons/menu-request.svg"),
+        (StartMode.Tasker, "Find work", "Do jobs for other people and get paid.", "img/icons/menu-search.svg"),
+        (StartMode.Both, "Both", "You can switch at the top of the screen.", "img/icons/menu-guide.svg"),
     ];
 
     private string phone = "";

@@ -1,8 +1,8 @@
 @page "/find-jobs"
 
-<PageTitle>Find Jobs · GAMABANTU</PageTitle>
+<PageTitle>Find jobs · GAMABANTU</PageTitle>
 
-<AppPage Title="Find Jobs" Subtitle="@Lead">
+<AppPage Title="Find jobs" Subtitle="@Lead">
     <div class="filters">
         <span class="g-input-group search"><span class="g-prefix" aria-hidden="true"><Icon Name="search" /></span><input class="g-input" type="search" placeholder="Search jobs, e.g. laundry" aria-label="Search jobs" @bind="query" @bind:event="oninput" /></span>
         <div class="g-chips" role="radiogroup" aria-label="Category">
@@ -15,9 +15,9 @@
             }
         </div>
         <ol class="how" aria-label="How a job works">
-            <li><strong>Claim it</strong><span>The first Tasker to claim gets the job.</span></li>
-            <li><strong>Wait for payment</strong><span>Start once the customer has paid into escrow.</span></li>
-            <li><strong>Send photos, get paid</strong><span>The money is yours when they confirm.</span></li>
+            <li><strong>Take a job</strong><span>The first Tasker to take it gets it.</span></li>
+            <li><strong>Wait for payment</strong><span>Start when the app says the customer has paid.</span></li>
+            <li><strong>Send photos, get paid</strong><span>You get the money when the customer confirms.</span></li>
         </ol>
     </div>
 
@@ -28,8 +28,8 @@
     {
         <div class="g-empty">
             <span class="g-icon-tile"><Icon Name="search" /></span>
-            <p class="g-h2">No jobs match</p>
-            <p class="g-muted">Try another keyword or category.</p>
+            <p class="g-h2">No jobs found</p>
+            <p class="g-muted">Try another word or type.</p>
             <button type="button" class="g-btn outline g-mt-4" @onclick="Reset">Clear filters</button>
         </div>
     }
@@ -66,7 +66,7 @@
         get
         {
             var n = Market.OpenJobs.Count();
-            return n == 0 ? "No open jobs right now. New posts show up here first." : $"{n} open job{(n == 1 ? "" : "s")} around UGM. The first Tasker to claim gets the job.";
+            return n == 0 ? "No open jobs right now." : $"{n} open job{(n == 1 ? "" : "s")} around UGM";
         }
     }
 

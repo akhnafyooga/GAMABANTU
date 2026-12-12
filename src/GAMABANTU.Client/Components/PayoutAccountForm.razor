@@ -13,7 +13,7 @@
     </div>
     <label class="g-field">
         <span class="g-label">Account number</span>
-        <input class="g-input" inputmode="numeric" autocomplete="off" placeholder="10–16 digits" @bind="number" aria-invalid="@(numberError is null ? null : "true")" />
+        <input class="g-input" inputmode="numeric" autocomplete="off" placeholder="10 to 16 digits" @bind="number" aria-invalid="@(numberError is null ? null : "true")" />
         @if (numberError is not null)
         {
             <span class="g-error"><Icon Name="alert" Size="14" /> @numberError</span>
@@ -22,7 +22,7 @@
     <label class="g-field">
         <span class="g-label">Account holder name</span>
         <input class="g-input" autocomplete="name" @bind="holder" aria-invalid="@(holderError ? "true" : null)" />
-        <span class="g-hint">Must match the name on the bank account.</span>
+        <span class="g-hint">The same name as on your bank account.</span>
     </label>
     <button type="submit" class="g-btn block g-mt-5">Save bank account</button>
 </form>

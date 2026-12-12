@@ -6,12 +6,12 @@
 {
     <AppPage Title="Earnings">
         <Actions>
-            <button type="button" class="g-btn primary" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Withdraw @Fmt.Rp(Earnings.NotWithdrawn)</button>
+            <button type="button" class="g-btn primary" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Send to bank</button>
         </Actions>
         <ChildContent>
             <div class="g-ledger">
                 <div class="em">
-                    <span class="g-stat-label">Ready to withdraw</span>
+                    <span class="g-stat-label">Not sent to your bank yet</span>
                     <span class="g-stat g-block">@Fmt.Rp(Earnings.NotWithdrawn)</span>
                 </div>
                 <div>
@@ -41,10 +41,10 @@
 
             <section class="g-section">
                 <div class="g-card">
-                    <p class="g-card-title">Payout history</p>
+                    <p class="g-card-title">Money you got</p>
                     @if (Earnings.Payouts.Count == 0)
                     {
-                        <p class="g-muted g-small">No payouts yet. Finish a job to see it here.</p>
+                        <p class="g-muted g-small">Nothing yet. Money from finished jobs shows up here.</p>
                     }
                     @foreach (var p in Earnings.Payouts)
                     {
@@ -55,7 +55,7 @@
                             </dt>
                             <dd class="stack">
                                 @Fmt.Rp(p.Amount)
-                                <span class="g-badge @(p.Withdrawn ? "done" : "open")">@(p.Withdrawn ? "Withdrawn" : "Not withdrawn")</span>
+                                <span class="g-badge @(p.Withdrawn ? "done" : "open")">@(p.Withdrawn ? "Sent to bank" : "Not sent yet")</span>
                             </dd>
                         </div>
                     }
@@ -64,20 +64,20 @@
         </ChildContent>
     </AppPage>
 
-    <Modal @bind-Open="withdrawOpen" Title="Withdraw earnings" Subtitle="Sandbox: transfers are simulated.">
+    <Modal @bind-Open="withdrawOpen" Title="Send money to your bank" Subtitle="Test version. No real money is sent.">
         @if (user.Payout is { } payout && !editingAccount)
         {
             <dl class="g-kv-list boxed">
                 <div class="g-kv"><dt>Amount</dt><dd>@Fmt.Rp(Earnings.NotWithdrawn)</dd></div>
                 <div class="g-kv"><dt>To</dt><dd>@payout.Bank @payout.Masked · @payout.AccountName</dd></div>
-                <div class="g-kv"><dt>Arrives</dt><dd>Within 1 working day</dd></div>
+                
             </dl>
             <button type="button" class="g-link g-mt-3" @onclick="() => editingAccount = true">Use a different account</button>
-            <button type="button" class="g-btn primary lg block g-mt-5" @onclick="Withdraw"><Icon Name="wallet" /> Withdraw now</button>
+            <button type="button" class="g-btn primary lg block g-mt-5" @onclick="Withdraw"><Icon Name="wallet" /> Send</button>
         }
         else
         {
-            <p class="g-notice blue g-mb-4"><Icon Name="bank" /> Add the bank account your earnings should go to. You only do this once.</p>
+            <p class="g-notice blue g-mb-4"><Icon Name="bank" /> Where should we send your money?</p>
             <PayoutAccountForm Saved="() => editingAccount = false" />
         }
     </Modal>
@@ -108,6 +108,6 @@
     {
         var amount = await Earnings.WithdrawAllAsync();
         withdrawOpen = false;
-        Toasts.Show($"{Fmt.Rp(amount)} is on its way to your bank account.");
+        Toasts.Show($"{Fmt.Rp(amount)} marked as sent to your bank.");
     }
 }

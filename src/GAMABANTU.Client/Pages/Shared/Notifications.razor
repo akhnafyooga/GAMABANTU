@@ -14,7 +14,7 @@
         <ChildContent>
             @if (Notifications.Notices.Count == 0)
             {
-                <div class="g-empty"><p class="g-h2">You're all caught up</p><p class="g-muted">Updates about your tasks will show up here.</p></div>
+                <div class="g-empty"><p class="g-h2">No notifications</p><p class="g-muted">We tell you here when something happens with your tasks.</p></div>
             }
             <ul class="g-list">
                 @foreach (var n in Notifications.Notices)

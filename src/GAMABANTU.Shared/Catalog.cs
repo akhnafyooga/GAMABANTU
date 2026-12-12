@@ -5,11 +5,11 @@ public static class Catalog
 {
     public static readonly IReadOnlyList<CategoryInfo> Categories =
     [
-        new(Category.Cleaning, "Room Cleaning", "Kos rooms, dorms, and small apartments.", "img/icons/cat-cleaning.svg", "#fbe8c3", 40_000),
-        new(Category.Pets, "Pet Grooming", "Bathing, brushing, and pet sitting.", "img/icons/cat-pet.svg", "#dfefe5", 50_000),
+        new(Category.Cleaning, "Room cleaning", "Kos rooms, dorms and small apartments.", "img/icons/cat-cleaning.svg", "#fbe8c3", 40_000),
+        new(Category.Pets, "Pet grooming", "Bathing, brushing and pet sitting.", "img/icons/cat-pet.svg", "#dfefe5", 50_000),
         new(Category.Delivery, "Delivery", "Laundry, documents, groceries, food.", "img/icons/cat-delivery.svg", "#f2ead3", 15_000),
-        new(Category.Tutoring, "Tutoring", "Course help from senior students.", "img/icons/cat-tutoring.svg", "#eed398", 50_000),
-        new(Category.Custom, "Custom", "Anything else you need a hand with.", "img/icons/cat-custom.svg", "#efe9d8", 0),
+        new(Category.Tutoring, "Tutoring", "Help with a course.", "img/icons/cat-tutoring.svg", "#eed398", 50_000),
+        new(Category.Custom, "Custom", "Anything else.", "img/icons/cat-custom.svg", "#efe9d8", 0),
     ];
 
     public static CategoryInfo Of(Category c) => Categories.First(x => x.Key == c);

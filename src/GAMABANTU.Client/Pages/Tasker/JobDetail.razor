@@ -6,7 +6,7 @@
     var mine = job.TaskerId == Me;
     <PageTitle>@job.Title · GAMABANTU</PageTitle>
 
-    <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My Active Jobs" : "Find Jobs")">
+    <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My jobs" : "Find jobs")">
         <div class="g-head">
             <div>
                 <div class="g-row g-mb-3">
@@ -35,7 +35,7 @@
                 @if (mine && job.ProofSubmitted)
                 {
                     <div class="g-card">
-                        <p class="g-card-title">Your completion photos</p>
+                        <p class="g-card-title">Your photos</p>
                         <ProofGallery Task="job" />
                     </div>
                 }
@@ -47,19 +47,19 @@
                     <div class="g-card dark">
                         <p class="g-card-title">Want this job?</p>
                         <ul class="checks">
-                            <li><Icon Name="check" /> Make sure you can do it soon.</li>
-                            <li><Icon Name="check" /> Wait until the payment is in before you start.</li>
-                            <li><Icon Name="check" /> You get paid once @requester.FirstName confirms the work.</li>
+                            <li><Icon Name="check" /> Only take it if you can really do it.</li>
+                            <li><Icon Name="check" /> Don’t start until the app says @requester.FirstName has paid.</li>
+                            <li><Icon Name="check" /> You get the money when @requester.FirstName confirms the job is done.</li>
                         </ul>
-                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
-                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> WhatsApp unlocks after the payment is verified.</p>
+                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Take this job · @Fmt.Rp(job.Price)</button>
+                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> You can use WhatsApp after the payment is in.</p>
                     </div>
                 }
                 else if (!mine)
                 {
                     <div class="g-card">
-                        <p class="g-card-title">No longer available</p>
-                        <p class="g-small g-muted">Another Tasker claimed this job first.</p>
+                        <p class="g-card-title">This job is taken</p>
+                        <p class="g-small g-muted">Another Tasker took it.</p>
                         <a class="g-btn block g-mt-4" href="find-jobs">Find other jobs</a>
                     </div>
                 }
@@ -80,7 +80,7 @@
                 }
                 else if (mine && job.ProblemReported)
                 {
-                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Support will reply on WhatsApp within one working day.</p>
+                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem.</p>
                 }
             </aside>
         </div>
@@ -114,14 +114,14 @@
         switch (result)
         {
             case ClaimResult.Claimed:
-                Toasts.Show($"It's yours! We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
+                Toasts.Show($"You took the job. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
                 break;
             case ClaimResult.Taken:
-                Toasts.Show("Too late, someone else claimed it first. Try another job.", isError: true);
+                Toasts.Show("Someone else took this job before you.", isError: true);
                 Nav.NavigateTo("find-jobs");
                 break;
             default:
-                Toasts.Show("This job is no longer available.", isError: true);
+                Toasts.Show("You can’t take this job anymore.", isError: true);
                 break;
         }
     }

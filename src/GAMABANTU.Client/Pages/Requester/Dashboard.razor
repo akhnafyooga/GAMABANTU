@@ -1,6 +1,6 @@
 @page "/dashboard"
 
-<PageTitle>Dashboard · GAMABANTU</PageTitle>
+<PageTitle>Home · GAMABANTU</PageTitle>
 
 @if (Account.User is { Onboarded: true } user)
 {
@@ -13,20 +13,20 @@
 
     <AppPage Title="@($"Hi, {user.FirstName}")" Subtitle="@Summary(moving, waiting)">
         <Actions>
-            <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a Task</a>
+            <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a>
         </Actions>
         <ChildContent>
             @if (needsPayment.Count + needsConfirm.Count > 0)
             {
                 <section class="g-card dark attention-panel g-section">
-                    <p class="g-card-title">Needs your attention</p>
+                    <p class="g-card-title">Waiting for you</p>
                     <ul class="attention">
                         @foreach (var t in needsPayment)
                         {
                             <li>
                                 <span class="g-list-main">
-                                    <strong>@Market.PersonOf(t.TaskerId).FirstName is ready for “@t.Title”</strong>
-                                    <span class="g-small g-muted">Pay @Fmt.Rp(t.Price) to start</span>
+                                    <strong>@Market.PersonOf(t.TaskerId).FirstName will do “@t.Title”</strong>
+                                    <span class="g-small g-muted">They start after you pay</span>
                                 </span>
                                 <a class="g-btn primary" href="tasks/@t.Id?pay=1">Pay @Fmt.Rp(t.Price)</a>
                             </li>
@@ -36,9 +36,9 @@
                             <li>
                                 <span class="g-list-main">
                                     <strong>@Market.PersonOf(t.TaskerId).FirstName sent photos for “@t.Title”</strong>
-                                    <span class="g-small g-muted">Check them and confirm</span>
+                                    <span class="g-small g-muted">Look at them, then confirm the job is done</span>
                                 </span>
-                                <a class="g-btn" href="tasks/@t.Id">Review</a>
+                                <a class="g-btn" href="tasks/@t.Id">See photos</a>
                             </li>
                         }
                     </ul>
@@ -47,7 +47,7 @@
 
             @if (posts.Any())
             {
-                <section class="g-section pipeline" aria-label="Your posts by step">
+                <section class="g-section pipeline" aria-label="Your tasks by step">
                     @foreach (var (status, label, note) in stages)
                     {
                         var count = posts.Count(t => t.Status == status);
@@ -61,10 +61,10 @@
             }
 
             <section class="g-section">
-                <div class="g-section-head"><h2 class="g-h2">Your posts</h2><a class="g-link" href="my-posts">See all</a></div>
+                <div class="g-section-head"><h2 class="g-h2">Your tasks</h2><a class="g-link" href="my-posts">See all</a></div>
                 @if (!Market.MyRequests.Any())
                 {
-                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No posts yet</p><p class="g-muted">Post a task and a student nearby can claim it.</p></div>
+                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No tasks yet</p><p class="g-muted">Post one, and a student can take it.</p></div>
                 }
                 <ul class="g-list">
                     @foreach (var t in Market.MyRequests.Take(5))
@@ -75,7 +75,7 @@
             </section>
 
             <section class="g-section">
-                <div class="g-section-head"><h2 class="g-h2">Post something new</h2></div>
+                <div class="g-section-head"><h2 class="g-h2">Post a new task</h2></div>
                 <div class="quick">
                     @foreach (var c in Catalog.Categories)
                     {
@@ -96,18 +96,18 @@
 @code {
     private static readonly (JobStatus Status, string Label, string Note)[] stages =
     [
-        (JobStatus.Open, "Finding a Tasker", "Waiting for a claim"),
-        (JobStatus.AwaitingPayment, "Awaiting payment", "Pay to start the job"),
-        (JobStatus.InProgress, "In progress", "Money held in escrow"),
-        (JobStatus.Completed, "Completed", "Payment released"),
+        (JobStatus.Open, "Waiting for a Tasker", "Nobody took it yet"),
+        (JobStatus.AwaitingPayment, "Waiting for payment", "A Tasker took it"),
+        (JobStatus.InProgress, "In progress", "You paid"),
+        (JobStatus.Completed, "Done", "The Tasker has the money"),
     ];
 
     private static string Summary(int moving, int waiting)
     {
         var today = DateTime.Now.ToString("dddd, d MMMM", System.Globalization.CultureInfo.InvariantCulture);
-        if (moving + waiting == 0) return $"{today}. Nothing running right now.";
+        if (moving + waiting == 0) return $"{today}. You have no open tasks.";
         var parts = new List<string>();
-        if (moving > 0) parts.Add($"{moving} {(moving == 1 ? "task is" : "tasks are")} moving");
+        if (moving > 0) parts.Add($"{moving} {(moving == 1 ? "task has" : "tasks have")} a Tasker");
         if (waiting > 0) parts.Add($"{waiting} {(waiting == 1 ? "is" : "are")} waiting for a Tasker");
         return $"{today}. {string.Join(", ", parts)}.";
     }

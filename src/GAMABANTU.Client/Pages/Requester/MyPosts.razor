@@ -1,11 +1,11 @@
 @page "/my-posts"
 
-<PageTitle>My Posts · GAMABANTU</PageTitle>
+<PageTitle>My tasks · GAMABANTU</PageTitle>
 
 @if (Account.User is { Onboarded: true })
 {
-    <AppPage Title="My Posts">
-        <Actions><a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a Task</a></Actions>
+    <AppPage Title="My tasks">
+        <Actions><a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a></Actions>
         <ChildContent>
             <div class="g-chips g-mb-5" role="tablist" aria-label="Filter by status">
                 @foreach (var (key, label, _) in filters)
@@ -20,9 +20,9 @@
             @if (list.Count == 0)
             {
                 <div class="g-empty">
-                    <p class="g-h2">Nothing here</p>
-                    <p class="g-muted">No tasks here yet.</p>
-                    <a class="g-btn g-mt-4" href="post-task">Post a Task</a>
+                    <p class="g-h2">No tasks here</p>
+                    <p class="g-muted">Tasks you post show up on this page.</p>
+                    <a class="g-btn g-mt-4" href="post-task">Post a task</a>
                 </div>
             }
             <ul class="g-list">

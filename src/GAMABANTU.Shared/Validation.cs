@@ -45,7 +45,7 @@ public static partial class Validation
     public static string? BankAccount(string? number)
     {
         var digits = new string((number ?? "").Where(char.IsDigit).ToArray());
-        return digits.Length is >= 10 and <= 16 ? null : "Enter a 10–16 digit account number.";
+        return digits.Length is >= 10 and <= 16 ? null : "Enter 10 to 16 digits.";
     }
 
     public static string FormatPhone(string digits) =>

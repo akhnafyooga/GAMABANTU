@@ -1,7 +1,7 @@
 @inherits ComponentBase
 
 <div class="g-card tight">
-    <p class="g-h3">Task progress</p>
+    <p class="g-h3">Steps</p>
     @if (Status == JobStatus.Cancelled)
     {
         <p class="g-notice grey g-mt-3">This task was cancelled@(string.IsNullOrEmpty(Reason) ? "." : $": {Reason}")</p>
@@ -28,10 +28,10 @@
 
     private static readonly (string Name, string Note)[] steps =
     [
-        ("Open", "Task posted"),
-        ("Awaiting payment", "A Tasker claimed it"),
-        ("In progress", "Paid into escrow"),
-        ("Completed", "Payment released"),
+        ("Posted", "Waiting for a Tasker"),
+        ("Taken", "Waiting for payment"),
+        ("Paid", "The job is being done"),
+        ("Done", "The Tasker has the money"),
     ];
 
     private int Current => Status switch

@@ -3,14 +3,14 @@
 @{ var p = Market.PersonOf(PersonId); var r = Market.RatingOf(PersonId); var reviews = Market.ReviewsOf(PersonId).ToList(); var isMe = PersonId == Me; }
 <PageTitle>@p.Name · GAMABANTU</PageTitle>
 
-<AppPage Narrow="true" BackHref="@(isMe ? "account" : "find-jobs")" BackLabel="@(isMe ? "Account & settings" : "Find Jobs")">
+<AppPage Narrow="true" BackHref="@(isMe ? "account" : "find-jobs")" BackLabel="@(isMe ? "Account" : "Find jobs")">
     <div class="profile">
         <span class="g-avatar xl @(isMe ? "me" : null)">@p.Initials</span>
         <div class="g-stack tight">
             <h1 class="g-title sm">@p.Name</h1>
-            <p class="g-small g-muted">UGM student · @p.Faculty · Member since @Fmt.Month(p.JoinedAt)</p>
+            <p class="g-small g-muted">@p.Faculty · Joined @Fmt.Month(p.JoinedAt)</p>
             <div class="g-row g-mt-2">
-                <span class="g-badge done"><Icon Name="shield" Size="12" /> Verified UGM account</span>
+                <span class="g-badge done"><Icon Name="shield" Size="12" /> UGM account</span>
                 @if (isMe)
                 {
                     <a class="g-btn ghost sm" href="account"><Icon Name="edit" Size="16" /> Edit profile</a>
@@ -45,7 +45,7 @@
             <div class="g-empty">
                 <span class="g-icon-tile"><Icon Name="star" /></span>
                 <p class="g-h2">No reviews yet</p>
-                <p class="g-muted">Reviews appear here after completed tasks.</p>
+                <p class="g-muted">People can give stars after a job is done.</p>
             </div>
         }
         <ul class="g-list">

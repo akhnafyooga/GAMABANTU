@@ -70,9 +70,9 @@
             <p class="g-xs g-muted g-strong">Oswald 600 · headings, prices, stats</p>
             <p class="g-title g-mt-2 g-mb-5">Help around campus</p>
             <p class="g-xs g-muted g-strong">Inter 400–700 · everything else</p>
-            <p class="g-subtitle g-mb-5">Post a task at a fixed price and let escrow hold the money until the job is done.</p>
+            <p class="g-subtitle g-mb-5">Write what you need and what you will pay. We keep your money until you say the job is done.</p>
             <p class="g-xs g-muted g-strong">Plus Jakarta Sans 700 · navbar</p>
-            <p class="g-mt-2" style="font:700 14px var(--gb-font-nav)">Post a Task ⌄ &nbsp; Find Jobs ⌄ &nbsp; Guide ⌄</p>
+            <p class="g-mt-2" style="font:700 14px var(--gb-font-nav)">Post a task ⌄ &nbsp; Find jobs ⌄ &nbsp; Help ⌄</p>
             <div class="scale">
                 @foreach (var (token, px) in typeScale)
                 {
@@ -87,8 +87,8 @@
         <div class="g-card g-mt-4">
             <div class="g-row">
                 <button class="g-btn">Confirm</button>
-                <button class="g-btn primary"><Icon Name="plus" /> Post a Task</button>
-                <button class="g-btn outline">Find Jobs</button>
+                <button class="g-btn primary"><Icon Name="plus" /> Post a task</button>
+                <button class="g-btn outline">Find jobs</button>
                 <button class="g-btn ghost">Cancel task</button>
                 <button class="g-btn whatsapp"><Icon Name="chat" /> WhatsApp</button>
                 <button class="g-btn danger"><Icon Name="flag" /> Send report</button>
@@ -133,13 +133,13 @@
         <div class="g-split g-mt-4">
             <div class="g-card">
                 <label class="g-field"><span class="g-label">Text input</span><input class="g-input" placeholder="e.g. Clean my kos room" /></label>
-                <label class="g-field"><span class="g-label">With prefix</span><span class="g-input-group"><span class="g-prefix">+62</span><input class="g-input" placeholder="812-3456-7890" /></span><span class="g-hint">Shared only after a payment is verified.</span></label>
+                <label class="g-field"><span class="g-label">With prefix</span><span class="g-input-group"><span class="g-prefix">+62</span><input class="g-input" placeholder="812-3456-7890" /></span><span class="g-hint">The other person sees it only after the task is paid.</span></label>
                 <label class="g-field"><span class="g-label">Invalid</span><input class="g-input" aria-invalid="true" value="someone@gmail.com" /><span class="g-error"><Icon Name="alert" Size="14" /> Use your UGM email (ending in ugm.ac.id).</span></label>
                 <label class="g-field"><span class="g-label">Textarea</span><textarea class="g-textarea" placeholder="Details"></textarea></label>
             </div>
             <div class="g-card">
                 <button type="button" class="g-choice selected"><span class="g-icon-tile"><Icon Name="qr" /></span><span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan with any e-wallet or banking app</span></span><span class="g-radio"></span></button>
-                <button type="button" class="g-choice"><span class="g-icon-tile"><Icon Name="bank" /></span><span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">Transfer from an ATM or banking app</span></span><span class="g-radio"></span></button>
+                <button type="button" class="g-choice"><span class="g-icon-tile"><Icon Name="bank" /></span><span class="g-choice-body"><span class="g-choice-title">Bank transfer</span><span class="g-hint">Use your banking app or an ATM</span></span><span class="g-radio"></span></button>
                 <div class="g-kv center g-mt-3"><span>Toggle</span><button class="g-switch" role="switch" aria-checked="true" aria-label="Example toggle"></button></div>
             </div>
         </div>
@@ -151,8 +151,8 @@
             <p class="g-notice"><Icon Name="clock" /> Don’t start until Nadia has paid.</p>
             <p class="g-notice green"><Icon Name="check-circle" /> Photos sent. Waiting for Reza to confirm.</p>
             <p class="g-notice blue"><Icon Name="refresh" /> Pre-filled from “Clean my kos room”.</p>
-            <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Support will reply on WhatsApp within one working day.</p>
-            <div class="g-sandbox"><strong>Sandbox</strong> <button type="button">Raka sends proof photos</button></div>
+            <p class="g-notice red"><Icon Name="flag" /> You reported a problem.</p>
+            <div class="g-sandbox"><strong>Test</strong> <button type="button">Pretend Raka sent photos</button></div>
             <div class="g-empty"><p class="g-h2">No jobs match</p><p class="g-muted">Try another keyword, category or price range.</p></div>
         </div>
     </section>

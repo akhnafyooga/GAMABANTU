@@ -1,25 +1,25 @@
 @inherits AppComponent
 @inject IJSRuntime JS
 
-@* Escrow checkout (Midtrans in production): choose QRIS or Virtual Account → pending → paid or expired. *@
-<Modal Open="Open" OpenChanged="OpenChanged" Title="Escrow payment" Subtitle="Sandbox: no real money is charged.">
+@* Payment (Midtrans in production): choose QRIS or bank transfer → pending → paid or expired. *@
+<Modal Open="Open" OpenChanged="OpenChanged" Title="Pay for this task" Subtitle="Test version. No real money is used.">
     <dl class="g-kv-list boxed">
         <div class="g-kv"><dt>Task</dt><dd>@Task.Title</dd></div>
         <div class="g-kv"><dt>Tasker</dt><dd>@Market.PersonOf(Task.TaskerId).Name</dd></div>
-        <div class="g-kv"><dt>Held in escrow</dt><dd>@Fmt.Rp(Task.Price)</dd></div>
+        <div class="g-kv"><dt>You pay</dt><dd>@Fmt.Rp(Task.Price)</dd></div>
     </dl>
 
     @if (Current is null)
     {
-        <p class="g-label g-mt-5 g-mb-3">Payment method</p>
+        <p class="g-label g-mt-5 g-mb-3">Pay with</p>
         <button type="button" class="g-choice @(method == PayMethod.Qris ? "selected" : null)" aria-pressed="@(method == PayMethod.Qris ? "true" : "false")" @onclick="() => method = PayMethod.Qris">
             <span class="g-icon-tile"><Icon Name="qr" /></span>
-            <span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan with any e-wallet or banking app</span></span>
+            <span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan a code with an e-wallet or banking app</span></span>
             <span class="g-radio"></span>
         </button>
         <button type="button" class="g-choice @(method == PayMethod.VirtualAccount ? "selected" : null)" aria-pressed="@(method == PayMethod.VirtualAccount ? "true" : "false")" @onclick="() => method = PayMethod.VirtualAccount">
             <span class="g-icon-tile"><Icon Name="bank" /></span>
-            <span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">Transfer from an ATM or banking app</span></span>
+            <span class="g-choice-body"><span class="g-choice-title">Bank transfer</span><span class="g-hint">Use your banking app or an ATM</span></span>
             <span class="g-radio"></span>
         </button>
         @if (method == PayMethod.VirtualAccount)
@@ -37,10 +37,10 @@
     {
         <div class="state">
             <span class="g-icon-tile amber"><Icon Name="clock" Size="22" /></span>
-            <p class="g-h2">Payment expired</p>
-            <p class="g-small g-muted">The 15 minutes ran out. Nothing was charged.</p>
+            <p class="g-h2">Time is up</p>
+            <p class="g-small g-muted">You didn’t pay within 15 minutes. No money was taken.</p>
         </div>
-        <button type="button" class="g-btn lg block" @onclick="Restart"><Icon Name="refresh" /> Start a new payment</button>
+        <button type="button" class="g-btn lg block" @onclick="Restart"><Icon Name="refresh" /> Try again</button>
     }
     else
     {
@@ -55,21 +55,21 @@
                         <rect x="@x" y="@y" width="1" height="1" fill="#111" />
                     }
                 </svg>
-                <p class="g-small g-muted">Scan with any e-wallet or banking app.</p>
+                <p class="g-small g-muted">Scan this with an e-wallet or banking app.</p>
             }
             else
             {
                 <div class="va">
-                    <span class="g-small g-muted">@Current.Bank virtual account number</span>
+                    <span class="g-small g-muted">In your @Current.Bank app, choose Virtual Account and enter this number</span>
                     <strong>@Current.VaNumber</strong>
                     <button type="button" class="g-btn ghost sm" @onclick="CopyVa"><Icon Name="copy" Size="16" /> Copy number</button>
                 </div>
             }
             <p class="g-small" aria-live="polite">Pay within <strong>@Remaining</strong></p>
-            <p class="g-xs g-muted">Reference @Current.Id</p>
+            <p class="g-xs g-muted">Payment number @Current.Id</p>
         </div>
-        <div class="g-sandbox"><strong>Sandbox</strong> <button type="button" @onclick="Settle">Simulate a successful payment</button></div>
-        <button type="button" class="g-link change" @onclick="Restart">Change payment method</button>
+        <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+        <button type="button" class="g-link change" @onclick="Restart">Pay another way</button>
     }
 </Modal>
 
@@ -126,7 +126,7 @@
     {
         if (sessionId is null) return;
         await Sandbox.SettleCheckoutAsync(sessionId);
-        Toasts.Show($"Payment verified. {Fmt.Rp(Task.Price)} is held safely in escrow.");
+        Toasts.Show($"You paid {Fmt.Rp(Task.Price)}. We keep it until you confirm the job is done.");
         Stop();
         await OpenChanged.InvokeAsync(false);
     }
@@ -136,11 +136,11 @@
         try
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", Current?.VaNumber?.Replace(" ", ""));
-            Toasts.Show("Virtual account number copied.");
+            Toasts.Show("Number copied.");
         }
         catch (JSException)
         {
-            Toasts.Show("Couldn't copy automatically. Select the number instead.", isError: true);
+            Toasts.Show("Couldn't copy the number. Select it and copy it yourself.", isError: true);
         }
     }
 
