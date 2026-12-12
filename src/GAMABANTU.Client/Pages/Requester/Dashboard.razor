@@ -12,7 +12,7 @@
         <Actions>
             <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a>
         </Actions>
-        <Art><Illustration Name="Illustration.Scene.Hello" Tone="Illustration.ArtTone.Deep" Class="hero-art" /></Art>
+        <Art><Illustration Name="Illustration.Scene.Hello" Tone="Illustration.ArtTone.Deep" Class="hero-art" Tilt="true" /></Art>
         <ChildContent>
             <YourTurn Tasks="posts" />
 
@@ -50,7 +50,7 @@
                 <div class="quick">
                     @foreach (var c in Catalog.Categories)
                     {
-                        <a class="quick-item" href="post-task?category=@c.Key">
+                        <a class="quick-item" href="post-task?category=@c.Key" data-tilt>
                             <Illustration Name="Illustration.For(c.Key)" Tone="Illustration.ToneFor(c.Key)" />
                             <span class="g-list-main">
                                 <span class="g-strong">@c.Name</span>

@@ -3,7 +3,7 @@
 
 @* Flat campus scenes that stand in for photos on cards and page heads.
    Shapes only, no faces; colours come from the tokens through the .ga-* classes in ui.css. *@
-<span class="g-art @Tone.ToString().ToLowerInvariant() @Class" aria-hidden="true">
+<span class="g-art @Tone.ToString().ToLowerInvariant() @Class" aria-hidden="true" data-tilt="@(Tilt ? "" : null)">
     @((MarkupString)Svg)
 </span>
 
@@ -14,6 +14,9 @@
     [Parameter] public Scene Name { get; set; }
     [Parameter] public ArtTone Tone { get; set; } = ArtTone.Light;
     [Parameter] public string? Class { get; set; }
+
+    /// <summary>Tilts towards the cursor with a glare (motion.js), for large pictures.</summary>
+    [Parameter] public bool Tilt { get; set; }
 
     /// <summary>Scene used as the stand-in photo for a task category.</summary>
     public static Scene For(Category c) => c switch
@@ -70,7 +73,7 @@
     /// far past the 320-wide frame so wide cards show more landscape instead of cropping heads.
     /// </summary>
     private string Backdrop() =>
-        $"<circle cx=\"262\" cy=\"52\" r=\"26\" class=\"ga-lime\" opacity=\"{(Deep ? "0.9" : "0.75")}\"/>" +
+        $"<circle cx=\"262\" cy=\"52\" r=\"26\" class=\"ga-lime ga-sun\" opacity=\"{(Deep ? "0.9" : "0.75")}\"/>" +
         $"<path d=\"M-420 150 C -300 118, -150 132, -10 168 C 50 120, 120 128, 175 150 S 280 132, 330 120 C 430 104, 560 132, 740 140 L740 230 L-420 230 Z\" class=\"{FarHill}\"/>" +
         $"<path d=\"M-420 176 C -260 158, -120 170, -10 182 C 70 160, 160 166, 220 176 S 300 170, 330 164 C 440 150, 600 172, 740 168 L740 230 L-420 230 Z\" class=\"{Hill}\"/>";
 
@@ -83,7 +86,7 @@
         "<path d=\"M-8 0 H8 L6 12 H-6 Z\" class=\"ga-sand\"/></g>";
 
     private static string Spark(double x, double y, double r, string cls = "ga-white") =>
-        $"<path d=\"M{N(x)} {N(y - r)} Q{N(x)} {N(y)} {N(x + r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y + r)} Q{N(x)} {N(y)} {N(x - r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y - r)} Z\" class=\"{cls}\"/>";
+        $"<path d=\"M{N(x)} {N(y - r)} Q{N(x)} {N(y)} {N(x + r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y + r)} Q{N(x)} {N(y)} {N(x - r)} {N(y)} Q{N(x)} {N(y)} {N(x)} {N(y - r)} Z\" class=\"{cls} ga-spark\"/>";
 
     private static string Box(double x, double y, double w, double h, string cls = "ga-sand") =>
         $"<rect x=\"{N(x)}\" y=\"{N(y)}\" width=\"{N(w)}\" height=\"{N(h)}\" rx=\"2\" class=\"{cls}\"/>" +

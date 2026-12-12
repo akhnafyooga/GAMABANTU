@@ -1,4 +1,5 @@
 @page "/jobs/{Id:int}"
+@inject IJSRuntime JS
 
 @if (job is not null)
 {
@@ -110,6 +111,7 @@
         {
             case ClaimResult.Claimed:
                 Toasts.Show($"You claimed the job. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
+                await Celebrate();
                 break;
             case ClaimResult.Taken:
                 Toasts.Show("Someone else claimed this job before you.", isError: true);
@@ -119,5 +121,12 @@
                 Toasts.Show("You can’t claim this job anymore.", isError: true);
                 break;
         }
+    }
+
+    /// <summary>Confetti burst from wwwroot/js/motion.js; skipped quietly if the script is missing.</summary>
+    private async Task Celebrate()
+    {
+        try { await JS.InvokeVoidAsync("gbConfetti"); }
+        catch (JSException) { }
     }
 }

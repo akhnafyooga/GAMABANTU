@@ -3,7 +3,7 @@
 <PageTitle>Find jobs · GAMABANTU</PageTitle>
 
 <AppPage Title="Find jobs" Subtitle="@Lead">
-    <Art><Illustration Name="Illustration.Scene.Jobs" Class="hero-art" /></Art>
+    <Art><Illustration Name="Illustration.Scene.Jobs" Class="hero-art" Tilt="true" /></Art>
     <ChildContent>
     @if (Account.User is { Onboarded: true })
     {
@@ -43,7 +43,7 @@
     <div class="g-grid-3 g-swap" @key="category">
         @foreach (var job in jobs)
         {
-            <a class="g-ticket v art" href="jobs/@job.Id">
+            <a class="g-ticket v art" href="jobs/@job.Id" data-tilt>
                 <Illustration Name="Illustration.For(job.Category)" Tone="Illustration.ToneFor(job.Category)" Class="ticket-art" />
                 <span class="g-ticket-main">
                     <span class="g-row between">

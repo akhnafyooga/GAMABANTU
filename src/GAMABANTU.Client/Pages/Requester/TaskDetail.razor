@@ -1,4 +1,5 @@
 @page "/tasks/{Id:int}"
+@inject IJSRuntime JS
 
 @if (task is not null && Account.User is { Onboarded: true })
 {
@@ -179,6 +180,8 @@
         await Market.ConfirmCompletionAsync(task!.Id);
         confirmOpen = false;
         Toasts.Show($"Payment released to {Market.PersonOf(task.TaskerId).FirstName}. You can give stars below.");
+        try { await JS.InvokeVoidAsync("gbConfetti"); }
+        catch (JSException) { }
     }
 
     private async Task CancelTask()
