@@ -25,7 +25,7 @@
                     <a class="g-btn g-mt-4" href="post-task">Post a task</a>
                 </div>
             }
-            <ul class="g-list">
+            <ul class="g-list g-swap" @key="filter">
                 @foreach (var t in list)
                 {
                     <li><TaskRow Task="t" Href="@($"tasks/{t.Id}")" Meta="@Fmt.Ago(t.CreatedAt)" /></li>

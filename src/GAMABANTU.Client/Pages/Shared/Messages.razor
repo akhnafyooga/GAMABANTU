@@ -27,7 +27,7 @@
                         <li class="chat-day g-xs g-muted">@Fmt.Date(day.Key)</li>
                         @foreach (var m in day)
                         {
-                            <li class="chat-msg @(m.SenderId == Me ? "mine" : null)">
+                            <li @key="m.Id" class="chat-msg @(m.SenderId == Me ? "mine" : null)">
                                 <span class="g-sr-only">@(m.SenderId == Me ? "You" : other.FirstName):</span>
                                 <span class="chat-text">@m.Text</span>
                                 <span class="g-xs g-muted">@m.At.ToString("HH.mm")</span>

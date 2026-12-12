@@ -249,6 +249,8 @@ One step at a time. Each step is built, tested, shown with screenshots, and then
 
 Screens come first, in the browser demo, because they can be seen and changed cheaply. The parts behind them follow.
 
+Every step follows the motion rules in [04, section 12](04-frontend-guidelines.md#12-motion). Step 5 also adds loading skeletons, because that is when real waiting starts.
+
 **Screens**
 
 | # | Step | What you will see | Done when |

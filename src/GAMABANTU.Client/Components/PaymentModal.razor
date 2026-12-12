@@ -81,7 +81,7 @@
     private PayMethod method = PayMethod.Qris;
     private string bank = "BCA";
     private string? sessionId;
-    private bool starting;
+    private bool starting, wasOpen;
     private Timer? timer;
     private List<(int X, int Y)> qrCells = [];
 
@@ -99,7 +99,10 @@
 
     protected override void OnParametersSet()
     {
-        if (!Open) Stop();
+        // Keep what is on screen while the dialog closes; start fresh when it opens.
+        if (Open && !wasOpen) Stop();
+        if (!Open) timer?.Dispose();
+        wasOpen = Open;
     }
 
     private async Task Start()
@@ -127,7 +130,7 @@
         if (sessionId is null) return;
         await Sandbox.SettleCheckoutAsync(sessionId);
         Toasts.Show($"Payment verified. We keep {Fmt.Rp(Task.Price)} until you confirm the job is done.");
-        Stop();
+        timer?.Dispose();
         await OpenChanged.InvokeAsync(false);
     }
 

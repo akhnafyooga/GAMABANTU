@@ -19,7 +19,7 @@
     </div>
 
     <div class="right">
-        <div class="role-switch" role="group" aria-label="Use GAMABANTU as">
+        <div class="role-switch @(Modes.Mode == AppMode.Tasker ? "is-tasker" : null)" role="group" aria-label="Use GAMABANTU as">
             <button type="button" class="@(Modes.Mode == AppMode.Requester ? "is-active" : null)"
                     aria-pressed="@(Modes.Mode == AppMode.Requester ? "true" : "false")" @onclick="() => Switch(AppMode.Requester)">
                 <Icon Name="user" Size="15" /><span class="full">Requester</span><span class="short">Requester</span>

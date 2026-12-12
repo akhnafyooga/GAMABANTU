@@ -24,22 +24,31 @@
 .links ::deep a {
     display: inline-flex; align-items: center; height: 40px; padding-inline: var(--gb-sp-4);
     border-radius: var(--gb-r-pill); color: var(--gb-text-3); font-size: 14px; font-weight: 500; white-space: nowrap;
+    transition: background-color var(--gb-dur) var(--gb-ease), color var(--gb-dur) var(--gb-ease);
 }
 .links ::deep a:hover { color: var(--gb-text); background: var(--gb-sunken); }
 .links ::deep a.active { color: var(--gb-text); font-weight: 600; background: var(--gb-sunken); }
 
 /* Role Switcher: the active segment is ink, not lime, so lime stays on the page's primary action. */
 .role-switch {
-    display: inline-flex; padding: var(--gb-sp-1); gap: var(--gb-sp-1);
+    position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: var(--gb-sp-1);
     border: 1px solid var(--gb-line); border-radius: var(--gb-r-pill); background: var(--gb-sunken);
 }
+/* The dark pill slides between the two roles. */
+.role-switch::before {
+    content: ""; position: absolute; inset: var(--gb-sp-1) 50% var(--gb-sp-1) var(--gb-sp-1);
+    border-radius: var(--gb-r-pill); background: var(--gb-ink);
+    transition: transform var(--gb-dur-enter) var(--gb-ease);
+}
+.role-switch.is-tasker::before { transform: translateX(100%); }
 .role-switch button {
-    display: inline-flex; align-items: center; gap: var(--gb-sp-2); height: 36px; padding-inline: var(--gb-sp-4);
+    position: relative; transition: color var(--gb-dur-enter) var(--gb-ease);
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--gb-sp-2); height: 36px; padding-inline: var(--gb-sp-4);
     border: 0; border-radius: var(--gb-r-pill); background: transparent;
     color: var(--gb-text-3); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .role-switch button:hover { color: var(--gb-text); }
-.role-switch button.is-active { background: var(--gb-ink); color: var(--gb-on-dark); }
+.role-switch button.is-active { color: var(--gb-on-dark); }
 .role-switch .short { display: none; }
 
 .icon-btn {
@@ -51,6 +60,7 @@
 .dot-alert {
     position: absolute; top: var(--gb-sp-2); right: var(--gb-sp-2); width: 8px; height: 8px;
     border-radius: 50%; background: var(--gb-red); box-shadow: 0 0 0 2px var(--gb-surface);
+    animation: g-pop var(--gb-dur-enter) var(--gb-ease);
 }
 
 .profile-btn {
@@ -77,7 +87,9 @@
     width: 340px; max-width: calc(100vw - 2 * var(--gb-edge));
     padding: var(--gb-sp-2); border: 1px solid var(--gb-line); border-radius: var(--gb-r-md);
     background: var(--gb-surface); box-shadow: 0 16px 40px rgba(17, 17, 17, .12);
+    transform-origin: top right; animation: panel-in var(--gb-dur) var(--gb-ease);
 }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
 .panel.menu { width: 280px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; padding: var(--gb-sp-2) var(--gb-sp-3) var(--gb-sp-3); }
 .panel-head strong { font-size: 15px; }

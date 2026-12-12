@@ -40,9 +40,14 @@
     align-items: flex-start;
     gap: var(--gb-sp-1);
     max-width: 80%;
+    transform-origin: bottom left;
+    animation: chat-in var(--gb-dur-enter) var(--gb-ease);
 }
 
-.chat-msg.mine { align-self: flex-end; align-items: flex-end; }
+/* Messages grow out of the side they were sent from. */
+@keyframes chat-in { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+
+.chat-msg.mine { align-self: flex-end; align-items: flex-end; transform-origin: bottom right; }
 
 .chat-text {
     padding: var(--gb-sp-3) var(--gb-sp-4);
