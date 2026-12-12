@@ -81,6 +81,27 @@ public static class AccountEndpoints
             });
         }
 
+        // Test mode: two people of your own, see DemoAccounts.
+        auth.MapPost("/demo", async (AppDbContext db, FlowService flow, HttpContext http, CancellationToken ct) =>
+        {
+            if (!flow.TestMode) return Replies.NotFound("The demo is closed.");
+            if (await db.Users.CountAsync(u => u.Id.StartsWith(DemoAccounts.Prefix), ct) >= DemoAccounts.MostAtOnce)
+                return Replies.Conflict("Too many people are trying the demo. Try again tomorrow.");
+            var user = DemoAccounts.Add(db);
+            await db.SaveChangesAsync(ct);
+            await Session.SignInAsync(http, user.Id);
+            return Results.Ok(user.ToAccount());
+        });
+
+        auth.MapPost("/demo/switch", async (ClaimsPrincipal principal, AppDbContext db, FlowService flow, HttpContext http, CancellationToken ct) =>
+        {
+            var id = DemoAccounts.OtherOf(principal.UserId());
+            if (!flow.TestMode || id is null || await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && u.DeletedAt == null, ct) is not { } other)
+                return Replies.NotFound("This demo is over. Log out and start a new one.");
+            await Session.SignInAsync(http, other.Id);
+            return Results.Ok(other.ToAccount());
+        }).RequireAuthorization();
+
         auth.MapPost("/logout", async (HttpContext http) =>
         {
             await http.SignOutAsync();

@@ -34,6 +34,10 @@ public interface IAccountService
     /// <summary>For trying the app: no card check, arrival code, required proof or limits.</summary>
     bool TestMode { get; }
     /// <summary>Signed in, and done with the first steps. Test mode lets people skip those.</summary>
+    /// <summary>First name of the other demo person. Null outside the demo.</summary>
+    string? DemoOther { get; }
+    Task<bool> StartDemoAsync();
+    Task<bool> SwitchDemoAsync();
     bool IsSetUp => User is { } user && (user.Onboarded || TestMode);
     Task<bool> SignInWithGoogleAsync(string idToken);
     Task<bool> SignInWithUgmAsync();

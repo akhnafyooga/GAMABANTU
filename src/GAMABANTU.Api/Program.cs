@@ -35,6 +35,7 @@ builder.Services.AddScoped<PaymentService>();
 builder.Services.AddSingleton<PaymentWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<PaymentWorker>());
 builder.Services.AddScoped<OldPhotos>();
+builder.Services.AddScoped<OldDemos>();
 builder.Services.AddSingleton<OldPhotosWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<OldPhotosWorker>());
 builder.Services.AddMemoryCache();
@@ -116,7 +117,7 @@ app.MapChat();
 app.MapEarnings();
 app.MapSupport();
 app.MapAccount(devSignIn: testTools);
-if (testTools) app.MapTestTools();
+app.MapTestTools(testTools);
 app.MapFallback("/api/{**path}", () => Replies.NotFound("This address doesn’t exist."));
 if (app.Environment.IsDevelopment() && app.Configuration["Website"] is { Length: > 0 } website) app.MapWebsite(website);
 

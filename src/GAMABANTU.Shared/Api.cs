@@ -37,7 +37,8 @@ public sealed record CheckoutRequest(PayMethod Method, string? Bank);
 public sealed record AppState(
     UserAccount? User, List<TaskItem> Tasks, List<Person> People, List<Review> Reviews, List<Notice> Notices,
     List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, List<ChatSummary> Chats, Place? LastPlace, bool TestTools, int? SupportWaiting = null, string? GoogleClientId = null,
-    List<string>? Blocked = null, bool MockPayments = false, bool TestMode = false);
+    List<string>? Blocked = null, bool MockPayments = false, bool TestMode = false,
+    string? DemoOther = null);
 
 /// <summary>GET /api/pay/{id}. What someone sees after scanning the code of a mock payment. They don't need to be signed in.</summary>
 public sealed record MockPayment(string Id, string Title, int Amount, DateTime ExpiresAt, CheckoutStatus Status);
