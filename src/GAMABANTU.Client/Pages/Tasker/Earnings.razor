@@ -6,12 +6,12 @@
 {
     <AppPage Title="Earnings">
         <Actions>
-            <button type="button" class="g-btn primary" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Send to bank</button>
+            <button type="button" class="g-btn primary" disabled="@(Earnings.NotWithdrawn == 0)" @onclick="() => withdrawOpen = true"><Icon Name="wallet" /> Withdraw @Fmt.Rp(Earnings.NotWithdrawn)</button>
         </Actions>
         <ChildContent>
             <div class="g-ledger">
                 <div class="em">
-                    <span class="g-stat-label">Not sent to your bank yet</span>
+                    <span class="g-stat-label">Ready to withdraw</span>
                     <span class="g-stat g-block">@Fmt.Rp(Earnings.NotWithdrawn)</span>
                 </div>
                 <div>
@@ -55,7 +55,7 @@
                             </dt>
                             <dd class="stack">
                                 @Fmt.Rp(p.Amount)
-                                <span class="g-badge @(p.Withdrawn ? "done" : "open")">@(p.Withdrawn ? "Sent to bank" : "Not sent yet")</span>
+                                <span class="g-badge @(p.Withdrawn ? "done" : "open")">@(p.Withdrawn ? "Withdrawn" : "Not withdrawn")</span>
                             </dd>
                         </div>
                     }
@@ -64,7 +64,7 @@
         </ChildContent>
     </AppPage>
 
-    <Modal @bind-Open="withdrawOpen" Title="Send money to your bank" Subtitle="Test version. No real money is sent.">
+    <Modal @bind-Open="withdrawOpen" Title="Withdraw to your bank" Subtitle="Test version. No real money is sent.">
         @if (user.Payout is { } payout && !editingAccount)
         {
             <dl class="g-kv-list boxed">
@@ -73,7 +73,7 @@
                 
             </dl>
             <button type="button" class="g-link g-mt-3" @onclick="() => editingAccount = true">Use a different account</button>
-            <button type="button" class="g-btn primary lg block g-mt-5" @onclick="Withdraw"><Icon Name="wallet" /> Send</button>
+            <button type="button" class="g-btn primary lg block g-mt-5" @onclick="Withdraw"><Icon Name="wallet" /> Withdraw now</button>
         }
         else
         {
@@ -108,6 +108,6 @@
     {
         var amount = await Earnings.WithdrawAllAsync();
         withdrawOpen = false;
-        Toasts.Show($"{Fmt.Rp(amount)} marked as sent to your bank.");
+        Toasts.Show($"{Fmt.Rp(amount)} withdrawn to your bank.");
     }
 }

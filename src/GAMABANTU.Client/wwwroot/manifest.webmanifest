@@ -1,7 +1,7 @@
 {
   "name": "GAMABANTU",
   "short_name": "GAMABANTU",
-  "description": "Small paid jobs around UGM.",
+  "description": "Help around campus, paid safely.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111111",

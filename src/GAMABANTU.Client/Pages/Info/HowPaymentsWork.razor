@@ -2,7 +2,7 @@
 
 <PageTitle>How paying works · GAMABANTU</PageTitle>
 
-<AppPage Title="How paying works" Subtitle="You pay after a Tasker takes your task. We keep the money until you confirm the job is done.">
+<AppPage Title="How paying works" Subtitle="You pay after a Tasker claims your task. We keep the money until you confirm the job is done.">
     <ol class="flow">
         @foreach (var (n, title, text, tone) in steps)
         {
@@ -19,16 +19,16 @@
             <p class="g-card-title">Ways to pay</p>
             <div class="g-stack tight">
                 <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/qris.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">QRIS</span><span class="g-hint">Scan the code with GoPay, OVO, DANA, ShopeePay or a banking app.</span></span></div>
-                <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/bank.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">Bank transfer</span><span class="g-hint">BCA, BNI, BRI or Mandiri. You get a virtual account number to transfer to.</span></span></div>
+                <div class="g-choice"><span class="g-icon-tile"><img src="img/icons/bank.svg" width="20" height="20" alt="" /></span><span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">BCA, BNI, BRI or Mandiri. You get a number to transfer to, from an ATM or banking app.</span></span></div>
             </div>
             <p class="g-notice blue g-mt-4">Payments go through Midtrans, a payment company. This is a test version, so no real money is used.</p>
         </div>
         <div class="g-card dark">
             <p class="g-card-title">Good to know</p>
             <ul class="facts">
-                <li>The price doesn’t change after a Tasker takes the task.</li>
+                <li>The price doesn’t change after a Tasker claims the task.</li>
                 <li>You have 15 minutes to pay. After that, start again and you get a new code.</li>
-                <li>You see each other’s WhatsApp number after the payment is in.</li>
+                <li>You see each other’s WhatsApp number after the payment is verified.</li>
                 <li>You can cancel for free until you pay.</li>
             </ul>
             <a class="g-btn primary block g-mt-4" href="post-task">Post a task</a>
@@ -40,8 +40,8 @@
     private static readonly (string, string, string, string)[] steps =
     [
         ("1", "Post your task", "Write what you need, where it is, and how much you will pay. Posting is free.", "lime"),
-        ("2", "A Tasker takes it", "The first one to take it gets it. We tell you when that happens.", "blue"),
-        ("3", "You pay", "Use QRIS or bank transfer. We keep the money while the Tasker does the job.", "dark"),
+        ("2", "A Tasker claims it", "The first one to claim it gets it. We tell you when that happens.", "blue"),
+        ("3", "You pay", "Use QRIS or Virtual Account. We keep the money while the Tasker does the job.", "dark"),
         ("4", "You confirm", "Check the photos. When you confirm the job is done, the Tasker gets the money.", "lavender"),
     ];
 }

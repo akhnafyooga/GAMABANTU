@@ -14,7 +14,7 @@
 @code {
     [Parameter, EditorRequired] public JobStatus Status { get; set; }
 
-    private static readonly string[] Steps = ["Posted", "Taken", "Paid", "Done"];
+    private static readonly string[] Steps = ["Posted", "Claimed", "Paid", "Done"];
 
     private int Done => Status switch
     {

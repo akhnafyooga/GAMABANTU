@@ -14,7 +14,7 @@
                 <span class="g-prefix">+62</span>
                 <input class="g-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="812-3456-7890" @bind="phone" />
             </span>
-            <span class="g-hint"><Icon Name="lock" Size="13" /> The other person sees it only after the task is paid.</span>
+            <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
         </label>
 
         <fieldset class="g-field g-fieldset g-mt-6">
@@ -43,7 +43,7 @@
     private static readonly (StartMode, string, string, string)[] modes =
     [
         (StartMode.Requester, "Get help", "Post tasks for other people to do.", "img/icons/menu-request.svg"),
-        (StartMode.Tasker, "Find work", "Do jobs for other people and get paid.", "img/icons/menu-search.svg"),
+        (StartMode.Tasker, "Find work", "Claim jobs and get paid.", "img/icons/menu-search.svg"),
         (StartMode.Both, "Both", "You can switch at the top of the screen.", "img/icons/menu-guide.svg"),
     ];
 

@@ -268,21 +268,16 @@ At each size, look for:
 Write what a thing is or does, in words any student uses. Don't sell and don't try to sound clever.
 
 - Say who does what: "Raka sent photos", not "Proof submitted".
-- No slogans, hype, exclamation marks or jokes.
+- The tagline is "Help around campus, paid safely." Don't add other slogans, hype, exclamation marks or jokes.
 - Only state what the app does today. Don't promise refunds, reply times or checks that aren't built.
 - Labels and headings use sentence case and no full stop.
-- If a customer or Tasker wouldn't say the word, don't show it. Code names can stay.
+- If a requester or Tasker wouldn't say the word, don't show it. Code names can stay.
+- These words are fine to use: claim, requester, Tasker, payment verified, payment released, Virtual Account, withdraw, payout account.
 
 | Don't show | Write |
 |---|---|
 | escrow, held, secured | We keep your money until you confirm the job is done |
-| payment verified | You paid / Raka has paid |
-| release payment, payout | The Tasker gets the money |
-| Virtual Account (as the option name) | Bank transfer |
-| claim | take |
-| requester | customer |
 | proof, completion photos | photos of the finished job |
-| withdraw | send to your bank |
 | unlock | You can use WhatsApp after the payment is in |
 | sandbox, simulate | Test, Pretend |
 | dashboard | Home |

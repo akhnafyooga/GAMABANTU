@@ -64,7 +64,7 @@
                 <div class="g-section-head"><h2 class="g-h2">Your tasks</h2><a class="g-link" href="my-posts">See all</a></div>
                 @if (!Market.MyRequests.Any())
                 {
-                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No tasks yet</p><p class="g-muted">Post one, and a student can take it.</p></div>
+                    <div class="g-empty"><span class="g-icon-tile"><Icon Name="list" /></span><p class="g-h2">No tasks yet</p><p class="g-muted">Post one, and a student can claim it.</p></div>
                 }
                 <ul class="g-list">
                     @foreach (var t in Market.MyRequests.Take(5))
@@ -96,10 +96,10 @@
 @code {
     private static readonly (JobStatus Status, string Label, string Note)[] stages =
     [
-        (JobStatus.Open, "Waiting for a Tasker", "Nobody took it yet"),
-        (JobStatus.AwaitingPayment, "Waiting for payment", "A Tasker took it"),
+        (JobStatus.Open, "Waiting for a Tasker", "Nobody claimed it yet"),
+        (JobStatus.AwaitingPayment, "Waiting for payment", "A Tasker claimed it"),
         (JobStatus.InProgress, "In progress", "You paid"),
-        (JobStatus.Completed, "Done", "The Tasker has the money"),
+        (JobStatus.Completed, "Done", "Payment released"),
     ];
 
     private static string Summary(int moving, int waiting)

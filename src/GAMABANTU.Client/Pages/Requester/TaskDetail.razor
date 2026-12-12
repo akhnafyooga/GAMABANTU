@@ -57,9 +57,9 @@
                     case JobStatus.Open:
                         <div class="g-card dark">
                             <p class="g-card-title">Waiting for a Tasker</p>
-                            <p class="g-small g-muted">You don’t pay anything yet. We’ll tell you when someone takes it.</p>
+                            <p class="g-small g-muted">You don’t pay anything yet. We’ll tell you when someone claims it.</p>
                             <button type="button" class="g-btn ghost block g-mt-4" @onclick="() => cancelOpen = true">Cancel task</button>
-                            <div class="g-sandbox"><strong>Test</strong> Someone takes it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
+                            <div class="g-sandbox"><strong>Test</strong> Someone claims it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
                         </div>
                         break;
 
@@ -90,7 +90,7 @@
                         <div class="g-card done-card">
                             <span class="big-check"><Icon Name="check" Size="30" /></span>
                             <StatusBadge Status="task.Status" />
-                            <p class="g-small g-muted g-mt-3">@tasker.Name got @Fmt.Rp(task.Price)@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
+                            <p class="g-small g-muted g-mt-3">Payment released: @Fmt.Rp(task.Price) to @tasker.Name@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
                             <a class="g-btn ghost block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post this again</a>
                         </div>
                         <ReviewPanel Task="task" OtherId="@task.TaskerId" />
@@ -148,7 +148,7 @@
         <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => confirmOpen = false">Not yet</button>
     </Modal>
 
-    <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "Nobody can take it after this. You don’t pay anything." : $"{tasker.FirstName} won’t do it. You don’t pay anything.")">
+    <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "Nobody can claim it after this. You don’t pay anything." : $"{tasker.FirstName} won’t do it. You don’t pay anything.")">
         <label class="g-field">
             <span class="g-label">Reason</span>
             <select class="g-input" @bind="cancelReason">
@@ -191,7 +191,7 @@
     {
         await Market.ConfirmCompletionAsync(task!.Id);
         confirmOpen = false;
-        Toasts.Show($"{Market.PersonOf(task.TaskerId).FirstName} got the money. You can give stars below.");
+        Toasts.Show($"Payment released to {Market.PersonOf(task.TaskerId).FirstName}. You can give stars below.");
     }
 
     private async Task CancelTask()

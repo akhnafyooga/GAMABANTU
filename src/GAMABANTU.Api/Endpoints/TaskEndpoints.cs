@@ -39,7 +39,7 @@ public static class TaskEndpoints
         {
             if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             if (t.RequesterId != principal.UserId()) return NotRequester;
-            if (!TaskRules.CanEdit(t.ToDto())) return Conflict("Someone already took this task, so you can't change it.");
+            if (!TaskRules.CanEdit(t.ToDto())) return Conflict("Someone already claimed this task, so you can't change it.");
             if (Check(body) is { Count: > 0 } errors) return Results.ValidationProblem(errors);
 
             Apply(t, body);
@@ -81,12 +81,12 @@ public static class TaskEndpoints
             if (claimed == 0)
             {
                 return task.RequesterId == me.Id
-                    ? Forbidden("You can't take your own task.")
-                    : Conflict(task.TaskerId is null ? "This task is no longer available." : "Someone else took this task before you.");
+                    ? Forbidden("You can't claim your own task.")
+                    : Conflict(task.TaskerId is null ? "This task is no longer available." : "Someone else claimed this task before you.");
             }
 
-            Notify(db, me.Id, $"You took “{task.Title}”. We'll tell you when {First(task.Requester)} has paid.", $"jobs/{id}", NoticeKind.Claim);
-            Notify(db, task.RequesterId, $"{First(me)} took “{task.Title}”. Pay {Fmt.Rp(task.Price)} so {First(me)} can start.", $"tasks/{id}", NoticeKind.Claim);
+            Notify(db, me.Id, $"You claimed “{task.Title}”. We'll tell you when {First(task.Requester)} has paid.", $"jobs/{id}", NoticeKind.Claim);
+            Notify(db, task.RequesterId, $"{First(me)} claimed “{task.Title}”. Pay {Fmt.Rp(task.Price)} so {First(me)} can start.", $"tasks/{id}", NoticeKind.Claim);
             await db.SaveChangesAsync(ct);
             return Results.Ok(task.ToDto());
         });
@@ -95,14 +95,14 @@ public static class TaskEndpoints
         {
             if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             if (t.TaskerId is null || t.TaskerId != principal.UserId()) return NotTasker;
-            if (!TaskRules.CanRelease(t.ToDto())) return Conflict("The customer has paid, so you can't give this job back. Report a problem instead.");
+            if (!TaskRules.CanRelease(t.ToDto())) return Conflict("The requester has paid, so you can't give this job back. Report a problem instead.");
             if (Reason(body.Reason) is not { } reason) return Invalid("reason", "Choose a reason.");
 
             var tasker = t.Tasker;
             t.Status = JobStatus.Open;
             t.TaskerId = null;
             t.UpdatedAt = DateTime.UtcNow;
-            Notify(db, t.RequesterId, $"{First(tasker)} can't do “{t.Title}” ({reason}). Other Taskers can take it now.", $"tasks/{t.Id}", NoticeKind.Claim);
+            Notify(db, t.RequesterId, $"{First(tasker)} can't do “{t.Title}” ({reason}). Other Taskers can claim it now.", $"tasks/{t.Id}", NoticeKind.Claim);
             return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
         });
 
@@ -112,7 +112,7 @@ public static class TaskEndpoints
             if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             if (t.TaskerId is null || t.TaskerId != principal.UserId()) return NotTasker;
             if (!TaskRules.CanSubmitProof(t.ToDto()))
-                return Conflict(t.ProofSubmitted ? "You already sent photos for this job." : "You can send photos after the customer has paid.");
+                return Conflict(t.ProofSubmitted ? "You already sent photos for this job." : "You can send photos after the requester has paid.");
             if (!request.HasFormContentType) return Results.Problem("Send the photos as multipart/form-data.", statusCode: StatusCodes.Status415UnsupportedMediaType);
 
             var form = await request.ReadFormAsync(ct);
@@ -165,7 +165,7 @@ public static class TaskEndpoints
             t.UpdatedAt = now;
             // Withdrawals must skip payouts whose task has an open problem report.
             db.Payouts.Add(new PayoutEntity { UserId = t.TaskerId, TaskId = t.Id, Title = t.Title, Amount = t.Price, At = now });
-            Notify(db, t.RequesterId, $"{First(t.Tasker)} got the money for “{t.Title}”. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
+            Notify(db, t.RequesterId, $"Payment for “{t.Title}” was released to {First(t.Tasker)}. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
             Notify(db, t.TaskerId, $"{First(t.Requester)} confirmed “{t.Title}”. {Fmt.Rp(t.Price)} is in your earnings.", "earnings", NoticeKind.Payout);
             return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
         });
@@ -174,7 +174,7 @@ public static class TaskEndpoints
         {
             if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             var me = principal.UserId();
-            if (!IsParticipant(t, me)) return Forbidden("Only the customer and the Tasker can review this task.");
+            if (!IsParticipant(t, me)) return Forbidden("Only the requester and the Tasker can review this task.");
             if (!TaskRules.CanReview(t.ToDto())) return Conflict("You can give stars after the job is done.");
             if (body.Stars is < 1 or > 5) return Invalid("stars", "Choose 1 to 5 stars.");
             var comment = body.Comment?.Trim() ?? "";
@@ -203,9 +203,9 @@ public static class TaskEndpoints
         {
             if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             var me = principal.UserId()!;
-            if (!IsParticipant(t, me)) return Forbidden("Only the customer and the Tasker can report a problem with this task.");
+            if (!IsParticipant(t, me)) return Forbidden("Only the requester and the Tasker can report a problem with this task.");
             if (!TaskRules.CanReport(t.ToDto()))
-                return Conflict(t.ProblemReported ? "This task already has a problem report." : "You can report a problem after someone takes the task.");
+                return Conflict(t.ProblemReported ? "This task already has a problem report." : "You can report a problem after someone claims the task.");
             if (Reason(body.Reason) is not { } reason) return Invalid("reason", "Choose what went wrong.");
             var details = body.Details?.Trim() ?? "";
             if (details.Length is < TaskLimits.ReportDetailsMin or > TaskLimits.ReportDetailsMax) return Invalid("details", "Describe what happened.");

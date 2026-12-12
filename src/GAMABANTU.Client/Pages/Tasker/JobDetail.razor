@@ -47,19 +47,19 @@
                     <div class="g-card dark">
                         <p class="g-card-title">Want this job?</p>
                         <ul class="checks">
-                            <li><Icon Name="check" /> Only take it if you can really do it.</li>
+                            <li><Icon Name="check" /> Only claim it if you can really do it.</li>
                             <li><Icon Name="check" /> Don’t start until the app says @requester.FirstName has paid.</li>
                             <li><Icon Name="check" /> You get the money when @requester.FirstName confirms the job is done.</li>
                         </ul>
-                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Take this job · @Fmt.Rp(job.Price)</button>
-                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> You can use WhatsApp after the payment is in.</p>
+                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> You can use WhatsApp after the payment is verified.</p>
                     </div>
                 }
                 else if (!mine)
                 {
                     <div class="g-card">
-                        <p class="g-card-title">This job is taken</p>
-                        <p class="g-small g-muted">Another Tasker took it.</p>
+                        <p class="g-card-title">This job is already claimed</p>
+                        <p class="g-small g-muted">Another Tasker claimed it.</p>
                         <a class="g-btn block g-mt-4" href="find-jobs">Find other jobs</a>
                     </div>
                 }
@@ -114,14 +114,14 @@
         switch (result)
         {
             case ClaimResult.Claimed:
-                Toasts.Show($"You took the job. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
+                Toasts.Show($"You claimed the job. We'll tell you when {Market.PersonOf(job.RequesterId).FirstName} has paid.");
                 break;
             case ClaimResult.Taken:
-                Toasts.Show("Someone else took this job before you.", isError: true);
+                Toasts.Show("Someone else claimed this job before you.", isError: true);
                 Nav.NavigateTo("find-jobs");
                 break;
             default:
-                Toasts.Show("You can’t take this job anymore.", isError: true);
+                Toasts.Show("You can’t claim this job anymore.", isError: true);
                 break;
         }
     }
