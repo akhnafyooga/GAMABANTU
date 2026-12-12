@@ -8,7 +8,7 @@
 | Payments | Midtrans sandbox | Test payments |
 | Sign-in | Google Cloud | UGM Google accounts |
 
-Files marked 🔨 don't exist yet. They come in step 9 of [07](07-backend-build.md).
+Files marked 🔨 don't exist yet. They come in step 10 of [07](07-backend-build.md).
 
 ---
 
@@ -100,7 +100,7 @@ ENTRYPOINT ["dotnet", "GAMABANTU.Api.dll"]
 
 The API must listen on `PORT`. Add a `.dockerignore` too (`bin`, `obj`, `.git`, `*.db`, `proofs`).
 
-These files are drafts. They get tested in step 9.
+These files are drafts. They get tested in step 10.
 
 ### 🔨 `netlify.toml` (repository root)
 

@@ -249,7 +249,7 @@ One step at a time. Each step is built, tested, shown with screenshots, and then
 
 Screens come first, in the browser demo, because they can be seen and changed cheaply. The parts behind them follow.
 
-Every step follows the motion rules in [04, section 12](04-frontend-guidelines.md#12-motion). Step 5 also adds loading skeletons, because that is when real waiting starts.
+Every step follows the motion rules in [04, section 12](04-frontend-guidelines.md#12-motion). Step 6 also adds loading skeletons, because that is when real waiting starts.
 
 **Screens**
 
@@ -257,20 +257,21 @@ Every step follows the motion rules in [04, section 12](04-frontend-guidelines.m
 |---|---|---|---|
 | 1 | In-app chat, WhatsApp removed (section 5) | A chat for each task, on phone and laptop | Both sides can send and read messages; no WhatsApp left on the site |
 | 2 | Step guide ([06](06-step-guide.md)) | One box that says whose turn it is | Every row in its tables is tested |
-| 3 | The full flow ([09](09-flow.md)) | Cancel, late, fix and refund screens | Every row in 09, section 3 has a passing test |
-| 4 | Onboarding and student card ([10](10-trust.md)) | The four short screens | An unchecked account can't post or claim |
+| 3 | Real map with "Use my location" (section 10) | Your place on a map, saved with the task | Works with location allowed, refused and unavailable; strangers never get the exact pin |
+| 4 | The full flow ([09](09-flow.md)) | Cancel, late, fix and refund screens | Every row in 09, section 3 has a passing test |
+| 5 | Onboarding and student card ([10](10-trust.md)) | The four short screens | An unchecked account can't post or claim |
 
 **Behind the screens**
 
 | # | Step | What you will see | Done when |
 |---|---|---|---|
-| 5 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
-| 6 | Chat, notifications and earnings in the API; WhatsApp number removed from it | Messages between two accounts | Strangers can't read a chat |
-| 7 | Photos and login keys in Supabase (section 9), and photos in chat | Photos still there after a restart | Strangers can't open a photo |
-| 8 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
-| 9 | Deploy ([08](08-deployment.md)) | The site online | The step 5 test passes online |
+| 6 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
+| 7 | Chat, notifications and earnings in the API; WhatsApp number removed from it | Messages between two accounts | Strangers can't read a chat |
+| 8 | Photos and login keys in Supabase (section 9), and photos in chat | Photos still there after a restart | Strangers can't open a photo |
+| 9 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
+| 10 | Deploy ([08](08-deployment.md)) | The site online | The step 6 test passes online |
 
-Steps 1 to 4 need no accounts. Real Google, Supabase and Midtrans keys are needed from step 5 on.
+Steps 1 to 5 need no accounts. Real Google, Supabase and Midtrans keys are needed from step 6 on.
 
 ---
 
@@ -300,3 +301,53 @@ This way a failed photo is retried alone, and the form never loses its text.
 - Today: 2 photos, only for finished work, saved in a local folder.
 - `IProofStore` becomes `IPhotoStore`, with a local folder for development and Supabase online.
 - Old endpoint `GET /tasks/{id}/proof/{file}` is replaced by `GET /photos/{id}`.
+
+---
+
+## 10. Map
+
+Today the map is a drawing with 10 fixed places. This replaces it with a real one.
+
+### What it does
+
+- **Posting:** press "Use my location" and the pin goes there. Or tap the map, or drag the pin.
+- The address is filled in by itself and can be edited. A short note helps: "blue gate, 2nd floor".
+- **Saved with the task**, and the last place is offered next time.
+- **Find jobs:** a list or a map of open jobs, with the distance from you, if you share your location.
+- **After payment:** the Tasker sees the exact pin and a button that opens directions in Google Maps.
+
+### Who sees what
+
+| When | Who | Sees |
+|---|---|---|
+| Before payment | Everyone, the Tasker too | Area name and a circle of about 300 m |
+| After payment | The Tasker on this job | Exact pin, address and note |
+| After the task is done | The Tasker | Area name only |
+
+The API never sends the exact pin to anyone else. Hiding it only on the screen is not enough.
+
+### Location rules
+
+- Ask only when someone presses "Use my location", never when the page opens.
+- Take the location once. No tracking in the background.
+- A Tasker's own location stays on their phone. It is only used to work out distances.
+- The "Your data" page must say all of this before the step is done.
+
+### Backup plans
+
+| Problem | What happens |
+|---|---|
+| Location refused | The map opens at UGM. Tap to place the pin. |
+| Location is off by a lot | Show the circle of doubt and ask to drag the pin |
+| Map doesn't load | Choose from the list of places, like today |
+| Address not found | Type it. The pin still counts. |
+| Pin far outside Yogyakarta | Ask to check it. The task can't be posted. |
+
+### How
+
+- **Leaflet** with **OpenStreetMap**: free, no key and no card. Google Maps needs a billing account.
+- This adds one JavaScript library, kept in our own files.
+- Location comes from the browser itself. It needs HTTPS online; localhost works too.
+- Addresses come from OpenStreetMap's search (Nominatim), one request per pin, through our API once it is connected. The free servers are for light use, so check their limits before going online.
+- New task fields: latitude, longitude, address, note, area name.
+- The "© OpenStreetMap" credit must stay on the map.
