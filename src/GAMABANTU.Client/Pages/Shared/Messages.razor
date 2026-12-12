@@ -33,7 +33,14 @@
                         {
                             <li @key="m.Id" class="chat-msg @(m.SenderId == Me ? "mine" : null)">
                                 <span class="g-sr-only">@(m.SenderId == Me ? "You" : other.FirstName):</span>
-                                <span class="chat-text">@m.Text</span>
+                                @if (m.Photo is { } sentPhoto)
+                                {
+                                    <button type="button" class="g-photo chat-photo" aria-label="See the photo large" @onclick="() => (large, largeOpen) = (sentPhoto, true)"><img src="@sentPhoto" alt="" /></button>
+                                }
+                                @if (m.Text.Length > 0)
+                                {
+                                    <span class="chat-text">@m.Text</span>
+                                }
                                 <span class="g-xs g-muted">@m.At.ToString("HH.mm")</span>
                             </li>
                         }
@@ -43,14 +50,32 @@
 
             @if (ChatRules.CanWrite(task))
             {
+                @if (photo is not null)
+                {
+                    <div class="chat-preview">
+                        <img src="@photo" alt="The photo you are about to send" />
+                        <button type="button" class="g-btn ghost sm" disabled="@sending" @onclick="() => photo = null"><Icon Name="x" Size="16" /> Remove</button>
+                    </div>
+                }
+                @if (photoError is not null)
+                {
+                    <p class="g-error chat-error" role="alert"><Icon Name="alert" Size="14" /> @photoError</p>
+                }
                 <form class="chat-form" @onsubmit="Send">
+                    @if (ChatRules.CanSendPhoto(task))
+                    {
+                        <label class="chat-add" title="Add a photo">
+                            <InputFile @key="picked" accept="image/*" OnChange="Pick" class="file" disabled="@(reading || sending)" aria-label="Add a photo" />
+                            <Icon Name="camera" Size="22" />
+                        </label>
+                    }
                     <label class="g-sr-only" for="chat-text">Message</label>
-                    <input id="chat-text" class="g-input" autocomplete="off" maxlength="@ChatRules.MaxLength" placeholder="Write a message" @bind="text" @bind:event="oninput" />
-                    <button type="submit" class="g-btn primary" disabled="@(sending || string.IsNullOrWhiteSpace(text))">Send</button>
+                    <input id="chat-text" class="g-input" autocomplete="off" maxlength="@ChatRules.MaxLength" placeholder="@(photo is null ? "Write a message" : "Add a few words (optional)")" @bind="text" @bind:event="oninput" />
+                    <button type="submit" class="g-btn primary" disabled="@(!CanSend)">@(sending ? "Sending…" : "Send")</button>
                 </form>
                 @if (task.Status == JobStatus.AwaitingPayment)
                 {
-                    <p class="g-hint chat-note">Phone numbers are hidden until the task is paid.</p>
+                    <p class="g-hint chat-note">Phone numbers are hidden until the task is paid. You can send photos after that too.</p>
                 }
                 <p class="g-hint chat-note">Support can read this chat when one of you reports a problem.</p>
                 @if (Sandbox.CanReset)
@@ -64,6 +89,8 @@
             }
         </section>
     </AppPage>
+
+    <Modal @bind-Open="largeOpen" Title="Photo"><img class="chat-large" src="@large" alt="Photo from the chat" /></Modal>
 }
 else if (Account.SignedIn)
 {
@@ -77,10 +104,13 @@ else if (Account.SignedIn)
     private Person? other;
     private string? taskerId;
     private string text = "";
-    private bool loaded, sending;
+    private string? photo, photoError, large;
+    private bool loaded, sending, reading, largeOpen;
+    private int picked; // A new file box each time, so the same photo can be chosen again.
     private Timer? timer;
 
     private IReadOnlyList<ChatMessage> messages => Chat.Thread(TaskId);
+    private bool CanSend => !sending && !reading && (photo is not null || !string.IsNullOrWhiteSpace(text));
     private string TaskHref => task!.RequesterId == Me ? $"tasks/{TaskId}" : $"jobs/{TaskId}";
 
     protected override void OnInitialized()
@@ -127,10 +157,23 @@ else if (Account.SignedIn)
 
     private async Task Send()
     {
-        if (sending || string.IsNullOrWhiteSpace(text)) return;
+        if (!CanSend) return;
         sending = true;
         var sent = text;
-        if (await Chat.SendAsync(TaskId, sent) && text == sent) text = ""; // Keeps what was typed while it was on its way.
+        if (await Chat.SendAsync(TaskId, sent, photo))
+        {
+            photo = null;
+            if (text == sent) text = ""; // Keeps what was typed while it was on its way.
+        }
         sending = false;
+    }
+
+    private async Task Pick(InputFileChangeEventArgs e)
+    {
+        (reading, photoError) = (true, null);
+        (var chosen, photoError) = await PhotoReader.ReadAsync(e.File);
+        photo = chosen ?? photo;
+        reading = false;
+        picked++;
     }
 }

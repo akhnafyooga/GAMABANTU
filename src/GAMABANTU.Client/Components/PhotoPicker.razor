@@ -1,5 +1,4 @@
 @inherits ComponentBase
-@using Microsoft.JSInterop
 
 @* The one photo box: take or choose a photo, see it, remove it. *@
 <div class="box">
@@ -37,27 +36,11 @@
 
     private async Task Add(InputFileChangeEventArgs e)
     {
-        error = null;
-        if (!e.File.ContentType.StartsWith("image/")) { error = "That isn’t a photo. Use a JPG or PNG."; return; }
-        loading = true;
-        try
-        {
-            // Made smaller before it is kept. The browser never answers for a format it can't read, so don't wait forever.
-            var resized = await e.File.RequestImageFileAsync("image/jpeg", 900, 900).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
-            await using var stream = resized.OpenReadStream(maxAllowedSize: 3 * 1024 * 1024);
-            using var ms = new MemoryStream();
-            await stream.CopyToAsync(ms);
-            var photo = $"data:image/jpeg;base64,{Convert.ToBase64String(ms.ToArray())}";
-            if (Value.Contains(photo)) error = "You already added that photo.";
-            else await ValueChanged.InvokeAsync([.. Value, photo]);
-        }
-        catch (Exception ex) when (ex is TimeoutException or JSException or IOException)
-        {
-            error = "We can’t open that photo. Use a JPG or PNG.";
-        }
-        finally
-        {
-            loading = false;
-        }
+        (loading, error) = (true, null);
+        (var photo, error) = await PhotoReader.ReadAsync(e.File);
+        loading = false;
+        if (photo is null) return;
+        if (Value.Contains(photo)) error = "You already added that photo.";
+        else await ValueChanged.InvokeAsync([.. Value, photo]);
     }
 }

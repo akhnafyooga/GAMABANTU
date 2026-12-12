@@ -122,6 +122,38 @@ public sealed class ChatAndEarningsTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(1, Assert.Single((await StateAsync(requester)).Chats).Count);
     }
 
+    private const string Photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+    private static Task<HttpResponseMessage> ShowAsync(HttpClient client, int id, string photo, string text = "") => client.PostJsonAsync(Url(id), new MessageRequest(text, photo));
+
+    [Fact]
+    public async Task Photos_work_after_payment_and_only_the_two_people_can_open_them()
+    {
+        var (requester, tasker, id) = await ClaimedAsync();
+        Assert.Equal(HttpStatusCode.Conflict, (await ShowAsync(tasker, id, Photo)).StatusCode);
+        await PayAsync(requester, id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ShowAsync(tasker, id, "data:image/png;base64,aGVsbG8=")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ShowAsync(tasker, id, "/api/tasks/1/photos/secret.png")).StatusCode);
+        await OkAsync(ShowAsync(tasker, id, Photo)); // No words needed.
+
+        var message = Assert.Single(await ReadAsync(requester, id));
+        Assert.Equal("", message.Text);
+        var opened = await requester.GetAsync(message.Photo, Ct);
+        Assert.True(opened.Headers.CacheControl!.NoCache); // Asks again each time, so a shared laptop doesn't show it to the next person.
+        var again = new HttpRequestMessage(HttpMethod.Get, message.Photo);
+        again.Headers.IfNoneMatch.Add(opened.Headers.ETag!);
+        Assert.Equal(HttpStatusCode.NotModified, (await requester.SendAsync(again, Ct)).StatusCode);
+        await OkAsync(tasker.GetAsync(message.Photo, Ct));
+        var stranger = await factory.StudentAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(message.Photo, Ct)).StatusCode);
+        Assert.False((await factory.CreateClient().GetAsync(message.Photo, Ct)).IsSuccessStatusCode);
+
+        var support = await factory.SignInAsync("support@ugm.ac.id", "Sari Support");
+        Assert.Equal(HttpStatusCode.NotFound, (await support.GetAsync(message.Photo!.Replace("/api/", "/api/support/"), Ct)).StatusCode); // No report, no look.
+        await ActAsync(requester, id, FlowAction.Report, new FlowInput("Something else", "This is not my desk"));
+        var seen = Assert.Single((await support.GetJsonAsync<SupportCase>($"/api/support/tasks/{id}")).Messages);
+        await OkAsync(support.GetAsync(seen.Photo, Ct));
+    }
+
     [Fact]
     public async Task Withdrawing_needs_a_bank_account_and_works_once()
     {

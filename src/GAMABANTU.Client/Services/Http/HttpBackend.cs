@@ -299,9 +299,9 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JSException) { } // The next try is seconds away.
     }
 
-    public async Task<bool> SendAsync(int taskId, string text)
+    public async Task<bool> SendAsync(int taskId, string text, string? photo = null)
     {
-        var no = await SendAsync(HttpMethod.Post, $"api/tasks/{taskId}/messages", new MessageRequest(text), async content =>
+        var no = await SendAsync(HttpMethod.Post, $"api/tasks/{taskId}/messages", new MessageRequest(text, photo), async content =>
         {
             var sent = (await content.ReadFromJsonAsync<ChatMessage>(Json))!;
             var thread = Thread(taskId);

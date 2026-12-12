@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Flow;
+using GAMABANTU.Api.Storage;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,14 +26,22 @@ public static class ChatEndpoints
             return Results.Ok(newest);
         });
 
-        chat.MapPost("", async (int id, MessageRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
+        chat.MapPost("", async (int id, MessageRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
         {
             var me = principal.UserId()!;
             if (await FindAsync(db, id, me, ct) is not { } t) return Replies.NotFound("We can’t find this chat.");
             if (!ChatRules.CanWrite(t)) return Replies.Conflict("This task is over, so you can’t send new messages.");
-            if (ChatRules.Clean(body.Text, t.Status) is not { } text) return Replies.Invalid($"Write 1 to {ChatRules.MaxLength} letters.");
+            if (ChatRules.Clean(body.Text, t.Status, body.Photo is not null) is not { } text) return Replies.Invalid($"Write 1 to {ChatRules.MaxLength} letters.");
 
-            var message = new ChatMessage { TaskId = id, TaskerId = t.TaskerId!, SenderId = me, Text = text, At = DateTime.UtcNow };
+            string? photo = null;
+            if (body.Photo is not null)
+            {
+                if (!ChatRules.CanSendPhoto(t)) return Replies.Conflict("You can send photos after the task is paid.");
+                if (TaskPhotos.Read(body.Photo) is not { } image) return Replies.Invalid(TaskPhotos.NotAPhoto);
+                photo = TaskPhotos.LinkTo(id, await store.SaveAsync(id.ToString(), image.Bytes, image.Extension, ct));
+            }
+
+            var message = new ChatMessage { TaskId = id, TaskerId = t.TaskerId!, SenderId = me, Text = text, Photo = photo, At = DateTime.UtcNow };
             db.Messages.Add(message);
 
             // One notification per chat until it is read, however many messages come in.
