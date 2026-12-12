@@ -5,7 +5,7 @@
 @if (Account.User is { Onboarded: true } user)
 {
     var posts = Market.MyRequests;
-    var moving = posts.Count(t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress);
+    var moving = posts.Count(t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress or JobStatus.Checking or JobStatus.OnHold);
     var waiting = posts.Count(t => t.Status == JobStatus.Open);
 
     <AppPage Title="@($"Hi, {user.FirstName}")" Subtitle="@Summary(moving, waiting)">
@@ -13,14 +13,24 @@
             <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a>
         </Actions>
         <ChildContent>
-            <YourTurn Tasks="posts" />
+            @if (Payments.RefundsWithoutAccount is { Count: > 0 } refunds)
+            {
+                <section class="g-card g-section refund">
+                    <div>
+                        <h2 class="g-card-title">@Fmt.Rp(refunds.Sum(r => r.Amount)) goes back to you</h2>
+                        <p class="g-small g-muted">You paid by bank transfer. Tell us which account to send it to.</p>
+                    </div>
+                    <button type="button" class="g-btn" @onclick="() => accountOpen = true"><Icon Name="bank" /> Add your bank account</button>
+                </section>
+            }
+            <YourTurn Tasks="posts.Where(t => t.Status != JobStatus.Cancelled)" />
 
             @if (posts.Any())
             {
                 <section class="g-section pipeline" aria-label="Your tasks by step">
-                    @foreach (var (status, label, note) in stages)
+                    @foreach (var (statuses, label, note) in stages)
                     {
-                        var count = posts.Count(t => t.Status == status);
+                        var count = posts.Count(t => statuses.Contains(t.Status));
                         <div class="stage @(count > 0 ? "has" : null)">
                             <span class="count">@count</span>
                             <span class="name">@label</span>
@@ -61,15 +71,21 @@
             </section>
         </ChildContent>
     </AppPage>
+
+    <Modal @bind-Open="accountOpen" Title="Where should we send your money?" Subtitle="Refunds go to this account.">
+        <PayoutAccountForm Saved="() => accountOpen = false" />
+    </Modal>
 }
 
 @code {
-    private static readonly (JobStatus Status, string Label, string Note)[] stages =
+    private bool accountOpen;
+
+    private static readonly (JobStatus[] Statuses, string Label, string Note)[] stages =
     [
-        (JobStatus.Open, "Waiting for a Tasker", "Nobody claimed it yet"),
-        (JobStatus.AwaitingPayment, "Waiting for payment", "A Tasker claimed it"),
-        (JobStatus.InProgress, "In progress", "You paid"),
-        (JobStatus.Completed, "Done", "Payment released"),
+        ([JobStatus.Open], "Waiting for a Tasker", "Nobody claimed it yet"),
+        ([JobStatus.AwaitingPayment], "Waiting for payment", "A Tasker claimed it"),
+        ([JobStatus.InProgress, JobStatus.Checking, JobStatus.OnHold], "In progress", "You paid"),
+        ([JobStatus.Completed], "Done", "Payment released"),
     ];
 
     private static string Summary(int moving, int waiting)

@@ -1,0 +1,23 @@
+@inherits ComponentBase
+
+@* Shows sent photos. Tap one to see it large. *@
+@if (Photos.Count > 0)
+{
+    <div class="grid">
+        @foreach (var (photo, i) in Photos.Select((p, i) => (p, i)))
+        {
+            <button type="button" class="g-photo" aria-label="See photo @(i + 1) large: @Caption" @onclick="() => Show(photo)"><img src="@photo" alt="" /></button>
+        }
+    </div>
+    <Modal @bind-Open="open" Title="@Caption"><img class="large" src="@large" alt="@Caption" /></Modal>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Photos { get; set; } = [];
+    [Parameter] public string Caption { get; set; } = "Photo";
+
+    private bool open;
+    private string? large;
+
+    private void Show(string photo) => (large, open) = (photo, true);
+}

@@ -1,0 +1,62 @@
+@inherits ComponentBase
+@using Microsoft.JSInterop
+
+@* The one photo box: take or choose a photo, see it, remove it. *@
+<div class="box">
+    @foreach (var (photo, i) in Value.Select((p, i) => (p, i)))
+    {
+        <div class="g-photo slot" @key="photo">
+            <img src="@photo" alt="Photo @(i + 1)" />
+            <button type="button" class="remove" aria-label="Remove photo @(i + 1)" @onclick="() => Remove(i)"><Icon Name="x" Size="16" /></button>
+        </div>
+    }
+    @if (Value.Count < TaskLimits.PhotosMax)
+    {
+        <label class="g-photo add @(Value.Count == 0 ? "wide" : null)">
+            <InputFile accept="image/*" OnChange="Add" class="file" disabled="@loading" aria-label="@Label" />
+            <Icon Name="camera" Size="22" />
+            <span class="g-small">@(loading ? "Loading…" : Value.Count == 0 ? Label : "Add another")</span>
+        </label>
+    }
+</div>
+@if (error is not null)
+{
+    <p class="g-error g-mt-2" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+}
+
+@code {
+    [Parameter] public List<string> Value { get; set; } = [];
+    [Parameter] public EventCallback<List<string>> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Add a photo";
+
+    private bool loading;
+    private string? error;
+
+    private Task Remove(int index) => ValueChanged.InvokeAsync([.. Value.Where((_, i) => i != index)]);
+
+    private async Task Add(InputFileChangeEventArgs e)
+    {
+        error = null;
+        if (!e.File.ContentType.StartsWith("image/")) { error = "That isn’t a photo. Use a JPG or PNG."; return; }
+        loading = true;
+        try
+        {
+            // Made smaller before it is kept. The browser never answers for a format it can't read, so don't wait forever.
+            var resized = await e.File.RequestImageFileAsync("image/jpeg", 900, 900).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+            await using var stream = resized.OpenReadStream(maxAllowedSize: 3 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var photo = $"data:image/jpeg;base64,{Convert.ToBase64String(ms.ToArray())}";
+            if (Value.Contains(photo)) error = "You already added that photo.";
+            else await ValueChanged.InvokeAsync([.. Value, photo]);
+        }
+        catch (Exception ex) when (ex is TimeoutException or JSException or IOException)
+        {
+            error = "We can’t open that photo. Use a JPG or PNG.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

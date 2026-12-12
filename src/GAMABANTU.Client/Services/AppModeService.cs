@@ -39,7 +39,7 @@ public sealed class AppModeService
         Changed?.Invoke();
     }
 
-    /// <param name="path">Base-relative path without query, e.g. "my-jobs/3/proof".</param>
+    /// <param name="path">Base-relative path without query, e.g. "tasks/3".</param>
     public void SyncWithPath(string path)
     {
         if (RequesterRoutes.Any(r => Matches(path, r))) Set(AppMode.Requester);

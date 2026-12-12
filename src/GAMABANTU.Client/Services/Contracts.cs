@@ -40,22 +40,18 @@ public interface IMarketplaceService
     IEnumerable<Review> ReviewsOf(string personId);
     RatingSummary RatingOf(string personId);
     Review? MyReviewFor(int taskId);
-    int HeldInEscrow { get; }
     /// <summary>The place of my last posted task, offered again for the next one.</summary>
     Place? LastPlace { get; }
 
     Task<TaskItem> PostTaskAsync(TaskDraft draft);
     Task UpdateTaskAsync(int id, TaskDraft draft);
-    Task CancelAsync(int id, string reason);
     Task<ClaimResult> ClaimAsync(int id);
-    Task ReleaseAsync(int id, string reason);
-    Task SubmitProofAsync(int id, IReadOnlyList<string> photos, string note);
-    Task ConfirmCompletionAsync(int id);
+    /// <summary>Every other step of the flow. Null when it worked, or a sentence that says why not.</summary>
+    Task<string?> ActAsync(int id, FlowAction action, FlowInput? input = null);
     Task ReviewAsync(int taskId, int stars, string comment);
-    Task ReportProblemAsync(int taskId, string reason, string details);
 }
 
-public enum ClaimResult { Claimed, Taken, NotAvailable }
+public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore }
 
 /// <summary>/api/tasks/{id}/messages. One chat per task and Tasker.</summary>
 public interface IChatService
@@ -69,8 +65,14 @@ public interface IChatService
 /// <summary>/api/payments (Midtrans). The webhook moves the task to In progress.</summary>
 public interface IPaymentService
 {
-    Task<CheckoutSession> StartCheckoutAsync(int taskId, PayMethod method, string? bank);
+    /// <summary>Null when the task can't be paid any more.</summary>
+    Task<CheckoutSession?> StartCheckoutAsync(int taskId, PayMethod method, string? bank);
     CheckoutSession? Session(string id);
+    /// <summary>The code that is still open, so closing the window doesn't lose it.</summary>
+    CheckoutSession? OpenSession(int taskId);
+    Task StopCheckoutAsync(string id);
+    /// <summary>Refunds that wait for my bank account.</summary>
+    IReadOnlyList<Refund> RefundsWithoutAccount { get; }
 }
 
 /// <summary>/api/notifications</summary>
@@ -98,11 +100,11 @@ public interface IEarningsService
 public interface ISandbox
 {
     bool Enabled { get; }
-    Task SimulateClaimAsync(int taskId);
     Task SettleCheckoutAsync(string sessionId);
-    Task SimulateProofAsync(int taskId);
     Task SimulateReplyAsync(int taskId);
-    Task SimulateRequesterPaidAsync(int taskId);
-    Task SimulateRequesterConfirmedAsync(int taskId);
+    /// <summary>What the other person, support or the clock could do with my task right now.</summary>
+    IReadOnlyList<SandboxMove> MovesFor(int taskId);
     Task ResetAsync();
 }
+
+public sealed record SandboxMove(string Label, Func<Task> Run);

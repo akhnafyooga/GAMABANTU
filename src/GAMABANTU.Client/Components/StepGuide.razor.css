@@ -3,6 +3,8 @@
 h2 { margin-top: var(--gb-sp-2); font-family: var(--gb-font-display); font-size: 28px; font-weight: 600; line-height: 1.15; }
 .text { margin-top: var(--gb-sp-2); font-size: 15px; line-height: 1.5; }
 
+.clock { display: flex; align-items: center; gap: var(--gb-sp-2); margin-top: var(--gb-sp-3); font-size: 14px; }
+
 /* Buttons sit side by side on laptops and stack on phones. Small links go under them. */
 .guide ::deep .guide-buttons { display: flex; flex-wrap: wrap; gap: var(--gb-sp-3); margin-top: var(--gb-sp-5); }
 .guide ::deep .guide-links { display: flex; flex-wrap: wrap; gap: var(--gb-sp-2) var(--gb-sp-5); margin-top: var(--gb-sp-4); }

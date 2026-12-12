@@ -1,0 +1,37 @@
+@inherits AppComponent
+
+@* Everything that was sent as proof: before, after, what wasn't right, and the fix. *@
+<div class="proof">
+    @if (Task.Photos.Count > 0)
+    {
+        <div><p class="label">Before</p><PhotoGrid Photos="Task.Photos" Caption="Before" /></div>
+    }
+    @if (Task.ProofSubmitted)
+    {
+        <div>
+            <p class="label">After</p>
+            <PhotoGrid Photos="Task.ProofPhotos" Caption="After" />
+            @if (Task.ProofNote.Length > 0) { <p class="note">“@Task.ProofNote”</p> }
+        </div>
+    }
+    @if (Task.FixUsed)
+    {
+        <div>
+            <p class="label">What isn’t right</p>
+            <PhotoGrid Photos="Task.FixPhotos" Caption="What isn’t right" />
+            <p class="note">“@Task.FixMessage”</p>
+        </div>
+    }
+    @if (Task.FixedPhotos.Count > 0 || Task.FixedNote.Length > 0)
+    {
+        <div>
+            <p class="label">After the fix</p>
+            <PhotoGrid Photos="Task.FixedPhotos" Caption="After the fix" />
+            @if (Task.FixedNote.Length > 0) { <p class="note">“@Task.FixedNote”</p> }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+}

@@ -36,12 +36,14 @@
 
     private string Hidden => Task.Status is JobStatus.Open or JobStatus.AwaitingPayment
         ? "The Tasker gets the exact place after payment."
+        : Task.Status == JobStatus.OnHold ? "The exact place is hidden until the problem is solved."
+        : Task.Status == JobStatus.Cancelled ? "The exact place is hidden again because the job is cancelled."
         : "The exact place is hidden again because the job is done.";
 
     private string Shared => Task.Status switch
     {
         JobStatus.Open or JobStatus.AwaitingPayment => "Only you see the exact place until you pay.",
-        JobStatus.InProgress => $"{Market.PersonOf(Task.TaskerId).FirstName} can see the exact place.",
+        JobStatus.InProgress or JobStatus.Checking => $"{Market.PersonOf(Task.TaskerId).FirstName} can see the exact place.",
         _ => "Only you see the exact place.",
     };
 

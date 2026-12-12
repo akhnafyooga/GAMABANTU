@@ -41,9 +41,20 @@
                     <span class="g-label">Where</span>
                     <PlacePicker @bind-Value="place" Last="Market.LastPlace" />
                 </div>
+
+                <div class="g-field">
+                    <span class="g-label">Photos (optional)</span>
+                    <PhotoPicker @bind-Value="photos" Label="Add a photo of the room or the item" />
+                    <span class="g-hint">Everyone can see these. Don’t show faces, keys or house numbers.</span>
+                </div>
             </div>
 
             <div class="g-stack side">
+                <div class="g-card">
+                    <span class="g-label">Needed by</span>
+                    <div class="g-mt-3"><DayPicker @bind-Value="neededBy" Invalid="@errors.ContainsKey("day")" /></div>
+                    <p class="g-hint g-mt-3">The last day the job can be done.</p>
+                </div>
                 <div class="g-card">
                     <label class="g-field">
                         <span class="g-label">How much you will pay</span>
@@ -69,6 +80,7 @@
                     <dl class="g-kv-list">
                         <div class="g-kv"><dt>Category</dt><dd>@Catalog.Of(category).Name</dd></div>
                         <div class="g-kv"><dt>Where</dt><dd>@(place?.Area ?? "Not chosen yet")</dd></div>
+                        <div class="g-kv"><dt>Needed by</dt><dd>@(neededBy is { } day ? Fmt.Date(day) : "Not chosen yet")</dd></div>
                         <div class="g-kv"><dt>You pay</dt><dd>@Fmt.Rp(price)</dd></div>
                     </dl>
                     <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay after someone claims it.</p>
@@ -107,6 +119,8 @@
     private string details = "";
     private Place? place;
     private int price = 50_000;
+    private DateOnly? neededBy = TaskFlow.Today(DateTime.Now).AddDays(3);
+    private List<string> photos = [];
     private bool saving;
     private Dictionary<string, string> errors = [];
 
@@ -156,6 +170,8 @@
         details = t.Details;
         place = t.Place;
         price = t.Price;
+        photos = [.. t.Photos];
+        if (editing is not null) neededBy = t.NeededBy;
     }
 
     private void PickCategory(Category c)
@@ -177,11 +193,12 @@
         if (details.Trim().Length < 10) errors["details"] = "Write a bit more about what needs to be done.";
         if (place is null) errors["location"] = "Choose a place.";
         else if (!PlaceRules.InRange(place.Point)) errors["location"] = "The place is too far from Yogyakarta. Check the pin.";
+        if (TaskFlow.DayProblem(neededBy, DateTime.Now) is { } dayProblem) errors["day"] = $"Needed by: {char.ToLowerInvariant(dayProblem[0])}{dayProblem[1..]}";
         if (price < Catalog.MinPrice) errors["price"] = $"The price must be at least {Fmt.Rp(Catalog.MinPrice)}.";
         if (errors.Count > 0) return;
 
         saving = true;
-        var draft = new TaskDraft(title, details, category, place!.Area, price, place);
+        var draft = new TaskDraft(title, details, category, place!.Area, price, place, neededBy, photos);
         if (editing is not null)
         {
             await Market.UpdateTaskAsync(editing.Id, draft);

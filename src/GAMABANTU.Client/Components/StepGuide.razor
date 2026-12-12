@@ -6,6 +6,10 @@
         <p class="turn @(Guide.YourTurn ? "yours" : null)">@Guide.Header</p>
         <h2>@Guide.Title</h2>
         <p class="g-muted text">@Guide.Text</p>
+        @if (Guide.Clock is not null)
+        {
+            <p class="clock"><Icon Name="clock" Size="15" /> @Guide.Clock</p>
+        }
         @ChildContent
     </div>
 

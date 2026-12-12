@@ -39,22 +39,24 @@
                             <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location · for @Market.PersonOf(job.RequesterId).Name</span>
                         </p>
                         <StepLine Task="job" />
-                        <JobActions Job="job" Compact="true" />
+                        <FlowPanel Task="job" Compact="true" OnPick="a => dialog!.OpenAsync(job, a)" />
                     </article>
                 }
             </div>
         </ChildContent>
     </AppPage>
+    <FlowDialog @ref="dialog" />
 }
 
 @code {
     private static readonly (string Key, string Label, Func<TaskItem, bool> Match)[] filters =
     [
         ("all", "All", _ => true),
-        ("active", "Active", t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress),
-        ("done", "Done", t => t.Status == JobStatus.Completed),
+        ("active", "Active", t => t.Status is not (JobStatus.Completed or JobStatus.Cancelled)),
+        ("done", "Done", t => t.Status is JobStatus.Completed or JobStatus.Cancelled),
     ];
 
+    private FlowDialog? dialog;
     private string filter = "all";
 
     protected override void OnInitialized()

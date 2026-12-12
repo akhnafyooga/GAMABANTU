@@ -10,6 +10,13 @@ Three rules keep it free of dead ends:
 2. Both people always have **a way out**.
 3. If nobody does anything, **the clock decides**.
 
+**Built so far:** the table in `TaskFlow.cs`, all screens and all clocks, in the demo. Still to come:
+
+- The API uses the same table, and the website handles being offline (section 5): step 6.
+- Photos in chat: step 8.
+- Real payments, automatic refunds, and what happens when Midtrans is down or a refund fails: step 9.
+- Support has no inbox yet. Until then its decisions are buttons in the test panel.
+
 ---
 
 ## 1. The whole flow

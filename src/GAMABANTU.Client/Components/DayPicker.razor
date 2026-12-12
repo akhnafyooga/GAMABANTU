@@ -1,0 +1,26 @@
+@inherits ComponentBase
+
+@* A day in Jakarta time: quick choices, or any day from the calendar. *@
+<div class="g-chips" role="group" aria-label="Quick choices">
+    @foreach (var (label, days) in choices)
+    {
+        var day = Today.AddDays(days);
+        <button type="button" class="g-chip @(Value == day ? "active" : null)" aria-pressed="@(Value == day ? "true" : "false")" @onclick="() => ValueChanged.InvokeAsync(day)">@label</button>
+    }
+</div>
+<input class="g-input g-mt-3" type="date" aria-label="Day" min="@Iso(Today)" max="@Iso(Today.AddDays(FlowTimes.MaxDaysAhead))"
+       value="@(Value is { } v ? Iso(v) : "")" @onchange="Pick" aria-invalid="@(Invalid ? "true" : null)" />
+
+@code {
+    [Parameter] public DateOnly? Value { get; set; }
+    [Parameter] public EventCallback<DateOnly?> ValueChanged { get; set; }
+    [Parameter] public bool Invalid { get; set; }
+
+    private static readonly (string, int)[] choices = [("Today", 0), ("Tomorrow", 1), ("In 3 days", 3), ("In a week", 7)];
+
+    private static DateOnly Today => TaskFlow.Today(DateTime.Now);
+    private static string Iso(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    private Task Pick(ChangeEventArgs e) =>
+        ValueChanged.InvokeAsync(DateOnly.TryParseExact(e.Value?.ToString(), "yyyy-MM-dd", out var day) ? day : null);
+}

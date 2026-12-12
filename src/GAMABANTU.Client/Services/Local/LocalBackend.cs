@@ -16,7 +16,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     private const string Me = IMarketplaceService.Me;
 
     private Snapshot data = SeedData.Create();
-    private readonly Dictionary<string, CheckoutSession> sessions = [];
+    private bool clockRuns;
 
     public event Action? Changed;
 
@@ -31,13 +31,51 @@ public sealed class LocalBackend(IJSRuntime js) :
             var json = await js.InvokeAsync<string?>("localStorage.getItem", StorageKey);
             if (!string.IsNullOrEmpty(json) && JsonSerializer.Deserialize<Snapshot>(json) is { } saved) data = saved;
             // Data saved before the map existed has only a place name.
-            foreach (var t in data.Tasks) SeedData.AddPlace(t);
+            foreach (var t in data.Tasks)
+            {
+                SeedData.AddPlace(t);
+                SeedData.AddFlow(t);
+            }
         }
         catch (Exception ex) when (ex is JSException or JsonException)
         {
             data = SeedData.Create();
         }
         Ready = true;
+        await RunClocksAsync();
+        if (!clockRuns) _ = KeepClocksRunningAsync();
+    }
+
+    private async Task KeepClocksRunningAsync()
+    {
+        clockRuns = true;
+        while (true)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(30));
+            await RunClocksAsync();
+        }
+    }
+
+    /// <summary>Runs every clock that is due and sends the reminders. Any visit does this for all tasks, like the API will.</summary>
+    private async Task RunClocksAsync()
+    {
+        var changed = false;
+        foreach (var t in data.Tasks.ToList())
+        {
+            var requester = t.RequesterId == Me;
+            if (TaskFlow.RunClock(t, DateTime.Now) is { } action)
+            {
+                AfterMove(t, action, t.TaskerId);
+                changed = true;
+            }
+            else if (TaskFlow.ReminderDue(t, DateTime.Now))
+            {
+                t.RemindedAt = DateTime.Now;
+                if (requester && FlowNotices.Reminder(t, PersonOf(t.TaskerId).FirstName) is { } n) AddNotice(n.Text, $"tasks/{t.Id}", n.Kind);
+                changed = true;
+            }
+        }
+        if (changed) await CommitAsync();
     }
 
     private async Task CommitAsync()
@@ -55,10 +93,78 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     private int NextId() => ++data.LastId;
 
+    private void AddNotice(string text, string href, NoticeKind kind) =>
+        data.Notices.Add(new Notice { Id = NextId(), Text = text, Href = href, Kind = kind, At = DateTime.Now });
+
     private Task NotifyAsync(string text, string href, NoticeKind kind)
     {
-        data.Notices.Add(new Notice { Id = NextId(), Text = text, Href = href, Kind = kind, At = DateTime.Now });
+        AddNotice(text, href, kind);
         return CommitAsync();
+    }
+
+    // ------------------------------------------------------------------ the flow
+
+    /// <summary>Moves a task and does everything that follows from it. Returns the reason when it isn't allowed.</summary>
+    private string? Move(TaskItem t, FlowAction action, string by, FlowInput? input = null)
+    {
+        var tasker = t.TaskerId; // Giving a job back clears it.
+        if (TaskFlow.Do(t, action, by, DateTime.Now, input) is { } problem) return problem;
+        if (action is FlowAction.Report or FlowAction.Answer && input is not null)
+        {
+            data.Reports.Add(new ProblemReport { Id = NextId(), TaskId = t.Id, FromId = by, Reason = action == FlowAction.Answer ? "Answer" : input.Reason, Details = input.Text.Trim(), Photos = input.PhotoList, At = DateTime.Now });
+        }
+        if (by != Me) AfterMove(t, action, tasker ?? t.TaskerId);
+        else MoveMoney(t, action);
+        return null;
+    }
+
+    /// <summary>Someone else, support or a clock moved the task: move the money and tell me.</summary>
+    private void AfterMove(TaskItem t, FlowAction action, string? tasker)
+    {
+        MoveMoney(t, action);
+        var requester = t.RequesterId == Me;
+        if (!requester && tasker != Me) return;
+        var other = requester ? tasker is null ? "The Tasker" : PersonOf(tasker).FirstName : PersonOf(t.RequesterId).FirstName;
+        if (FlowNotices.For(action, t, requester, other) is not { } n) return;
+        var href = requester ? $"tasks/{t.Id}" : t.TaskerId != Me ? "find-jobs" : action == FlowAction.Confirm ? "earnings" : $"jobs/{t.Id}";
+        AddNotice(n.Text, href, n.Kind);
+    }
+
+    private void MoveMoney(TaskItem t, FlowAction action)
+    {
+        if (t.Status == JobStatus.Completed && t.TaskerId == Me && action != FlowAction.Report)
+        {
+            data.Payouts.Add(new Payout { Id = NextId(), Title = t.Title, Amount = t.Price, At = DateTime.Now });
+        }
+        if (t.Status == JobStatus.Cancelled && t.Money == Money.Refunded && t.RequesterId == Me) AddRefund(t, t.Refund!.Value);
+    }
+
+    private void AddRefund(TaskItem t, RefundState state)
+    {
+        data.Refunds.Add(new Refund { Id = NextId(), TaskId = t.Id, Title = t.Title, Amount = t.Price, State = state, At = DateTime.Now });
+        if (state == RefundState.NeedsAccount && data.User?.Payout is not null) SendRefunds();
+    }
+
+    /// <summary>Refunds that waited for a bank account can go out now.</summary>
+    private void SendRefunds()
+    {
+        foreach (var r in data.Refunds.Where(r => r.State == RefundState.NeedsAccount)) SetRefund(r, RefundState.OnItsWay);
+    }
+
+    private void SetRefund(Refund r, RefundState state)
+    {
+        r.State = state;
+        if (Find(r.TaskId) is { Refund: not null } t) t.Refund = state;
+    }
+
+    public async Task<string?> ActAsync(int id, FlowAction action, FlowInput? input = null)
+    {
+        await RunClocksAsync();
+        if (Find(id) is not { } t) return "We can’t find this task.";
+        if (Move(t, action, Me, input) is { } problem) return problem;
+        await CommitAsync();
+        if (action == FlowAction.AskOther) _ = AutoClaimLaterAsync(id);
+        return null;
     }
 
     // ------------------------------------------------------------------ IAccountService
@@ -98,6 +204,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     {
         if (data.User is null) return Task.CompletedTask;
         data.User.Payout = account;
+        SendRefunds();
         return CommitAsync();
     }
 
@@ -139,8 +246,6 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public Review? MyReviewFor(int taskId) => data.Reviews.FirstOrDefault(r => r.TaskId == taskId && r.FromId == Me);
 
-    public int HeldInEscrow => MyRequests.Where(t => t.Status == JobStatus.InProgress).Sum(t => t.Price);
-
     public Place? LastPlace => data.LastPlace;
 
     public async Task<TaskItem> PostTaskAsync(TaskDraft draft)
@@ -170,60 +275,26 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.Place = d.Place;
         data.LastPlace = d.Place ?? data.LastPlace;
         t.Price = d.Price;
-    }
-
-    public Task CancelAsync(int id, string reason)
-    {
-        if (Find(id) is not { } t || t.RequesterId != Me || !TaskRules.CanCancel(t)) return Task.CompletedTask;
-        t.Status = JobStatus.Cancelled;
-        t.CancelReason = reason;
-        t.UpdatedAt = DateTime.Now;
-        return CommitAsync();
+        t.NeededBy = d.NeededBy ?? TaskFlow.Today(DateTime.Now).AddDays(3);
+        t.Photos = [.. d.Photos ?? []];
     }
 
     public async Task<ClaimResult> ClaimAsync(int id)
     {
-        if (Find(id) is not { Status: JobStatus.Open } t || t.RequesterId == Me) return ClaimResult.NotAvailable;
-        t.UpdatedAt = DateTime.Now;
-        t.Status = JobStatus.AwaitingPayment;
+        await RunClocksAsync();
+        if (Find(id) is not { } t) return ClaimResult.NotAvailable;
+        if (t.Status == JobStatus.AwaitingPayment) return ClaimResult.Taken;
+        if (t.PastTaskers.Contains(Me)) return ClaimResult.LeftBefore;
+        if (data.Tasks.Count(x => x.TaskerId == Me && x.Status == JobStatus.AwaitingPayment) >= TaskFlow.MaxUnpaidClaims) return ClaimResult.TooMany;
         if (t.LosesClaimRace)
         {
-            t.TaskerId = "other";
+            Move(t, FlowAction.Claim, "other");
             await CommitAsync();
             return ClaimResult.Taken;
         }
-        t.TaskerId = Me;
-        await NotifyAsync($"You claimed “{t.Title}”. We’ll tell you when {PersonOf(t.RequesterId).FirstName} has paid.", $"jobs/{t.Id}", NoticeKind.Claim);
+        if (Move(t, FlowAction.Claim, Me) is not null) return ClaimResult.NotAvailable;
+        await CommitAsync();
         return ClaimResult.Claimed;
-    }
-
-    public Task ReleaseAsync(int id, string reason)
-    {
-        if (Find(id) is not { } t || t.TaskerId != Me || !TaskRules.CanRelease(t)) return Task.CompletedTask;
-        // Back to the feed for someone else; the requester hasn't paid anything.
-        t.TaskerId = null;
-        t.Status = JobStatus.Open;
-        t.UpdatedAt = DateTime.Now;
-        return CommitAsync();
-    }
-
-    public Task SubmitProofAsync(int id, IReadOnlyList<string> photos, string note)
-    {
-        if (Find(id) is not { } t || t.TaskerId != Me || !TaskRules.CanSubmitProof(t)) return Task.CompletedTask;
-        t.ProofPhotos = [.. photos];
-        t.ProofNote = note.Trim();
-        t.ProofSubmitted = true;
-        t.UpdatedAt = DateTime.Now;
-        return CommitAsync();
-    }
-
-    public Task ConfirmCompletionAsync(int id)
-    {
-        if (Find(id) is not { } t || t.RequesterId != Me || !TaskRules.CanConfirm(t)) return Task.CompletedTask;
-        t.Status = JobStatus.Completed;
-        t.CompletedAt = DateTime.Now;
-        t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"Payment for “{t.Title}” was released to {PersonOf(t.TaskerId).FirstName}. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
     }
 
     public Task ReviewAsync(int taskId, int stars, string comment)
@@ -233,15 +304,6 @@ public sealed class LocalBackend(IJSRuntime js) :
         if (to is null) return Task.CompletedTask;
         data.Reviews.Add(new Review { Id = NextId(), TaskId = taskId, FromId = Me, ToId = to, Stars = Math.Clamp(stars, 1, 5), Comment = comment.Trim(), At = DateTime.Now });
         return CommitAsync();
-    }
-
-    public Task ReportProblemAsync(int taskId, string reason, string details)
-    {
-        if (Find(taskId) is not { } t) return Task.CompletedTask;
-        t.ProblemReported = true;
-        data.Reports.Add(new ProblemReport { Id = NextId(), TaskId = taskId, Reason = reason, Details = details.Trim(), At = DateTime.Now });
-        var href = t.RequesterId == Me ? $"tasks/{t.Id}" : $"jobs/{t.Id}";
-        return NotifyAsync($"We saved your report about “{t.Title}”.", href, NoticeKind.Support);
     }
 
     // ------------------------------------------------------------------ IChatService
@@ -268,13 +330,15 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     // ------------------------------------------------------------------ IPaymentService
 
-    public Task<CheckoutSession> StartCheckoutAsync(int taskId, PayMethod method, string? bank)
+    public async Task<CheckoutSession?> StartCheckoutAsync(int taskId, PayMethod method, string? bank)
     {
-        var t = Find(taskId) ?? throw new InvalidOperationException("Task not found.");
+        await RunClocksAsync();
+        if (Find(taskId) is not { } t || !TaskFlow.CanStartCheckout(t, Me, DateTime.Now)) return null;
+        if (OpenSession(taskId) is { } open) return open;
         var session = new CheckoutSession
         {
             Id = $"GB-{taskId}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
-            TaskId = taskId, Method = method, Bank = method == PayMethod.VirtualAccount ? bank ?? "BCA" : null,
+            TaskId = taskId, TaskerId = t.TaskerId, Method = method, Bank = method == PayMethod.VirtualAccount ? bank ?? "BCA" : null,
             Amount = t.Price, ExpiresAt = DateTime.Now + Catalog.CheckoutWindow, Status = CheckoutStatus.Pending,
         };
         if (method == PayMethod.VirtualAccount)
@@ -282,16 +346,31 @@ public sealed class LocalBackend(IJSRuntime js) :
             var prefix = session.Bank switch { "BCA" => "3935", "BNI" => "8808", "BRI" => "2626", _ => "8900" };
             session.VaNumber = $"{prefix} 0812 {taskId:0000} {t.Price / 1000 % 10000:0000}";
         }
-        sessions[session.Id] = session;
-        return Task.FromResult(session);
+        data.Checkouts.Add(session);
+        t.CheckoutUntil = session.ExpiresAt;
+        await CommitAsync();
+        return session;
     }
 
     public CheckoutSession? Session(string id)
     {
-        if (!sessions.TryGetValue(id, out var s)) return null;
+        if (data.Checkouts.FirstOrDefault(s => s.Id == id) is not { } s) return null;
         if (s.Status == CheckoutStatus.Pending && DateTime.Now > s.ExpiresAt) s.Status = CheckoutStatus.Expired;
         return s;
     }
+
+    public CheckoutSession? OpenSession(int taskId) =>
+        data.Checkouts.Where(s => s.TaskId == taskId && s.TaskerId == Find(taskId)?.TaskerId).Select(s => Session(s.Id)).FirstOrDefault(s => s!.Status == CheckoutStatus.Pending);
+
+    public Task StopCheckoutAsync(string id)
+    {
+        if (Session(id) is not { Status: CheckoutStatus.Pending } s) return Task.CompletedTask;
+        s.Status = CheckoutStatus.Expired;
+        if (Find(s.TaskId) is { } t) t.CheckoutUntil = null;
+        return CommitAsync();
+    }
+
+    public IReadOnlyList<Refund> RefundsWithoutAccount => [.. data.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
 
     // ------------------------------------------------------------------ INotificationService
 
@@ -333,35 +412,102 @@ public sealed class LocalBackend(IJSRuntime js) :
     private async Task AutoClaimLaterAsync(int id)
     {
         await Task.Delay(TimeSpan.FromSeconds(12));
-        await SimulateClaimAsync(id);
+        await PlayAsync(id, FlowAction.Claim, SomeTasker(id));
     }
 
-    public Task SimulateClaimAsync(int taskId)
+    /// <summary>A student who may still claim the task.</summary>
+    private string SomeTasker(int id) => new[] { "raka", "salsa", "bayu", "nadia" }.First(p => Find(id)?.PastTaskers.Contains(p) is not true || p == "nadia");
+
+    public async Task SettleCheckoutAsync(string sessionId)
     {
-        if (Find(taskId) is not { Status: JobStatus.Open } t || t.RequesterId != Me) return Task.CompletedTask;
-        t.TaskerId = "raka";
-        t.Status = JobStatus.AwaitingPayment;
-        t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"Raka claimed “{t.Title}”. Pay {Fmt.Rp(t.Price)} so Raka can start.", $"tasks/{t.Id}", NoticeKind.Claim);
+        if (Session(sessionId) is not { } s || Find(s.TaskId) is not { } t) return;
+        switch (TaskFlow.PaymentArrived(t, s, DateTime.Now))
+        {
+            case PaymentResult.Ignored:
+                return;
+            case PaymentResult.Started:
+                AddNotice($"Payment verified for “{t.Title}”. {PersonOf(t.TaskerId).FirstName} can start.", $"tasks/{t.Id}", NoticeKind.Payment);
+                break;
+            default:
+                AddRefund(t, TaskFlow.FirstRefundState(s.Method));
+                AddNotice($"Your payment for “{t.Title}” came in too late. {Fmt.Rp(t.Price)} goes back to you.", $"tasks/{t.Id}", NoticeKind.Payment);
+                break;
+        }
+        await CommitAsync();
     }
 
-    public Task SettleCheckoutAsync(string sessionId)
+    public IReadOnlyList<SandboxMove> MovesFor(int taskId)
     {
-        if (Session(sessionId) is not { Status: CheckoutStatus.Pending } s || Find(s.TaskId) is not { Status: JobStatus.AwaitingPayment } t) return Task.CompletedTask;
-        s.Status = CheckoutStatus.Paid;
-        t.Status = JobStatus.InProgress;
-        t.PaidAt = DateTime.Now;
-        t.PaidWith = s.Method;
-        t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"Payment verified for “{t.Title}”. {PersonOf(t.TaskerId).FirstName} can start.", $"tasks/{t.Id}", NoticeKind.Payment);
+        if (Find(taskId) is not { } t) return [];
+        var now = DateTime.Now;
+        var requester = t.RequesterId == Me;
+        var otherId = requester ? t.TaskerId ?? SomeTasker(taskId) : t.RequesterId;
+        var other = PersonOf(otherId).FirstName;
+        var moves = new List<SandboxMove>();
+        foreach (var action in Enum.GetValues<FlowAction>())
+        {
+            if (TaskFlow.Can(t, action, otherId, now) && !(requester && action == FlowAction.Pay) && t.Status != JobStatus.Completed) moves.Add(new($"{other}: {MoveName(action, t)}", () => PlayAsync(taskId, action, otherId)));
+            else if (TaskFlow.Can(t, action, TaskFlow.Support, now)) moves.Add(new($"Support: {MoveName(action, t)}", () => PlayAsync(taskId, action, TaskFlow.Support)));
+        }
+        if (t.Status == JobStatus.InProgress && t.DoneAt is null && !TaskFlow.IsLate(t, now)) moves.Add(new("The last day is over", () => MakeLateAsync(t)));
+        if (TaskFlow.NextClock(t) is { } clock) moves.Add(new("Nobody answers, time runs out", () => PlayAsync(taskId, clock.Action, TaskFlow.Clock)));
+        if (requester && t.Status is not (JobStatus.AwaitingPayment or JobStatus.InProgress) && data.Checkouts.LastOrDefault(s => s.TaskId == taskId && s.Status != CheckoutStatus.Paid) is { } old)
+            moves.Add(new("The old payment comes in late", () => SettleCheckoutAsync(old.Id)));
+        if (data.Refunds.LastOrDefault(r => r.TaskId == taskId && r.State == RefundState.OnItsWay) is { } refund)
+            moves.Add(new("The refund arrives", () => { SetRefund(refund, RefundState.Sent); return CommitAsync(); }));
+        return moves;
     }
 
-    public Task SimulateProofAsync(int taskId)
+    private static string MoveName(FlowAction action, TaskItem t) => action switch
     {
-        if (Find(taskId) is not { Status: JobStatus.InProgress } t || t.ProofSubmitted) return Task.CompletedTask;
-        t.ProofSubmitted = true;
-        t.ProofNote = "It’s done. Please check the photos.";
-        return NotifyAsync($"{PersonOf(t.TaskerId).FirstName} sent photos for “{t.Title}”. Look at them, then confirm the job is done.", $"tasks/{t.Id}", NoticeKind.Proof);
+        FlowAction.Claim => "claims it",
+        FlowAction.Pay => "pays",
+        FlowAction.GiveBack => "gives it back",
+        FlowAction.AskOther => "wants another Tasker",
+        FlowAction.Cancel => "cancels",
+        FlowAction.Arrive => "types in the arrival code",
+        FlowAction.NobodyHere => "says nobody is there",
+        FlowAction.ImHere => "says they’re coming",
+        FlowAction.Done => t.FixAskedAt is null ? "is done" : "sends the fix",
+        FlowAction.GiveUp => "can’t do it",
+        FlowAction.AskCancel => "asks to cancel",
+        FlowAction.KeepTask => "wants to keep it",
+        FlowAction.AgreeCancel => "agrees to cancel",
+        FlowAction.RefundLate => "takes the money back",
+        FlowAction.MoreTime => "gives more time",
+        FlowAction.Confirm => "confirms",
+        FlowAction.AskFix => "asks for a fix",
+        FlowAction.Report => "reports a problem",
+        FlowAction.Answer => "tells their side",
+        FlowAction.Solved => "says it’s solved",
+        FlowAction.SupportRefund => "refund",
+        FlowAction.SupportPay => "pay the Tasker",
+        _ => "continue the job",
+    };
+
+    private Task MakeLateAsync(TaskItem t)
+    {
+        t.NeededBy = TaskFlow.Today(DateTime.Now).AddDays(-1);
+        return RunClocksAsync();
+    }
+
+    private Task PlayAsync(int taskId, FlowAction action, string by)
+    {
+        if (Find(taskId) is not { } t) return Task.CompletedTask;
+        var text = action switch
+        {
+            FlowAction.Done when t.FixAskedAt is not null => "I fixed it. Sorry about that.",
+            FlowAction.Done => "It’s done. Please check.",
+            FlowAction.AskFix => "The floor under the desk is still dirty.",
+            _ => "This isn’t what we agreed.",
+        };
+        var input = new FlowInput("Something came up", text, [SeedData.DemoPhoto(action == FlowAction.Done ? "Finished work" : "Photo")], TaskFlow.Today(DateTime.Now).AddDays(2), t.ArrivalCode);
+        if (Move(t, action, by, input) is not null) return Task.CompletedTask;
+        if (action == FlowAction.Confirm && t.TaskerId == Me)
+        {
+            data.Reviews.Add(new Review { Id = NextId(), TaskId = t.Id, FromId = t.RequesterId, ToId = Me, Stars = 5, Comment = "Quick and careful. Thank you!", At = DateTime.Now });
+        }
+        return CommitAsync();
     }
 
     public Task SimulateReplyAsync(int taskId)
@@ -372,32 +518,11 @@ public sealed class LocalBackend(IJSRuntime js) :
         return NotifyAsync($"New message from {PersonOf(sender).FirstName} about “{t.Title}”.", $"messages/{taskId}", NoticeKind.Info);
     }
 
-    public Task SimulateRequesterPaidAsync(int taskId)
-    {
-        if (Find(taskId) is not { Status: JobStatus.AwaitingPayment } t || t.TaskerId != Me) return Task.CompletedTask;
-        t.Status = JobStatus.InProgress;
-        t.PaidAt = DateTime.Now;
-        t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"{PersonOf(t.RequesterId).FirstName} paid {Fmt.Rp(t.Price)} for “{t.Title}”. You can start.", $"jobs/{t.Id}", NoticeKind.Payment);
-    }
-
-    public Task SimulateRequesterConfirmedAsync(int taskId)
-    {
-        if (Find(taskId) is not { Status: JobStatus.InProgress } t || t.TaskerId != Me) return Task.CompletedTask;
-        t.Status = JobStatus.Completed;
-        t.CompletedAt = DateTime.Now;
-        t.UpdatedAt = DateTime.Now;
-        data.Payouts.Add(new Payout { Id = NextId(), Title = t.Title, Amount = t.Price, At = DateTime.Now });
-        data.Reviews.Add(new Review { Id = NextId(), TaskId = t.Id, FromId = t.RequesterId, ToId = Me, Stars = 5, Comment = "Quick and careful. Thank you!", At = DateTime.Now });
-        return NotifyAsync($"{PersonOf(t.RequesterId).FirstName} confirmed “{t.Title}” and left you 5 stars. {Fmt.Rp(t.Price)} is in your earnings.", "earnings", NoticeKind.Payout);
-    }
-
     public Task ResetAsync()
     {
         var user = data.User;
         data = SeedData.Create();
         data.User = user;
-        sessions.Clear();
         return CommitAsync();
     }
 
@@ -412,6 +537,8 @@ public sealed class LocalBackend(IJSRuntime js) :
         public List<Payout> Payouts { get; set; } = [];
         public List<Review> Reviews { get; set; } = [];
         public List<ProblemReport> Reports { get; set; } = [];
+        public List<CheckoutSession> Checkouts { get; set; } = [];
+        public List<Refund> Refunds { get; set; } = [];
         public Place? LastPlace { get; set; }
         public int LastId { get; set; }
     }

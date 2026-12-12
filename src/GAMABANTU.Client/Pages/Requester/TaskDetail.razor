@@ -8,13 +8,9 @@
     <AppPage BackHref="my-posts" BackLabel="My tasks">
         <div class="g-head">
             <div>
-                @if (task.ProblemReported)
-                {
-                    <p class="g-mb-3"><span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span></p>
-                }
                 <h1 class="g-title">@task.Title</h1>
                 <p class="g-small g-muted g-mt-2">
-                    <Icon Name="pin" Size="14" /> @task.Location · Posted @Fmt.Ago(task.CreatedAt)@(task.UpdatedAt is { } u && task.Status == JobStatus.Open ? $" · edited {Fmt.Ago(u)}" : "")
+                    <Icon Name="pin" Size="14" /> @task.Location · Posted @Fmt.Ago(task.CreatedAt)@(task.UpdatedAt is { } u && task.Status == JobStatus.Open ? $" · edited {Fmt.Ago(u)}" : "")@(task.NeededBy is { } day ? $" · Needed by {Fmt.Date(day)}" : "")
                 </p>
             </div>
             <span class="g-price lg">@Fmt.Rp(task.Price)</span>
@@ -23,50 +19,7 @@
         <div class="g-split">
             <div class="g-stack">
                 <StepGuide Guide="Market.GuideFor(task)">
-                    @switch (task.Status)
-                    {
-                        case JobStatus.Open:
-                            <div class="guide-links">
-                                <a class="g-link" href="post-task?edit=@task.Id">Edit task</a>
-                                <button type="button" class="g-link" @onclick="() => cancelOpen = true">Cancel task</button>
-                            </div>
-                            <div class="g-sandbox"><strong>Test</strong> Someone claims it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
-                            break;
-
-                        case JobStatus.AwaitingPayment:
-                            <div class="guide-buttons">
-                                <button type="button" class="g-btn primary lg" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
-                                <MessageLink Task="task" Class="ghost lg" />
-                            </div>
-                            <div class="guide-links">
-                                <button type="button" class="g-link" @onclick="() => cancelOpen = true">Cancel task</button>
-                            </div>
-                            break;
-
-                        case JobStatus.InProgress when task.ProofSubmitted:
-                            <div class="g-mt-4"><ProofGallery Task="task" /></div>
-                            @if (!string.IsNullOrEmpty(task.ProofNote))
-                            {
-                                <p class="g-notice grey g-quote g-mt-3">“@task.ProofNote”</p>
-                            }
-                            <div class="guide-buttons">
-                                <button type="button" class="g-btn primary lg" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
-                                <MessageLink Task="task" Class="ghost lg" />
-                            </div>
-                            break;
-
-                        case JobStatus.InProgress:
-                            <div class="guide-buttons"><MessageLink Task="task" Class="lg" /></div>
-                            <div class="guide-links">
-                                <button type="button" class="g-link" @onclick="() => confirmOpen = true">It’s already done</button>
-                            </div>
-                            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">Pretend @tasker.FirstName sent photos</button></div>
-                            break;
-
-                        default:
-                            <div class="guide-buttons"><a class="g-btn ghost" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post this again</a></div>
-                            break;
-                    }
+                    <FlowPanel Task="task" OnPick="a => dialog!.OpenAsync(task, a)" OnPay="() => payOpen = true" OnAccount="() => accountOpen = true" />
                 </StepGuide>
 
                 @if (task.Status == JobStatus.Completed)
@@ -81,16 +34,13 @@
 
                 <PlaceCard Task="task" />
 
-                @if (task.ProofSubmitted && task.Status == JobStatus.Completed)
+                @if (task.ProofSubmitted && task.Status is (JobStatus.Completed or JobStatus.Cancelled))
                 {
-                    <div class="g-card">
-                        <p class="g-card-title">Photos from @tasker.FirstName</p>
-                        <ProofGallery Task="task" />
-                        @if (!string.IsNullOrEmpty(task.ProofNote))
-                        {
-                            <p class="g-notice grey g-quote g-mt-3">“@task.ProofNote”</p>
-                        }
-                    </div>
+                    <div class="g-card"><p class="g-card-title">Photos and notes</p><TaskProof Task="task" /></div>
+                }
+                else if (task.Photos.Count > 0 && !task.ProofSubmitted)
+                {
+                    <div class="g-card"><p class="g-card-title">Your photos</p><PhotoGrid Photos="task.Photos" Caption="Before" /></div>
                 }
             </div>
 
@@ -104,14 +54,6 @@
                     }
                 }
 
-                @if (TaskRules.CanReport(task))
-                {
-                    <button type="button" class="g-link danger g-self-center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
-                }
-                else if (task.ProblemReported)
-                {
-                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem. Don’t confirm the job until it’s solved.</p>
-                }
             </aside>
         </div>
     </AppPage>
@@ -121,33 +63,10 @@
         <PaymentModal Task="task" @bind-Open="payOpen" />
     }
 
-    <ReportProblemModal Task="task" @bind-Open="reportOpen" />
+    <FlowDialog @ref="dialog" />
 
-    <Modal @bind-Open="confirmOpen" Title="Is the job done?" Subtitle="The Tasker gets the money. You can’t undo this.">
-        @if (task.ProofSubmitted)
-        {
-            <ProofGallery Task="task" />
-        }
-        <dl class="g-kv-list boxed g-mt-4">
-            <div class="g-kv"><dt>Paid to</dt><dd>@tasker.Name</dd></div>
-            <div class="g-kv"><dt>Amount</dt><dd>@Fmt.Rp(task.Price)</dd></div>
-        </dl>
-        <button type="button" class="g-btn lg block g-mt-5" @onclick="Confirm">Yes, it’s done</button>
-        <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => confirmOpen = false">Not yet</button>
-    </Modal>
-
-    <Modal @bind-Open="cancelOpen" Title="Cancel this task?" Subtitle="@(task.Status == JobStatus.Open ? "Nobody can claim it after this. You don’t pay anything." : $"{tasker.FirstName} won’t do it. You don’t pay anything.")">
-        <label class="g-field">
-            <span class="g-label">Reason</span>
-            <select class="g-input" @bind="cancelReason">
-                @foreach (var r in reasons)
-                {
-                    <option value="@r">@r</option>
-                }
-            </select>
-        </label>
-        <button type="button" class="g-btn danger lg block g-mt-5" @onclick="CancelTask">Yes, cancel</button>
-        <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => cancelOpen = false">Keep it</button>
+    <Modal @bind-Open="accountOpen" Title="Where should we send your money?" Subtitle="@($"We send {Fmt.Rp(task.Price)} back to this account.")">
+        <PayoutAccountForm Saved="() => accountOpen = false" />
     </Modal>
 }
 
@@ -155,11 +74,9 @@
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "pay")] public int? Pay { get; set; }
 
-    private static readonly string[] reasons = ["I don't need it anymore", "I found help elsewhere", "I posted the wrong details", "Other"];
-
     private TaskItem? task;
-    private bool payOpen, confirmOpen, cancelOpen, reportOpen;
-    private string cancelReason = reasons[0];
+    private FlowDialog? dialog;
+    private bool payOpen, accountOpen;
 
     protected override void OnInitialized()
     {
@@ -173,19 +90,5 @@
         if (task is null) { Nav.NavigateTo("not-found", replace: true); return; }
         if (task.RequesterId != Me) { Nav.NavigateTo($"jobs/{Id}", replace: true); return; }
         if (Pay == 1 && TaskRules.CanPay(task)) payOpen = true;
-    }
-
-    private async Task Confirm()
-    {
-        await Market.ConfirmCompletionAsync(task!.Id);
-        confirmOpen = false;
-        Toasts.Show($"Payment released to {Market.PersonOf(task.TaskerId).FirstName}. You can give stars below.");
-    }
-
-    private async Task CancelTask()
-    {
-        await Market.CancelAsync(task!.Id, cancelReason);
-        cancelOpen = false;
-        Toasts.Show("Task cancelled. You didn’t pay anything.");
     }
 }

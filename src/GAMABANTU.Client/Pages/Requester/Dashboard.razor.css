@@ -1,3 +1,5 @@
+.refund { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--gb-sp-4); }
+
 /* Posts by lifecycle step. The steps are a real sequence, so they sit on one track. */
 .pipeline {
     position: relative;

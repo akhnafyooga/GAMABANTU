@@ -1,0 +1,17 @@
+.box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gb-sp-3); }
+.slot { position: relative; animation: photo-in var(--gb-dur-enter) var(--gb-ease); }
+@keyframes photo-in { from { opacity: 0; transform: scale(0.96); } }
+
+.remove {
+    position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px;
+    border: 0; border-radius: 50%; background: rgba(17, 17, 17, 0.75); color: #fff; cursor: pointer;
+}
+
+.add {
+    position: relative; border: 1.5px dashed var(--gb-line-strong); background: var(--gb-surface-2); text-align: center; cursor: pointer;
+    transition: background-color var(--gb-dur) var(--gb-ease);
+}
+.add.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 96px; }
+.add:hover { background: var(--gb-sunken); }
+.add:focus-within { outline: 2px solid var(--gb-ink); outline-offset: 2px; }
+.add ::deep .file { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }

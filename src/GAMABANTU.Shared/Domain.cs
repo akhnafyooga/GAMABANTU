@@ -2,8 +2,13 @@ namespace GAMABANTU.Shared;
 
 public enum Category { Cleaning, Pets, Delivery, Tutoring, Custom }
 
-/// <summary>Task lifecycle: Open → Awaiting payment → In progress → Completed (or Cancelled).</summary>
-public enum JobStatus { Open, AwaitingPayment, InProgress, Completed, Cancelled }
+/// <summary>Task lifecycle: Open → Awaiting payment → In progress → Checking → Completed, with On hold and Cancelled on the side. See <see cref="TaskFlow"/>.</summary>
+public enum JobStatus { Open, AwaitingPayment, InProgress, Completed, Cancelled, Checking, OnHold }
+
+/// <summary>Where the price of a task is right now.</summary>
+public enum Money { None, Held, Paid, Refunded }
+
+public enum RefundState { NeedsAccount, OnItsWay, Sent }
 
 public enum StartMode { Requester, Tasker, Both }
 
@@ -89,6 +94,57 @@ public sealed class TaskItem
     public bool LosesClaimRace { get; set; }
     public string? CancelReason { get; set; }
     public bool ProblemReported { get; set; }
+
+    // The flow. Only TaskFlow changes these.
+
+    /// <summary>The last day the job can be done, in Jakarta time.</summary>
+    public DateOnly? NeededBy { get; set; }
+    /// <summary>"Before" photos from the requester. Everyone who can see the task sees them.</summary>
+    public List<string> Photos { get; set; } = [];
+    public Money Money { get; set; }
+    public RefundState? Refund { get; set; }
+    public DateTime? ClaimedAt { get; set; }
+    /// <summary>Taskers who left or were replaced. They can't claim this task again.</summary>
+    public List<string> PastTaskers { get; set; } = [];
+    /// <summary>A payment code is open until then, so the task can't close before it.</summary>
+    public DateTime? CheckoutUntil { get; set; }
+
+    /// <summary>Four digits only the requester sees. The Tasker types them in when they meet.</summary>
+    public string ArrivalCode { get; set; } = "";
+    public DateTime? ArrivedAt { get; set; }
+    public DateTime? NobodyHereAt { get; set; }
+    public List<string> NobodyHerePhotos { get; set; } = [];
+
+    public DateTime? DoneAt { get; set; }
+    public DateTime? CancelAskedAt { get; set; }
+    public DateTime? FixAskedAt { get; set; }
+    /// <summary>A fix can be asked for once.</summary>
+    public bool FixUsed { get; set; }
+    public string FixMessage { get; set; } = "";
+    public List<string> FixPhotos { get; set; } = [];
+    public string FixedNote { get; set; } = "";
+    public List<string> FixedPhotos { get; set; } = [];
+
+    public DateTime? HeldAt { get; set; }
+    public JobStatus? HeldFrom { get; set; }
+    /// <summary>The person who reported the problem.</summary>
+    public string? HeldBy { get; set; }
+    public bool HeldAnswered { get; set; }
+
+    /// <summary>What finished or cancelled the task.</summary>
+    public FlowAction? EndedWith { get; set; }
+    public DateTime? RemindedAt { get; set; }
+}
+
+/// <summary>Money on its way back to the person who paid.</summary>
+public sealed class Refund
+{
+    public int Id { get; set; }
+    public int TaskId { get; set; }
+    public string Title { get; set; } = "";
+    public int Amount { get; set; }
+    public RefundState State { get; set; }
+    public DateTime At { get; set; }
 }
 
 /// <summary>A rating left after a completed task. Requesters rate Taskers and Taskers rate requesters.</summary>
@@ -108,6 +164,8 @@ public sealed class CheckoutSession
 {
     public string Id { get; set; } = "";
     public int TaskId { get; set; }
+    /// <summary>The Tasker this payment is for. If another one has the task by the time it arrives, it goes back.</summary>
+    public string? TaskerId { get; set; }
     public PayMethod Method { get; set; }
     public string? Bank { get; set; }
     public string? VaNumber { get; set; }
@@ -122,6 +180,9 @@ public sealed class ProblemReport
     public int TaskId { get; set; }
     public string Reason { get; set; } = "";
     public string Details { get; set; } = "";
+    public string FromId { get; set; } = "";
+    /// <summary>Only the sender and support see these.</summary>
+    public List<string> Photos { get; set; } = [];
     public DateTime At { get; set; }
 }
 

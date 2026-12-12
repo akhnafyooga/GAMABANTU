@@ -11,6 +11,8 @@ public sealed class ChatRulesTests
     [InlineData(JobStatus.AwaitingPayment, true)]
     [InlineData(JobStatus.InProgress, true)]
     [InlineData(JobStatus.Completed, false)]
+    [InlineData(JobStatus.Checking, true)]
+    [InlineData(JobStatus.OnHold, true)]
     [InlineData(JobStatus.Cancelled, false)]
     public void Writing_is_open_from_claim_to_done(JobStatus status, bool expected) =>
         Assert.Equal(expected, ChatRules.CanWrite(Task(status, status == JobStatus.Open ? null : "raka")));

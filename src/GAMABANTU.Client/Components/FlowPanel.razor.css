@@ -1,0 +1,6 @@
+.code { display: flex; align-items: center; justify-content: space-between; gap: var(--gb-sp-4); margin-top: var(--gb-sp-4); padding: var(--gb-sp-3) var(--gb-sp-4); border: 1px solid var(--gb-ink-3); border-radius: 12px; color: var(--gb-on-dark-2); font-size: 14px; line-height: 1.45; }
+.code strong { display: block; color: var(--gb-on-dark); }
+.digits { color: var(--gb-on-dark); font-family: var(--gb-font-display); font-size: 28px; font-weight: 600; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.arrived, .quote { display: flex; align-items: center; gap: var(--gb-sp-2); margin-top: var(--gb-sp-4); color: var(--gb-on-dark); font-size: 14px; }
+.moves { display: flex; flex-wrap: wrap; gap: 0 var(--gb-sp-4); }
+summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; }

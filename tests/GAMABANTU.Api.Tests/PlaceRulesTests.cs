@@ -11,6 +11,8 @@ public sealed class PlaceRulesTests
     [InlineData(JobStatus.Open, false)]
     [InlineData(JobStatus.AwaitingPayment, false)]
     [InlineData(JobStatus.InProgress, true)]
+    [InlineData(JobStatus.Checking, true)]
+    [InlineData(JobStatus.OnHold, false)]
     [InlineData(JobStatus.Completed, false)]
     [InlineData(JobStatus.Cancelled, false)]
     public void Tasker_sees_the_pin_only_between_payment_and_done(JobStatus status, bool expected)
