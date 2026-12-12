@@ -31,6 +31,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         else builder.UseSetting("ConnectionStrings:Default", $"{Postgres};Database={database}");
         builder.UseSetting("Database:Seed", "true");
         builder.UseSetting("TestTools", "true");
+        builder.UseSetting("Support:Emails", "support@ugm.ac.id, Support2@ugm.ac.id");
         builder.UseSetting("Storage:PhotosPath", PhotosPath);
         builder.ConfigureTestServices(s =>
         {

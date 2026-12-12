@@ -96,6 +96,8 @@ public interface IPaymentService
     Task StopCheckoutAsync(string id);
     /// <summary>Refunds that wait for my bank account.</summary>
     IReadOnlyList<Refund> RefundsWithoutAccount { get; }
+    /// <summary>The receipt of a refund that support sent by hand.</summary>
+    string? ReceiptFor(int taskId);
 }
 
 /// <summary>/api/notifications</summary>
@@ -114,6 +116,22 @@ public interface IEarningsService
     int TotalEarned { get; }
     int NotWithdrawn { get; }
     Task<int> WithdrawAllAsync();
+}
+
+/// <summary>/api/support. Only for people on the support list; the demo without a server has nobody in support.</summary>
+public interface ISupportService
+{
+    /// <summary>How much is waiting. Null when I'm not in support.</summary>
+    int? Waiting { get; }
+    /// <summary>Null when the API didn't answer.</summary>
+    Task<SupportInbox?> InboxAsync();
+    /// <summary>Null when it isn't waiting any more.</summary>
+    Task<SupportCase?> CaseAsync(int taskId);
+    /// <summary>Like the next two: null when it worked, or a sentence that says why not.</summary>
+    Task<string?> DecideAsync(int taskId, FlowAction action, string note);
+    Task<string?> DecideCardAsync(string userId, bool ok, string reason);
+    Task<string?> RefundSentAsync(int refundId, string receipt);
+    Task<bool> MarkReportReadAsync(int taskId);
 }
 
 /// <summary>

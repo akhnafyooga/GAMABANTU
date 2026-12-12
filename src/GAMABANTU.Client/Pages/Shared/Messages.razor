@@ -52,6 +52,7 @@
                 {
                     <p class="g-hint chat-note">Phone numbers are hidden until the task is paid.</p>
                 }
+                <p class="g-hint chat-note">Support can read this chat when one of you reports a problem.</p>
                 @if (Sandbox.CanReset)
                 {
                     <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateReplyAsync(TaskId)">Pretend @other.FirstName replied</button></div>

@@ -21,6 +21,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<WithdrawalEntity> Withdrawals => Set<WithdrawalEntity>();
 
+    public DbSet<CardViewEntity> CardViews => Set<CardViewEntity>();
+
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     {
         foreach (var e in ChangeTracker.Entries<TaskEntity>().Where(e => e.State is EntityState.Added or EntityState.Modified))
@@ -59,6 +61,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(t => t.Place).HasConversion(
                 p => JsonSerializer.Serialize(p, JsonSerializerOptions.Default),
                 s => JsonSerializer.Deserialize<Place>(s, JsonSerializerOptions.Default));
+            e.Property(t => t.SupportNote).HasMaxLength(TaskLimits.DetailsMax);
             e.Ignore(t => t.LosesClaimRace);
             e.Property(t => t.Version).IsConcurrencyToken();
             e.HasOne(t => t.Requester).WithMany().HasForeignKey(t => t.RequesterId).OnDelete(DeleteBehavior.Restrict);
@@ -90,6 +93,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         });
         b.Entity<RefundEntity>().HasIndex(r => r.UserId);
         b.Entity<ReportEntity>().HasIndex(r => r.TaskId);
+        b.Entity<CardViewEntity>().HasIndex(v => v.UserId);
         b.Entity<CheckoutSession>(e =>
         {
             e.ToTable("Checkouts");

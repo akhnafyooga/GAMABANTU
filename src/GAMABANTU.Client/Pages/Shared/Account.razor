@@ -1,4 +1,5 @@
 @page "/account"
+@inject ISupportService Support
 
 <PageTitle>Account · GAMABANTU</PageTitle>
 
@@ -96,6 +97,10 @@
                     <p class="g-small g-muted g-mt-3">Joined @Fmt.Month(user.JoinedAt)</p>
                     <a class="g-btn ghost sm g-mt-3" href="people/@Me"><Icon Name="user" Size="16" /> See my profile</a>
                 </div>
+                @if (Support.Waiting is { } waiting)
+                {
+                    <a class="g-btn outline block" href="support"><Icon Name="flag" /> Support@(waiting > 0 ? $" ({waiting})" : "")</a>
+                }
                 @if (error is not null)
                 {
                     <p class="g-error" role="alert"><Icon Name="alert" Size="14" /> @error</p>

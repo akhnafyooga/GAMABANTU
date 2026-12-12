@@ -50,20 +50,8 @@ public static class TestToolEndpoints
 
         dev.MapPost("/card", async (CardDecision body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
         {
-            if (await db.Users.FindAsync([principal.UserId()], ct) is not { CardState: CardState.Waiting } user) return Replies.Conflict("No card is waiting.");
-            if (body.Ok && user.CardNim.Length > 0 && await db.Users.AnyAsync(u => u.Nim == user.CardNim && u.Id != user.Id, ct)) return Replies.Conflict("Another account already uses this NIM.");
-            if (user.CardPhoto is { } photo) store.Delete(AccountEndpoints.Cards, photo);
-            if (body.Ok)
-            {
-                AccountEndpoints.Accept(user);
-                flow.Notify(user.Id, "Your student card is checked. You can post and claim now.", "account", NoticeKind.Info);
-            }
-            else
-            {
-                (user.CardState, user.CardPhoto, user.CardReason) = (CardState.Refused, null, "The photo is too blurry to read.");
-                flow.Notify(user.Id, "We couldn’t check your student card. See why and try again.", "student-card", NoticeKind.Info);
-            }
-            await db.SaveChangesAsync(ct);
+            if (await db.Users.FindAsync([principal.UserId()], ct) is not { } user) return Results.Unauthorized();
+            if (await AccountEndpoints.DecideCardAsync(user, body.Ok, SupportRules.CardReasons[0], db, flow, store, ct) is { } problem) return Replies.Conflict(problem);
             return Results.NoContent();
         });
 

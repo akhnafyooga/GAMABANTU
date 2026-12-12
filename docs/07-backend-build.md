@@ -46,7 +46,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 |---|---|---|
 | Users | Have | Add year, areas, job types, card check status and date; remove the WhatsApp number |
 | StudentCards | **New** | NIM (unique), photo, status, consent time, delete-after date |
-| CardViews | **New** | Who in support opened a card, and when |
+| CardViews | Have | Who in support opened a card, and when |
 | Blocks | **New** | Who blocked whom |
 | Tasks | Have | Add `ArrivalCode`, `ArrivedAt`, `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
 | PastTaskers | **New** | Who left or was replaced on a task, so they can't claim it again |
@@ -115,9 +115,10 @@ Photos are sent inside the action for now. Section 9 changes that in step 8.
 | ✅ | in `GET /updates` | Earnings, notifications and refunds |
 | ✅ | `POST /earnings/withdraw` | Withdraw everything that is ready. Simulated. |
 | ✅ | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` · `POST /tasks/{id}/messages/read` | Chat, only for the requester and the current Tasker |
-| 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
-| 🔨 | `GET /support/cards` · `POST /support/cards/{id}/decide` | Student cards that didn't match |
-| 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
+| ✅ | `GET /support` | Everything that waits: problems, cards, refunds. All of `/support` is only for emails on the support list; everyone else gets "not found" |
+| ✅ | `GET /support/tasks/{id}` · `POST /support/tasks/{id}/decide` · `POST /support/tasks/{id}/read` | Both stories, photos and chat. Refund, pay or continue, with a reason both people read. `read` is for reports without money on hold |
+| ✅ | `GET /support/cards/{id}/photo` · `POST /support/cards/{id}/decide` | Student cards that didn't match. Every opening of a photo is saved in CardViews |
+| ✅ | `POST /support/refunds/{id}/sent` | Bank refunds sent by hand, with the receipt. The customer sees it at `GET /refunds/{id}/receipt` |
 
 ### Test tools
 
@@ -271,7 +272,7 @@ Every step follows the motion rules in [04, section 12](04-frontend-guidelines.m
 
 Steps 1 to 5 need no accounts. Step 6 runs on a local PostgreSQL. Real Google, Supabase and Midtrans keys are needed from step 8 on.
 
-**Not in any step yet:** support's own screens. Until they exist, a card or report that waits for support can only be decided with the test tools, so they are needed before real students use the site.
+**Built between step 7 and 8:** support's own screens at `/support`. Put the emails in `Support:Emails`, separated by commas. Locally that is `support@ugm.ac.id`. Use at least two people, because nobody can decide about their own task, card or refund.
 
 ---
 

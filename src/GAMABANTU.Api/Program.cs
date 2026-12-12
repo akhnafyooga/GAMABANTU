@@ -17,6 +17,7 @@ builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>()
 builder.Services.AddSingleton<IPhotoStore, FilePhotoStore>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
+builder.Services.AddSingleton<SupportTeam>();
 builder.Services.AddScoped<FlowService>();
 builder.Services.AddMemoryCache();
 
@@ -71,6 +72,7 @@ app.MapUpdates(testTools);
 app.MapTasks(testTools);
 app.MapChat();
 app.MapEarnings();
+app.MapSupport();
 app.MapAccount(devSignIn: testTools);
 if (testTools) app.MapTestTools();
 app.MapFallback("/api/{**path}", () => Replies.NotFound("This address doesn’t exist."));

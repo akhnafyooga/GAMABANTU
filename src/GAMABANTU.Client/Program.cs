@@ -26,7 +26,7 @@ if (host.Services.GetService<LocalBackend>() is { } local) await local.LoadAsync
 else await host.Services.GetRequiredService<HttpBackend>().StartAsync();
 await host.RunAsync();
 
-void AddBackend<T>() where T : class, IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISandbox
+void AddBackend<T>() where T : class, IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISupportService, ISandbox
 {
     builder.Services.AddSingleton<T>();
     builder.Services.AddSingleton<IAppEvents>(sp => sp.GetRequiredService<T>());
@@ -37,5 +37,6 @@ void AddBackend<T>() where T : class, IAppEvents, IConnection, IAccountService, 
     builder.Services.AddSingleton<IPaymentService>(sp => sp.GetRequiredService<T>());
     builder.Services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<T>());
     builder.Services.AddSingleton<IEarningsService>(sp => sp.GetRequiredService<T>());
+    builder.Services.AddSingleton<ISupportService>(sp => sp.GetRequiredService<T>());
     builder.Services.AddSingleton<ISandbox>(sp => sp.GetRequiredService<T>());
 }

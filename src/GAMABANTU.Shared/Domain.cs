@@ -145,6 +145,8 @@ public class TaskItem
     /// <summary>The person who reported the problem.</summary>
     public string? HeldBy { get; set; }
     public bool HeldAnswered { get; set; }
+    /// <summary>Why support decided what it did. Both people see it.</summary>
+    public string SupportNote { get; set; } = "";
 
     /// <summary>What finished or cancelled the task.</summary>
     public FlowAction? EndedWith { get; set; }
@@ -160,6 +162,8 @@ public class Refund
     public int Amount { get; set; }
     public RefundState State { get; set; }
     public DateTime At { get; set; }
+    /// <summary>Link to the transfer receipt, when support sent it by hand.</summary>
+    public string? Receipt { get; set; }
 }
 
 /// <summary>A rating left after a completed task. Requesters rate Taskers and Taskers rate requesters.</summary>

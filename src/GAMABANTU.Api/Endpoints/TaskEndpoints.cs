@@ -95,7 +95,7 @@ public static class TaskEndpoints
             return await flow.SaveAsync(ct) ? Results.Ok(t.ToDto(me)) : Replies.Conflict(FlowService.JustChanged);
         });
 
-        // "Before" photos: everyone who is signed in and can see the task. The rest: the two people on it.
+        // "Before" photos: everyone who is signed in and can see the task. The rest: the two people on it. Support sees them through /api/support.
         tasks.MapGet("/{id:int}/photos/{file}", async (int id, string file, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, HttpResponse response, CancellationToken ct) =>
         {
             var me = principal.UserId();

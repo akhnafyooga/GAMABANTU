@@ -105,7 +105,6 @@ Tested in the browser at phone (375 × 812) and laptop (1366 × 900) size.
 | Notifications | They are saved, but nothing can read them |
 | Photos | Only for finished work. None on tasks, fixes or reports. |
 | Chat | Nothing yet |
-| Support | No way to see or resolve a report |
 | Timeouts | Unpaid claims, unconfirmed jobs |
 | Safety | No rate limits, no shared error handling |
 

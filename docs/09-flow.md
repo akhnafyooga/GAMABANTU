@@ -14,7 +14,7 @@ Three rules keep it free of dead ends:
 
 - Photos in chat: step 8.
 - Real payments, automatic refunds, and what happens when Midtrans is down or a refund fails: step 9.
-- Support has no inbox yet. Until then its decisions are buttons in the test panel.
+- Support works at `/support`. The test panel can still play support, so one person can try the whole flow.
 
 ---
 
@@ -130,11 +130,11 @@ stateDiagram-v2
 ## 4. When there's a problem
 
 - Either person can report one while money is held. The task goes **On hold** and all clocks stop.
-- Support picks one: **refund the customer**, **pay the Tasker**, or **continue**.
+- Support picks one: **refund the customer**, **pay the Tasker**, or **continue**, and writes why. Both people read the reason.
 - The person who reported can press **"It's solved"**. The task goes back to where it was, with a fresh clock.
 - If support hasn't answered after 7 days:
   - The Tasker never said "I'm done": refunded automatically.
-  - The Tasker said "I'm done": it moves to the top of the support list, with a daily reminder.
+  - The Tasker said "I'm done": it moves to the top of the support list and is marked as late.
 
 That last case is the **only** place that waits for a person. A clock can't fairly decide who is right.
 
