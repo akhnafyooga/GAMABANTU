@@ -19,7 +19,7 @@ Customer, photos have arrived:
 │ Check Salsa's photos                 │
 │ Happy with the work? Confirm it.     │
 │                                      │
-│ [photo 1]  [photo 2]                 │
+│ Before [photo]   After [photo]       │
 │                                      │
 │ [        It's done, confirm        ] │
 │ [          Message Salsa           ] │
@@ -137,6 +137,7 @@ One line under the title, only when a clock is running:
 
 ## How to build it
 
+- **Photos:** one `PhotoPicker` (add) and one `PhotoGrid` (view), used everywhere in [09, section 8](09-flow.md#8-photos-as-proof).
 - **One function decides everything:** `TaskGuide.For(task, isCustomer, otherName)` in `GAMABANTU.Shared`. It returns the step, whose turn, title, text and next line.
 - `StepGuide.razor` shows the full version. `StepLine.razor` shows the one-line version.
 - Pages don't write their own status text any more.

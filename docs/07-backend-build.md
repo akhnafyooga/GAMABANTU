@@ -54,6 +54,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 | Reports | Have | Add who resolved it, when, and the outcome |
 | Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`; only one pending per task |
 | Messages | **New** | Task, Tasker, sender, text, time |
+| Photos | **New** | Owner, task, purpose (before, done, fix, report, chat, receipt), file name, time |
 | MessageReads | **New** | Last message each person has read |
 | DataProtectionKeys | **New** | Keeps people signed in after a deploy |
 
@@ -61,7 +62,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 - Supabase can publish tables through its own web API. **Turn the Data API off**; we don't use it.
 - Put our tables in their own schema, `app`, not `public`.
-- Proof photos go in a **private** bucket called `proofs`. Only our API reads it.
+- All photos go in a **private** bucket called `proofs`. Only our API reads it. See section 9.
 
 ---
 
@@ -88,7 +89,9 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | ✅ | `POST /tasks` · `PUT /tasks/{id}` | Post, edit |
 | ✅ | `POST /tasks/{id}/claim` · `/release` · `/cancel` | Claim, give back, cancel |
 | ✅ | `POST /tasks/{id}/proof` · `GET /tasks/{id}/proof/{file}` | Send, view photos |
-| 🔨 | `POST /tasks/{id}/proof` | Accept a note without photos |
+| 🔨 | `POST /tasks/{id}/proof` | Accept a note without photos, and photo ids |
+| 🔨 | `POST /photos` · `GET /photos/{id}` · `DELETE /photos/{id}` | Upload one, view one, remove one that isn't sent yet |
+| 🔨 | `POST /tasks/{id}/reports/answer` | The other person's side, with photos |
 | ✅ | `POST /tasks/{id}/confirm` · `/reviews` · `/reports` | Finish, review, report |
 | 🔨 | `POST /tasks/{id}/change-tasker` | Customer wants another Tasker, before paying |
 | 🔨 | `POST /tasks/{id}/cancel-request` · `/cancel-request/agree` · `/cancel-request/withdraw` | Cancel after paying |
@@ -195,16 +198,17 @@ WhatsApp stays as an extra button after payment.
 
 ### What it does
 
-- One chat per task and Tasker. Text only, up to 500 characters.
+- One chat per task and Tasker. Text up to 500 characters, with one photo if needed.
 - Opens at the claim. Read-only after the task is done or cancelled.
 - If a Tasker gives the job back, the next Tasker **can't** see the old messages.
 - New messages count in the bell.
 - Checks for new messages every 5 seconds, only while the chat is open on screen.
+- Photos open after payment, because a photo can hide a phone number.
 - Phone numbers are hidden before payment, so the deal stays in the app. This catches the obvious cases, not every trick.
 
 ### What it doesn't do (for now)
 
-Photos, voice, group chats, "typing…", a separate inbox page.
+Voice, group chats, "typing…", a separate inbox page.
 
 ---
 
@@ -237,7 +241,7 @@ Each step is its own branch and pull request, and the app works after every one.
 | # | Step | Done when |
 |---|---|---|
 | 1 | PostgreSQL, UTC dates, package updates | Tests pass on SQLite and PostgreSQL |
-| 2 | Photos and login keys in Supabase | A restart loses nothing |
+| 2 | Photos (section 9) and login keys in Supabase | A restart loses nothing, and strangers can't open a photo |
 | 3 | Midtrans payments and refunds | A sandbox payment moves a task to Working |
 | 4 | The full flow from [09](09-flow.md), earnings, notifications, support | Every row in 09, section 3 has a passing test |
 | 5 | Chat | Two accounts can message each other |
@@ -246,3 +250,32 @@ Each step is its own branch and pull request, and the app works after every one.
 | 8 | Deploy ([08](08-deployment.md)) | The same test passes online |
 
 You can build steps 1–5 without any account: they run locally with Docker, and with a fake Midtrans in the tests. Real Supabase, Midtrans and Google keys are needed to prove steps 2, 3 and 7 for real.
+
+---
+
+## 9. Photos
+
+Where they're used and who sees them: [09, section 8](09-flow.md#8-photos-as-proof).
+
+### How an upload works
+
+1. The browser makes the photo smaller (900 px, JPEG). It already does this today.
+2. It sends **one photo at a time** to `POST /photos` and gets an id back.
+3. The action (post, done, fix, report, message) sends the ids with the text.
+
+This way a failed photo is retried alone, and the form never loses its text.
+
+### Rules
+
+- JPEG, PNG or WebP, 5 MB at most. Checked by the file's content, not its name.
+- The API saves its own clean copy, **without the hidden GPS location** phones add.
+- Every view goes through `GET /photos/{id}`, which checks who is asking. There are no public links.
+- A photo can be used once, only by the person who uploaded it.
+- Photos that were never sent are deleted after a day.
+- Evidence is kept for 90 days after the task ends, then deleted. Not while a report or refund is open.
+
+### What changes
+
+- Today: 2 photos, only for finished work, saved in a local folder.
+- `IProofStore` becomes `IPhotoStore`, with a local folder for development and Supabase online.
+- Old endpoint `GET /tasks/{id}/proof/{file}` is replaced by `GET /photos/{id}`.
