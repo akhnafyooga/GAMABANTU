@@ -11,6 +11,7 @@
                 <p class="g-card-title">Waiting for payment</p>
             }
             <p class="g-small"><Icon Name="clock" Size="15" /> Don’t start yet. @requester.FirstName hasn’t paid.</p>
+            <div class="g-row g-mt-3"><MessageLink Task="Job" Class="@(Compact ? "sm" : "ghost sm")" /></div>
             <button type="button" class="g-link danger g-mt-3" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
             <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Paid">Pretend @requester.FirstName paid</button></div>
         </div>
@@ -42,15 +43,13 @@
                 <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Confirmed">Pretend @requester.FirstName confirmed</button></div>
             }
             <div class="g-row g-mt-3">
-                <button type="button" class="g-btn whatsapp sm" @onclick="() => chatOpen = true"><Icon Name="chat" Size="16" /> Chat on WhatsApp</button>
+                <MessageLink Task="Job" Class="@(Compact ? "sm" : "ghost sm")" />
                 @if (TaskRules.CanSubmitProof(Job))
                 {
                     <a class="g-btn ghost sm" href="my-jobs/@Job.Id/proof"><Icon Name="camera" Size="16" /> Send photos</a>
                 }
             </div>
         </div>
-        <WhatsAppModal Contact="requester" @bind-Open="chatOpen"
-                       DefaultMessage="@($"Hi {requester.FirstName}, it's {Account.User?.FirstName} from GAMABANTU. I claimed your job “{Job.Title}”. When should I come?")" />
         break;
 
     case JobStatus.Completed:
@@ -69,7 +68,7 @@
     [Parameter] public bool Compact { get; set; }
 
     private static readonly string[] releaseReasons = ["My schedule changed", "The job is different from the description", "I can't reach the requester", "Other"];
-    private bool chatOpen, releaseOpen;
+    private bool releaseOpen;
     private string releaseReason = releaseReasons[0];
 
     private async Task Paid()

@@ -140,7 +140,7 @@ a.g-card:hover { border-color: var(--gb-ink); }
 .g-card.dark .g-btn.ghost, .g-card.dark .g-btn.outline { border-color: var(--gb-ink-3); background: transparent; color: var(--gb-on-dark); }
 .g-card.dark .g-btn.ghost:hover:not(:disabled), .g-card.dark .g-btn.outline:hover:not(:disabled) { background: var(--gb-ink-2); }
 .g-card.dark .g-btn.locked { border-color: var(--gb-ink-3); background: var(--gb-ink-2); color: #8a8984; }
-.g-card.dark .g-btn:not(.primary):not(.blue):not(.lime):not(.whatsapp):not(.danger):not(.ghost):not(.outline):not(.locked) { background: var(--gb-surface); color: var(--gb-ink); }
+.g-card.dark .g-btn:not(.primary):not(.blue):not(.lime):not(.danger):not(.ghost):not(.outline):not(.locked) { background: var(--gb-surface); color: var(--gb-ink); }
 .g-card.dark .g-icon-tile { background: var(--gb-ink-2); color: var(--gb-lime); }
 .g-card.dark .g-notice { background: var(--gb-ink-2); color: var(--gb-on-dark-2); }
 .g-card.dark .g-sandbox { border-color: var(--gb-ink-3); background: var(--gb-ink-2); color: var(--gb-on-dark-2); }
@@ -189,8 +189,6 @@ a.g-card:hover { border-color: var(--gb-ink); }
 .g-btn.primary:hover:not(:disabled), .g-btn.blue:hover:not(:disabled), .g-btn.lime:hover:not(:disabled) { background: var(--gb-lime-dark); }
 /* .blue and .lime are older names for .primary; use .primary in new markup. */
 .g-btn.white { background: var(--gb-surface); color: var(--gb-ink); }
-.g-btn.whatsapp { background: var(--gb-ink); }
-.g-btn.whatsapp:hover:not(:disabled) { background: var(--gb-ink-2); }
 .g-btn.danger { background: var(--gb-red); }
 .g-btn.danger:hover:not(:disabled) { background: #8f1c13; }
 .g-btn.outline { border-color: var(--gb-ink); background: transparent; color: var(--gb-ink); }

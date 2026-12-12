@@ -52,7 +52,7 @@
                             <li><Icon Name="check" /> You get the money when @requester.FirstName confirms the job is done.</li>
                         </ul>
                         <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
-                        <p class="g-hint g-mt-2 g-center"><Icon Name="lock" Size="13" /> You can use WhatsApp after the payment is verified.</p>
+                        <p class="g-hint g-mt-2 g-center">You can message @requester.FirstName after you claim.</p>
                     </div>
                 }
                 else if (!mine)
@@ -73,6 +73,10 @@
                 }
 
                 <PersonCard PersonId="@job.RequesterId" Caption="Posted by" />
+                @if (mine && !ChatRules.CanWrite(job) && Chat.Thread(job.Id).Count > 0)
+                {
+                    <MessageLink Task="job" />
+                }
 
                 @if (mine && TaskRules.CanReport(job))
                 {

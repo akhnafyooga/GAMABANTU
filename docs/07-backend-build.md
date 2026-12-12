@@ -263,8 +263,8 @@ Screens come first, in the browser demo, because they can be seen and changed ch
 | # | Step | What you will see | Done when |
 |---|---|---|---|
 | 5 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
-| 6 | Chat, notifications and earnings in the API | Messages between two accounts | Strangers can't read a chat |
-| 7 | Photos and login keys in Supabase (section 9) | Photos still there after a restart | Strangers can't open a photo |
+| 6 | Chat, notifications and earnings in the API; WhatsApp number removed from it | Messages between two accounts | Strangers can't read a chat |
+| 7 | Photos and login keys in Supabase (section 9), and photos in chat | Photos still there after a restart | Strangers can't open a photo |
 | 8 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
 | 9 | Deploy ([08](08-deployment.md)) | The site online | The step 5 test passes online |
 
