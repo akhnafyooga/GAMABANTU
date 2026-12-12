@@ -209,13 +209,13 @@ Before payment there's no money to hold, so a report only goes to support, and e
 
 | When | Who adds it | What it shows | Needed? | Max |
 |---|---|---|---|---|
-| Posting a task | Customer | The room, the item, the address note ("before") | Optional | 3 |
+| Posting a task | Customer | The room or the item ("before") | Optional | 3 |
 | "I'm done" | Tasker | The finished work ("after") | Photo **or** note | 3 |
 | "Ask for a fix" | Customer | What isn't right | Optional, message needed | 3 |
 | "It's fixed" | Tasker | The fix | Photo **or** note | 3 |
 | Reporting a problem | Whoever reports | The evidence | Optional, we ask for it | 3 |
 | Answering a report | The other person | Their side | Optional | 3 |
-| Chat | Both | Anything that needs explaining | Optional | 1 per message |
+| Chat, after payment | Both | Anything that needs explaining | Optional | 1 per message |
 | Refund sent by hand | Support | The transfer receipt | **Needed** | 1 |
 
 **Paying needs no photo.** Midtrans confirms it, and a screenshot can be faked.
