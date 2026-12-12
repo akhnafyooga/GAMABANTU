@@ -5,7 +5,7 @@ namespace GAMABANTU.Client.Services.Local;
 /// <summary>Demo marketplace around UGM: other students, their tasks, and the signed-in user's history.</summary>
 internal static class SeedData
 {
-    private const string Me = IMarketplaceService.Me;
+    private const string Me = LocalBackend.Me;
 
     /// <summary>Raka's NIM, so the "already used" case can be tried.</summary>
     public const string UsedNim = "23/512001/TK/56001";

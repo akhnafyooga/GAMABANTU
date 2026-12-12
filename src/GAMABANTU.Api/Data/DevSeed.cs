@@ -13,22 +13,23 @@ public static class DevSeed
         if (await db.Users.AnyAsync()) return;
 
         var now = DateTime.UtcNow;
-        UserEntity U(string id, string name, string faculty, string wa, DateTime joined, bool onboarded = true) => new()
+        UserEntity U(string id, string name, string faculty, string nim, DateTime joined) => new()
         {
-            Id = id, Name = name, Faculty = faculty, WhatsApp = wa, JoinedAt = joined, Onboarded = onboarded,
+            Id = id, Name = name, Faculty = faculty, JoinedAt = joined, Onboarded = true,
+            CardState = CardState.Checked, CardName = name, CardNim = nim, Nim = nim, CardSentAt = joined, CardCheckedAt = joined,
             Email = $"{name.ToLowerInvariant().Replace(' ', '.')}@mail.ugm.ac.id",
         };
 
         db.Users.AddRange(
-            U(DemoUserId, "Dimas Pratama", "Teknik", "81234567890", now.AddMonths(-3)),
-            U("raka", "Raka Aditya", "Teknik", "81234560001", new(2026, 2, 1)),
-            U("salsa", "Salsa Nabila", "FEB", "81234564471", new(2026, 3, 1)),
-            U("bayu", "Bayu Santoso", "Peternakan", "81234560003", new(2026, 4, 1)),
-            U("nadia", "Nadia Putri", "Hukum", "81234560004", new(2026, 1, 1)),
-            U("putri", "Putri Kirana", "MIPA", "81234560005", new(2026, 8, 1)),
-            U("reza", "Reza Hakim", "Psikologi", "81234560006", new(2026, 6, 1)),
-            U("ayu", "Ayu Lestari", "Teknik", "81234560007", new(2026, 5, 1)),
-            U("fajar", "Fajar Nugroho", "Geografi", "81234560008", new(2026, 7, 1)));
+            U(DemoUserId, "Dimas Pratama", "Teknik", "24/510001/TK/55001", now.AddMonths(-3)),
+            U("raka", "Raka Aditya", "Teknik", "23/512001/TK/56001", new(2026, 2, 1)),
+            U("salsa", "Salsa Nabila", "FEB", "24/512002/EK/56002", new(2026, 3, 1)),
+            U("bayu", "Bayu Santoso", "Peternakan", "22/512003/PT/56003", new(2026, 4, 1)),
+            U("nadia", "Nadia Putri", "Hukum", "23/512004/HK/56004", new(2026, 1, 1)),
+            U("putri", "Putri Kirana", "MIPA", "25/512005/PA/56005", new(2026, 8, 1)),
+            U("reza", "Reza Hakim", "Psikologi", "24/512006/PS/56006", new(2026, 6, 1)),
+            U("ayu", "Ayu Lestari", "Teknik", "23/512007/TK/56007", new(2026, 5, 1)),
+            U("fajar", "Fajar Nugroho", "Geografi", "24/512008/GE/56008", new(2026, 7, 1)));
 
         TaskEntity T(string title, string details, Category c, string loc, int price, JobStatus s, TimeSpan age, string requester, string? tasker = null) => new()
         {
@@ -56,9 +57,20 @@ public static class DevSeed
             T("Grocery run to Asrama Kinanti", "Pick up a list of groceries from Mirota Kampus and deliver to Asrama Kinanti.", Category.Delivery, "Karangmalang", 30_000, JobStatus.InProgress, TimeSpan.FromHours(4), "reza", me),
             T("TPB Physics study session", "Kinematics and Newton's laws review before the midterm.", Category.Tutoring, "Fakultas Teknik", 100_000, JobStatus.Completed, TimeSpan.FromDays(1), "ayu", me),
         };
-        tasks[1].ProofSubmitted = true;
+        (tasks[1].Status, tasks[1].ProofSubmitted) = (JobStatus.Checking, true);
         tasks[1].ProofNote = "Both bags are at your door. The receipt is inside the first bag.";
         tasks[3].ProofSubmitted = true;
+        for (var i = 0; i < tasks.Length; i++)
+        {
+            var t = tasks[i];
+            var spot = Catalog.Spots.First(s => s.Name == t.Location);
+            t.Place = new Place(spot.Lat + (i % 5 - 2) * 0.0004, spot.Lng + (i % 7 - 3) * 0.0003, spot.Name, spot.Name);
+            t.NeededBy = TaskFlow.Today(now).AddDays(1 + i % 3);
+            if (t.TaskerId is not null) t.ClaimedAt = now;
+            if (t.Status is JobStatus.Checking or JobStatus.Completed) t.DoneAt = now;
+            t.Money = t.Status switch { JobStatus.InProgress or JobStatus.Checking => Money.Held, JobStatus.Completed => Money.Paid, _ => Money.None };
+            if (t.Money == Money.Held) t.ArrivalCode = $"{4000 + i * 7}";
+        }
         db.Tasks.AddRange(tasks);
         await db.SaveChangesAsync();
 

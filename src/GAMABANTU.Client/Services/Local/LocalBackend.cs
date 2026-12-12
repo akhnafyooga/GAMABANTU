@@ -5,15 +5,13 @@ using Microsoft.JSInterop;
 namespace GAMABANTU.Client.Services.Local;
 
 /// <summary>
-/// Browser-only backend for the prototype. Implements every service contract over one snapshot
-/// persisted to localStorage, and plays the other side of the marketplace through <see cref="ISandbox"/>.
-/// Replace with HTTP implementations of the same interfaces once the API exists.
+/// The demo without a server, for design work. One snapshot in localStorage, and <see cref="ISandbox"/> plays the other student.
 /// </summary>
 public sealed class LocalBackend(IJSRuntime js) :
-    IAppEvents, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISandbox
+    IAppEvents, IConnection, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISupportService, ISandbox
 {
     private const string StorageKey = "gamabantu.state.v5";
-    private const string Me = IMarketplaceService.Me;
+    internal const string Me = "me";
 
     private Snapshot data = SeedData.Create();
     private bool clockRuns;
@@ -23,6 +21,8 @@ public sealed class LocalBackend(IJSRuntime js) :
     // ------------------------------------------------------------------ lifecycle
 
     public bool Ready { get; private set; }
+    public bool Online => true;
+    public Task RetryAsync() => Task.CompletedTask;
 
     public async Task LoadAsync()
     {
@@ -89,6 +89,12 @@ public sealed class LocalBackend(IJSRuntime js) :
         {
             // Storage full or blocked (private mode): keep working in memory.
         }
+    }
+
+    private async Task<bool> SavedAsync()
+    {
+        await CommitAsync();
+        return true;
     }
 
     private int NextId() => ++data.LastId;
@@ -172,15 +178,18 @@ public sealed class LocalBackend(IJSRuntime js) :
     public UserAccount? User => data.User;
     public bool SignedIn => data.User is not null;
 
-    public Task SignInWithUgmAsync() => SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
+    public string? GoogleClientId => null;
+    public bool TestSignIn => true;
+    public Task<bool> SignInWithGoogleAsync(string idToken) => Task.FromResult(false);
+    public Task<bool> SignInWithUgmAsync() => SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
 
-    public Task SignInAsync(string name, string email)
+    public Task<bool> SignInAsync(string name, string email)
     {
         // Demo accounts start with three months of seeded history.
         data.User ??= new UserAccount { JoinedAt = DateTime.Today.AddMonths(-3), Faculty = "UGM student" };
         if (!StudentCards.CanUse(data.User)) data.User.Name = name; // A checked name stays the name on the card.
         data.User.Email = email;
-        return CommitAsync();
+        return SavedAsync();
     }
 
     public Task GoToSetupAsync(int step)
@@ -190,18 +199,18 @@ public sealed class LocalBackend(IJSRuntime js) :
         return CommitAsync();
     }
 
-    public Task SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas)
+    public Task<bool> SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas)
     {
-        if (data.User is null) return Task.CompletedTask;
+        if (data.User is null) return Task.FromResult(false);
         (data.User.Mode, data.User.Jobs, data.User.Areas) = (mode, [.. jobs], [.. areas]);
-        return CommitAsync();
+        return SavedAsync();
     }
 
-    public Task CompleteOnboardingAsync()
+    public Task<bool> CompleteOnboardingAsync()
     {
-        if (data.User is null) return Task.CompletedTask;
+        if (data.User is null) return Task.FromResult(false);
         data.User.Onboarded = true;
-        return CommitAsync();
+        return SavedAsync();
     }
 
     public async Task<CardState> SendCardAsync(CardForm form)
@@ -237,30 +246,43 @@ public sealed class LocalBackend(IJSRuntime js) :
         }),
     ];
 
-    public Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs)
+    public Task<bool> UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs)
     {
-        if (data.User is null) return Task.CompletedTask;
+        if (data.User is null) return Task.FromResult(false);
         data.User.Name = name;
         data.User.Mode = mode;
         data.User.Prefs = prefs;
-        return CommitAsync();
+        return SavedAsync();
     }
 
-    public Task SavePayoutAccountAsync(PayoutAccount account)
+    public Task<bool> SavePayoutAccountAsync(PayoutAccount account)
     {
-        if (data.User is null) return Task.CompletedTask;
+        if (data.User is null) return Task.FromResult(false);
         data.User.Payout = account;
         SendRefunds();
-        return CommitAsync();
+        return SavedAsync();
     }
 
-    public Task SignOutAsync()
+    public Task<bool> SignOutAsync()
     {
         data.User = null;
-        return CommitAsync();
+        return SavedAsync();
+    }
+
+    public async Task<string?> DeleteAccountAsync()
+    {
+        if (AccountRules.CannotDelete(
+            data.Tasks.Any(t => (t.RequesterId == Me || t.TaskerId == Me) && !AccountRules.IsOver(t.Status)),
+            data.Refunds.Any(r => r.State != RefundState.Sent), data.Payouts.Any(p => !p.Withdrawn)) is { } problem) return problem;
+        data = SeedData.Create(); // Without a user.
+        await CommitAsync();
+        return null;
     }
 
     // ------------------------------------------------------------------ IMarketplaceService
+
+    string IMarketplaceService.Me => Me;
+    public Task EnsureAsync(int? task = null, string? person = null) => Task.CompletedTask;
 
     public TaskItem? Find(int id) => data.Tasks.FirstOrDefault(t => t.Id == id);
 
@@ -278,9 +300,19 @@ public sealed class LocalBackend(IJSRuntime js) :
         return SeedData.People.TryGetValue(id, out var p) ? p : new Person { Id = id, Name = id };
     }
 
+    public bool Knows(string personId) => personId == Me || SeedData.People.ContainsKey(personId);
+
     public IEnumerable<TaskItem> MyRequests => data.Tasks.Where(t => t.RequesterId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);
     public IEnumerable<TaskItem> MyJobs => data.Tasks.Where(t => t.TaskerId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);
-    public IEnumerable<TaskItem> OpenJobs => data.Tasks.Where(t => t.Status == JobStatus.Open && t.RequesterId != Me).OrderByDescending(t => t.CreatedAt);
+    public IReadOnlyList<string> Blocked => data.Blocked;
+    public Task<bool> BlockAsync(string personId, bool block)
+    {
+        data.Blocked.Remove(personId);
+        if (block) data.Blocked.Add(personId);
+        return SavedAsync();
+    }
+
+    public IEnumerable<TaskItem> OpenJobs => data.Tasks.Where(t => t.Status == JobStatus.Open && t.RequesterId != Me && !data.Blocked.Contains(t.RequesterId)).OrderByDescending(t => t.CreatedAt);
 
     public IEnumerable<Review> ReviewsOf(string personId) => data.Reviews.Where(r => r.ToId == personId).OrderByDescending(r => r.At);
 
@@ -305,12 +337,12 @@ public sealed class LocalBackend(IJSRuntime js) :
         return task;
     }
 
-    public Task UpdateTaskAsync(int id, TaskDraft draft)
+    public Task<bool> UpdateTaskAsync(int id, TaskDraft draft)
     {
-        if (Find(id) is not { } t || t.RequesterId != Me || !TaskRules.CanEdit(t)) return Task.CompletedTask;
+        if (Find(id) is not { } t || t.RequesterId != Me || !TaskRules.CanEdit(t)) return Task.FromResult(false);
         Apply(t, draft);
         t.UpdatedAt = DateTime.Now;
-        return CommitAsync();
+        return SavedAsync();
     }
 
     private void Apply(TaskItem t, TaskDraft d)
@@ -345,26 +377,30 @@ public sealed class LocalBackend(IJSRuntime js) :
         return ClaimResult.Claimed;
     }
 
-    public Task ReviewAsync(int taskId, int stars, string comment)
+    public Task<bool> ReviewAsync(int taskId, int stars, string comment)
     {
-        if (Find(taskId) is not { } t || !TaskRules.CanReview(t) || MyReviewFor(taskId) is not null) return Task.CompletedTask;
+        if (Find(taskId) is not { } t || !TaskRules.CanReview(t) || MyReviewFor(taskId) is not null) return Task.FromResult(false);
         var to = t.RequesterId == Me ? t.TaskerId : t.TaskerId == Me ? t.RequesterId : null;
-        if (to is null) return Task.CompletedTask;
+        if (to is null) return Task.FromResult(false);
         data.Reviews.Add(new Review { Id = NextId(), TaskId = taskId, FromId = Me, ToId = to, Stars = Math.Clamp(stars, 1, 5), Comment = comment.Trim(), At = DateTime.Now });
-        return CommitAsync();
+        return SavedAsync();
     }
 
     // ------------------------------------------------------------------ IChatService
+
+    public Task RefreshAsync(int taskId) => Task.CompletedTask;
+    public int CountIn(int taskId) => Thread(taskId).Count;
 
     public IReadOnlyList<ChatMessage> Thread(int taskId) =>
         Find(taskId) is { } t && ChatRules.CanRead(t, Me) ? [.. data.Messages.Where(m => m.TaskId == taskId && m.TaskerId == t.TaskerId).OrderBy(m => m.At)] : [];
 
     public int UnreadIn(int taskId) => Thread(taskId).Count(m => !m.Read && m.SenderId != Me);
 
-    public async Task<bool> SendAsync(int taskId, string text)
+    public async Task<bool> SendAsync(int taskId, string text, string? photo = null)
     {
-        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status) is not { } clean) return false;
-        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, At = DateTime.Now });
+        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status, photo is not null) is not { } clean) return false;
+        if (photo is not null && !ChatRules.CanSendPhoto(t)) return false;
+        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, Photo = photo, At = DateTime.Now });
         await CommitAsync();
         return true;
     }
@@ -410,15 +446,29 @@ public sealed class LocalBackend(IJSRuntime js) :
     public CheckoutSession? OpenSession(int taskId) =>
         data.Checkouts.Where(s => s.TaskId == taskId && s.TaskerId == Find(taskId)?.TaskerId).Select(s => Session(s.Id)).FirstOrDefault(s => s!.Status == CheckoutStatus.Pending);
 
-    public Task StopCheckoutAsync(string id)
+    public Task CheckCheckoutAsync(string id) => Task.CompletedTask;
+
+    public async Task<bool> StopCheckoutAsync(string id)
     {
-        if (Session(id) is not { Status: CheckoutStatus.Pending } s) return Task.CompletedTask;
+        if (Session(id) is not { Status: CheckoutStatus.Pending } s) return true;
         s.Status = CheckoutStatus.Expired;
         if (Find(s.TaskId) is { } t) t.CheckoutUntil = null;
-        return CommitAsync();
+        await CommitAsync();
+        return true;
     }
 
     public IReadOnlyList<Refund> RefundsWithoutAccount => [.. data.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
+    public string? ReceiptFor(int taskId) => null;
+
+    // The demo has nobody in support. The test buttons play it.
+    int? ISupportService.Waiting => null;
+    Task<SupportInbox?> ISupportService.InboxAsync() => Task.FromResult<SupportInbox?>(null);
+    Task<SupportCase?> ISupportService.CaseAsync(int taskId) => Task.FromResult<SupportCase?>(null);
+    Task<string?> ISupportService.DecideAsync(int taskId, FlowAction action, string note) => NoSupport;
+    Task<string?> ISupportService.DecideCardAsync(string userId, bool ok, string reason) => NoSupport;
+    Task<string?> ISupportService.RefundSentAsync(int refundId, string receipt) => NoSupport;
+    Task<bool> ISupportService.MarkReportReadAsync(int taskId) => Task.FromResult(false);
+    private static Task<string?> NoSupport => Task.FromResult<string?>("The demo has no support.");
 
     // ------------------------------------------------------------------ INotificationService
 
@@ -456,6 +506,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     // ------------------------------------------------------------------ ISandbox
 
     public bool Enabled => true;
+    public bool CanReset => true;
 
     private async Task AutoClaimLaterAsync(int id)
     {
@@ -466,13 +517,13 @@ public sealed class LocalBackend(IJSRuntime js) :
     /// <summary>A student who may still claim the task.</summary>
     private string SomeTasker(int id) => new[] { "raka", "salsa", "bayu", "nadia" }.First(p => Find(id)?.PastTaskers.Contains(p) is not true || p == "nadia");
 
-    public async Task SettleCheckoutAsync(string sessionId)
+    public async Task<bool> SettleCheckoutAsync(string sessionId)
     {
-        if (Session(sessionId) is not { } s || Find(s.TaskId) is not { } t) return;
+        if (Session(sessionId) is not { } s || Find(s.TaskId) is not { } t) return false;
         switch (TaskFlow.PaymentArrived(t, s, DateTime.Now))
         {
             case PaymentResult.Ignored:
-                return;
+                return true;
             case PaymentResult.Started:
                 AddNotice($"Payment verified for “{t.Title}”. {PersonOf(t.TaskerId).FirstName} can start.", $"tasks/{t.Id}", NoticeKind.Payment);
                 break;
@@ -481,7 +532,7 @@ public sealed class LocalBackend(IJSRuntime js) :
                 AddNotice($"Your payment for “{t.Title}” came in too late. {Fmt.Rp(t.Price)} goes back to you.", $"tasks/{t.Id}", NoticeKind.Payment);
                 break;
         }
-        await CommitAsync();
+        return await SavedAsync();
     }
 
     public IReadOnlyList<SandboxMove> MovesFor(int taskId)
@@ -587,6 +638,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         public List<ProblemReport> Reports { get; set; } = [];
         public List<CheckoutSession> Checkouts { get; set; } = [];
         public List<Refund> Refunds { get; set; } = [];
+        public List<string> Blocked { get; set; } = [];
         public Place? LastPlace { get; set; }
         public int LastId { get; set; }
     }

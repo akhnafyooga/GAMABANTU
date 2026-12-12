@@ -494,5 +494,8 @@ docs/proof/
 *.db-shm
 *.db-wal
 
-# Proof photos saved by the API in local runs
-src/GAMABANTU.Api/proofs/
+# Photos saved by the API in local runs
+src/GAMABANTU.Api/photos/
+
+# Website build for Netlify
+dist/

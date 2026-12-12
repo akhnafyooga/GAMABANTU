@@ -1,0 +1,11 @@
+# The website. The API address comes from the API_URL setting on Netlify, see scripts/netlify-build.sh.
+[build]
+  command = "bash scripts/netlify-build.sh"
+  publish = "dist/wwwroot"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

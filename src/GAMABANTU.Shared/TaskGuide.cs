@@ -93,13 +93,14 @@ public sealed record TaskGuide
                 Text = t.EndedWith switch
                 {
                     FlowAction.NotConfirmed => $"You didn’t answer for 3 days, so {price} went to {other}.",
-                    FlowAction.SupportPay => $"Support decided that {price} goes to {other}.",
+                    FlowAction.SupportPay => $"Support decided that {price} goes to {other}.{SupportSays(t)}",
                     _ => $"{price} went to {other}.",
                 },
             },
             _ => new()
             {
-                Step = 6, Turn = "Done", Title = $"{price} is yours", Text = "It’s in your earnings.",
+                Step = 6, Turn = "Done", Title = $"{price} is yours",
+                Text = t.EndedWith == FlowAction.SupportPay ? $"Support decided that it goes to you. It’s in your earnings.{SupportSays(t)}" : "It’s in your earnings.",
             },
         };
     }
@@ -196,6 +197,8 @@ public sealed record TaskGuide
         };
     }
 
+    private static string SupportSays(TaskItem t) => t.SupportNote.Length > 0 ? $" Their reason: “{t.SupportNote}”" : "";
+
     private static TaskGuide Cancelled(TaskItem t, bool isRequester, string other)
     {
         var price = Fmt.Rp(t.Price);
@@ -209,7 +212,7 @@ public sealed record TaskGuide
                 FlowAction.NotPaid => ("This job is cancelled", $"{other} didn’t pay in time."),
                 FlowAction.RefundLate or FlowAction.NeverDone => ("This job is cancelled", $"It wasn’t finished in time, so {other} gets the money back."),
                 FlowAction.CancelUnanswered => ("This job is cancelled", $"You didn’t answer within 24 hours, so {other} gets the money back."),
-                FlowAction.SupportRefund => ("This job is cancelled", $"Support decided that {other} gets the money back."),
+                FlowAction.SupportRefund => ("This job is cancelled", $"Support decided that {other} gets the money back.{SupportSays(t)}"),
                 FlowAction.SupportLate => ("This job is cancelled", $"The problem wasn’t solved in 7 days, so {other} gets the money back."),
                 _ => ($"{other} cancelled this job", reason + "You can look for another one."),
             };
@@ -224,7 +227,7 @@ public sealed record TaskGuide
             FlowAction.AgreeCancel => $"{other} agreed to cancel. ",
             FlowAction.CancelUnanswered => $"{other} didn’t answer within 24 hours. ",
             FlowAction.RefundLate or FlowAction.NeverDone => $"{other} didn’t finish it in time. ",
-            FlowAction.SupportRefund => "Support decided to give your money back. ",
+            FlowAction.SupportRefund => $"Support decided to give your money back.{SupportSays(t)} ",
             FlowAction.SupportLate => "The problem wasn’t solved in 7 days. ",
             _ => reason,
         };
@@ -233,7 +236,7 @@ public sealed record TaskGuide
             RefundState.NeedsAccount => new()
             {
                 Step = 1, YourTurn = true, Turn = Yours, Title = $"Where should we send your {price}?", Action = "Add your bank account",
-                Text = $"{why}You paid by bank transfer, so we need an account to send it back to.",
+                Text = why + (t.PaidWith == PayMethod.Qris ? "We couldn’t send it back the way you paid, so we need a bank account." : "You paid by bank transfer, so we need an account to send it back to."),
             },
             RefundState.OnItsWay => new() { Step = 1, Turn = "Refund on its way", Title = $"{price} is on its way back to you", Text = $"{why}You don’t have to do anything." },
             RefundState.Sent => new() { Step = 1, Turn = "Refunded", Title = $"You got {price} back", Text = why.TrimEnd() },

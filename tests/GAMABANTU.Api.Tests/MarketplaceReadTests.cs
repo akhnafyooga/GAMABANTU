@@ -1,5 +1,6 @@
 using System.Net;
 using GAMABANTU.Shared;
+using Microsoft.AspNetCore.Hosting;
 
 namespace GAMABANTU.Api.Tests;
 
@@ -35,7 +36,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
         var laundry = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=laundry");
         Assert.Empty(laundry); // the only laundry task is already in progress
 
-        var dog = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=dog");
+        var dog = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=DOG");
         Assert.Single(dog);
     }
 
@@ -54,7 +55,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
-    public async Task Profile_has_rating_and_reviews_but_no_phone_number()
+    public async Task Profile_has_rating_and_reviews_and_needs_sign_in()
     {
         var signedOut = await client.GetAsync("/api/people/raka", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
@@ -65,7 +66,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(3, profile.Rating.Count);
         Assert.InRange(profile.Rating.Average, 4.6, 4.7);
         Assert.Equal("4.7", profile.Rating.Label);
-        Assert.Equal(string.Empty, profile.Person.WhatsApp);
+        Assert.True(profile.Person.CardChecked);
         Assert.All(profile.Reviews, r => Assert.False(string.IsNullOrEmpty(r.FromName)));
     }
 
@@ -74,5 +75,43 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     {
         var spots = await client.GetJsonAsync<List<string>>("/api/catalog/spots");
         Assert.Equal(Catalog.Spots.Count, spots.Count);
+    }
+
+    [Fact]
+    public async Task Unknown_addresses_answer_404()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/nothing", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Test_tools_never_exist_in_production()
+    {
+        await using var production = factory.WithWebHostBuilder(b => b.UseEnvironment("Production").UseSetting("Supabase:Url", "https://example.supabase.co").UseSetting("Supabase:ServiceKey", "test-key"));
+        var response = await production.CreateClient().PostJsonAsync("/api/auth/dev", new DevSignInRequest("Nadia Putri", "nadia.putri@mail.ugm.ac.id"));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_website_gets_the_Google_client_id_before_anyone_signs_in()
+    {
+        Assert.Null((await factory.CreateClient().GetJsonAsync<AppState>("/api/updates")).GoogleClientId);
+        await using var online = factory.WithWebHostBuilder(b => b.UseSetting("Auth:Google:ClientId", "test.apps.googleusercontent.com"));
+        Assert.Equal("test.apps.googleusercontent.com", (await online.CreateClient().GetJsonAsync<AppState>("/api/updates")).GoogleClientId);
+    }
+
+    [Fact]
+    public async Task Signing_in_without_end_is_stopped_for_that_address_only()
+    {
+        var busy = factory.CreateClient();
+        for (var i = 0; i < 60; i++) Assert.NotEqual(HttpStatusCode.TooManyRequests, (await busy.PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await busy.PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, (await factory.CreateClient().PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Production_does_not_start_without_a_lasting_place_for_photos()
+    {
+        await using var production = factory.WithWebHostBuilder(b => b.UseEnvironment("Production"));
+        Assert.Contains("Supabase:Url", Assert.Throws<InvalidOperationException>(() => production.CreateClient()).Message);
     }
 }

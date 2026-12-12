@@ -1,7 +1,7 @@
 @inherits AppComponent
 @inject IJSRuntime JS
 
-@* Payment (Midtrans in production): choose QRIS or Virtual Account → pending → paid or expired. *@
+@* Payment: choose QRIS or Virtual Account → pending → paid or expired. Closes by itself when the money arrived. *@
 <Modal Open="Open" OpenChanged="OpenChanged" Title="Pay for this task" Subtitle="Test version. No real money is used.">
     <dl class="g-kv-list boxed">
         <div class="g-kv"><dt>Task</dt><dd>@Task.Title</dd></div>
@@ -31,7 +31,7 @@
                 }
             </div>
         }
-        <button type="button" class="g-btn primary lg block g-mt-5" disabled="@starting" @onclick="Start">Pay @Fmt.Rp(Task.Price)</button>
+        <button type="button" class="g-btn primary lg block g-mt-5" disabled="@starting" @onclick="Start">@(starting ? "One moment…" : $"Pay {Fmt.Rp(Task.Price)}")</button>
     }
     else if (Current.Status == CheckoutStatus.Expired)
     {
@@ -46,7 +46,12 @@
     {
         <div class="state">
             <span class="g-badge awaiting"><span class="dot"></span>Waiting for payment</span>
-            @if (Current.Method == PayMethod.Qris)
+            @if (Current is { Method: PayMethod.Qris, QrUrl: { } qr })
+            {
+                <img class="qr" src="@qr" alt="QRIS code for @Fmt.Rp(Task.Price)" />
+                <p class="g-small g-muted">Scan this with an e-wallet or banking app.</p>
+            }
+            else if (Current.Method == PayMethod.Qris)
             {
                 <svg class="qr" viewBox="0 0 29 29" role="img" aria-label="QRIS code for @Fmt.Rp(Task.Price)">
                     <rect width="29" height="29" fill="#fff" />
@@ -60,7 +65,16 @@
             else
             {
                 <div class="va">
-                    <span class="g-small g-muted">In your @Current.Bank app, choose Virtual Account and enter this number</span>
+                    @if (Current.BillerCode is { } biller)
+                    {
+                        <span class="g-small g-muted">In your Mandiri app, choose Pay, then Multipayment. Enter this company code</span>
+                        <strong>@biller</strong>
+                        <span class="g-small g-muted">and this payment number</span>
+                    }
+                    else
+                    {
+                        <span class="g-small g-muted">In your @Current.Bank app, choose Virtual Account and enter this number</span>
+                    }
                     <strong>@Current.VaNumber</strong>
                     <button type="button" class="g-btn ghost sm" @onclick="CopyVa"><Icon Name="copy" Size="16" /> Copy number</button>
                 </div>
@@ -68,9 +82,12 @@
             <p class="g-small" aria-live="polite">Pay within <strong>@Remaining</strong></p>
             <p class="g-xs g-muted">Payment number @Current.Id</p>
         </div>
-        <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
-        <button type="button" class="g-btn ghost block g-mt-3" @onclick="Check">I’ve paid, check now</button>
-        <button type="button" class="g-link change" @onclick="Restart">Pay another way</button>
+        @if (Sandbox.Enabled && !Current.ByMidtrans)
+        {
+            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+        }
+        <button type="button" class="g-btn ghost block g-mt-3" disabled="@checking" @onclick="Check">I’ve paid, check now</button>
+        <button type="button" class="g-link change" disabled="@starting" @onclick="Restart">Pay another way</button>
     }
 </Modal>
 
@@ -82,7 +99,8 @@
     private PayMethod method = PayMethod.Qris;
     private string bank = "BCA";
     private string? sessionId;
-    private bool starting, wasOpen;
+    private bool starting, wasOpen, checking;
+    private int seconds;
     private Timer? timer;
     private List<(int X, int Y)> qrCells = [];
 
@@ -116,8 +134,7 @@
         var session = await Payments.StartCheckoutAsync(Task.Id, method, bank);
         starting = false;
         if (session is not null) { Show(session); return; }
-        Toasts.Show("This task can’t be paid any more. Look at it again.", isError: true);
-        await OpenChanged.InvokeAsync(false);
+        if (!TaskFlow.CanStartCheckout(Task, Me, DateTime.Now)) await OpenChanged.InvokeAsync(false); // Otherwise they can try again here.
     }
 
     private void Show(CheckoutSession session)
@@ -125,19 +142,41 @@
         sessionId = session.Id;
         qrCells = BuildQr(Task.Id);
         timer?.Dispose();
-        timer = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
+        timer = new Timer(_ => InvokeAsync(Tick), null, 1000, 1000);
     }
 
     private async Task Restart()
     {
-        if (sessionId is not null) await Payments.StopCheckoutAsync(sessionId);
+        starting = true;
+        var stopped = sessionId is null || await Payments.StopCheckoutAsync(sessionId);
+        starting = false;
+        if (Current?.Status == CheckoutStatus.Paid) await Finish();
+        else if (stopped) Stop();
+    }
+
+    private async Task Tick()
+    {
+        if (!Open || sessionId is null) return;
+        if (++seconds % 3 == 0 && !checking && !starting) await Payments.CheckCheckoutAsync(sessionId);
+        if (Open && !starting && Current?.Status == CheckoutStatus.Paid) await Finish();
+        else StateHasChanged();
+    }
+
+    private async Task Finish()
+    {
         Stop();
+        Toasts.Show($"Payment verified. We keep {Fmt.Rp(Task.Price)} until you confirm the job is done.");
+        await OpenChanged.InvokeAsync(false);
     }
 
     private async Task Check()
     {
-        if (Current?.Status == CheckoutStatus.Paid) await OpenChanged.InvokeAsync(false);
-        else Toasts.Show("We don’t see your payment yet. It can take a minute.");
+        if (sessionId is null) return;
+        checking = true;
+        await Payments.CheckCheckoutAsync(sessionId);
+        checking = false;
+        if (Current?.Status == CheckoutStatus.Paid) await Finish();
+        else if (sessionId is not null) Toasts.Show("We don’t see your payment yet. It can take a minute.");
     }
 
     private void Stop()
@@ -150,10 +189,10 @@
     private async Task Settle()
     {
         if (sessionId is null) return;
-        await Sandbox.SettleCheckoutAsync(sessionId);
-        Toasts.Show($"Payment verified. We keep {Fmt.Rp(Task.Price)} until you confirm the job is done.");
-        timer?.Dispose();
-        await OpenChanged.InvokeAsync(false);
+        starting = true; // The timer also looks, but the message should show once.
+        var paid = await Sandbox.SettleCheckoutAsync(sessionId);
+        starting = false;
+        if (paid) await Finish();
     }
 
     private async Task CopyVa()

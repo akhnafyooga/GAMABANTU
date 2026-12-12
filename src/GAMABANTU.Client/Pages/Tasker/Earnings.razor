@@ -71,10 +71,9 @@
             <dl class="g-kv-list boxed">
                 <div class="g-kv"><dt>Amount</dt><dd>@Fmt.Rp(Earnings.NotWithdrawn)</dd></div>
                 <div class="g-kv"><dt>To</dt><dd>@payout.Bank @payout.Masked · @payout.AccountName</dd></div>
-                
             </dl>
             <button type="button" class="g-link g-mt-3" @onclick="() => editingAccount = true">Use a different account</button>
-            <button type="button" class="g-btn primary lg block g-mt-5" @onclick="Withdraw"><Icon Name="wallet" /> Withdraw now</button>
+            <button type="button" class="g-btn primary lg block g-mt-5" disabled="@sending" @onclick="Withdraw"><Icon Name="wallet" /> Withdraw now</button>
         }
         else
         {
@@ -85,7 +84,7 @@
 }
 
 @code {
-    private bool withdrawOpen;
+    private bool withdrawOpen, sending;
 
     protected override void OnInitialized()
     {
@@ -107,9 +106,12 @@
 
     private async Task Withdraw()
     {
+        if (sending) return;
+        sending = true;
         var amount = await Earnings.WithdrawAllAsync();
+        sending = false;
+        if (amount == 0) return; // The reason is on screen.
         withdrawOpen = false;
-        if (amount == 0) return; // Pressed twice.
         Toasts.Show($"{Fmt.Rp(amount)} withdrawn to your bank.");
     }
 }

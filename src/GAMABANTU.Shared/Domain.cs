@@ -25,7 +25,6 @@ public sealed class Person
     public int? Year { get; set; }
     public bool CardChecked { get; set; }
     public int TasksDone { get; set; }
-    public string WhatsApp { get; set; } = "";
     public DateTime JoinedAt { get; set; }
 
     public string Initials => Names.Initials(Name);
@@ -46,7 +45,6 @@ public sealed class UserAccount
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Email { get; set; } = "";
-    public string WhatsApp { get; set; } = "";
     public string Faculty { get; set; } = "UGM student";
     public StartMode Mode { get; set; } = StartMode.Both;
     public bool Onboarded { get; set; }
@@ -82,7 +80,7 @@ public sealed class PayoutAccount
     public string Masked => AccountNumber.Length > 4 ? $"•••• {AccountNumber[^4..]}" : AccountNumber;
 }
 
-public sealed class TaskItem
+public class TaskItem
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";
@@ -98,6 +96,7 @@ public sealed class TaskItem
     public DateTime? UpdatedAt { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+    public DateTime? PhotosDeletedAt { get; set; }
 
     public string RequesterId { get; set; } = "";
     public string? TaskerId { get; set; }
@@ -147,6 +146,8 @@ public sealed class TaskItem
     /// <summary>The person who reported the problem.</summary>
     public string? HeldBy { get; set; }
     public bool HeldAnswered { get; set; }
+    /// <summary>Why support decided what it did. Both people see it.</summary>
+    public string SupportNote { get; set; } = "";
 
     /// <summary>What finished or cancelled the task.</summary>
     public FlowAction? EndedWith { get; set; }
@@ -154,7 +155,7 @@ public sealed class TaskItem
 }
 
 /// <summary>Money on its way back to the person who paid.</summary>
-public sealed class Refund
+public class Refund
 {
     public int Id { get; set; }
     public int TaskId { get; set; }
@@ -162,6 +163,8 @@ public sealed class Refund
     public int Amount { get; set; }
     public RefundState State { get; set; }
     public DateTime At { get; set; }
+    /// <summary>Link to the transfer receipt, when support sent it by hand.</summary>
+    public string? Receipt { get; set; }
 }
 
 /// <summary>A rating left after a completed task. Requesters rate Taskers and Taskers rate requesters.</summary>
@@ -185,7 +188,15 @@ public sealed class CheckoutSession
     public string? TaskerId { get; set; }
     public PayMethod Method { get; set; }
     public string? Bank { get; set; }
+    /// <summary>The number to pay to. For Mandiri this is the bill number, and they also ask for <see cref="BillerCode"/>.</summary>
     public string? VaNumber { get; set; }
+    public string? BillerCode { get; set; }
+    /// <summary>Image of the QRIS code, when the payment is at Midtrans.</summary>
+    public string? QrUrl { get; set; }
+    /// <summary>False for the test payment that needs no Midtrans.</summary>
+    public bool ByMidtrans { get; set; }
+    /// <summary>When we last asked Midtrans about it.</summary>
+    public DateTime? CheckedAt { get; set; }
     public int Amount { get; set; }
     public DateTime ExpiresAt { get; set; }
     public CheckoutStatus Status { get; set; }
@@ -203,7 +214,7 @@ public sealed class ProblemReport
     public DateTime At { get; set; }
 }
 
-public sealed class Notice
+public class Notice
 {
     public int Id { get; set; }
     public string Text { get; set; } = "";
@@ -215,7 +226,7 @@ public sealed class Notice
 
 public enum NoticeKind { Info, Payment, Claim, Proof, Payout, Review, Support }
 
-public sealed class Payout
+public class Payout
 {
     public int Id { get; set; }
     public string Title { get; set; } = "";

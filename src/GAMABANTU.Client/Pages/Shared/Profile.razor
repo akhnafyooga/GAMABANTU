@@ -1,6 +1,7 @@
 @page "/people/{PersonId}"
 
-@{ var p = Market.PersonOf(PersonId); var r = Market.RatingOf(PersonId); var reviews = Market.ReviewsOf(PersonId).ToList(); var isMe = PersonId == Me; }
+@{ var p = Market.PersonOf(PersonId); var r = Market.RatingOf(PersonId); var reviews = Market.ReviewsOf(PersonId).ToList(); var isMe = PersonId == Me; var blocked = Market.Blocked.Contains(PersonId);
+   var shared = Market.MyRequests.Any(t => t.TaskerId == PersonId && !AccountRules.IsOver(t.Status)) || Market.MyJobs.Any(t => t.RequesterId == PersonId && !AccountRules.IsOver(t.Status)); }
 <PageTitle>@p.Name · GAMABANTU</PageTitle>
 
 <AppPage Narrow="true" BackHref="@(isMe ? "account" : "find-jobs")" BackLabel="@(isMe ? "Account" : "Find jobs")">
@@ -72,14 +73,51 @@
             }
         </ul>
     </section>
+
+    @if (!isMe && p.Name != AccountRules.DeletedName)
+    {
+        <section class="g-section">
+            @if (blocked)
+            {
+                <p class="g-notice grey">You blocked @p.FirstName. You don’t see each other’s jobs.</p>
+                <button type="button" class="g-btn ghost sm g-mt-3" disabled="@busy" @onclick="() => Block(false)">Unblock @p.FirstName</button>
+            }
+            else
+            {
+                <button type="button" class="g-btn ghost sm g-danger-text" @onclick="() => asking = true">Block @p.FirstName</button>
+            }
+        </section>
+    }
 </AppPage>
+
+<Modal @bind-Open="asking" Title="@($"Block {p.FirstName}?")">
+    <p class="g-body">You won’t see each other’s open jobs, and you can’t claim them. We don’t tell @p.FirstName.</p>
+    @if (shared)
+    {
+        <p class="g-notice g-mt-4">You have a task together right now. Blocking doesn’t stop it. If something is wrong, report a problem on the task.</p>
+    }
+    <button type="button" class="g-btn danger lg block g-mt-5" disabled="@busy" @onclick="() => Block(true)">Block @p.FirstName</button>
+</Modal>
 
 @code {
     [Parameter] public string PersonId { get; set; } = "";
 
-    protected override void OnParametersSet()
+    private bool asking, busy;
+
+    private async Task Block(bool block)
+    {
+        busy = true;
+        var ok = await Market.BlockAsync(PersonId, block);
+        busy = false;
+        if (!ok) return;
+        asking = false;
+        Toasts.Show(block ? $"You blocked {Market.PersonOf(PersonId).FirstName}." : $"You unblocked {Market.PersonOf(PersonId).FirstName}.");
+    }
+
+    protected override async Task OnParametersSetAsync()
     {
         if (RequireSignIn()) return; // Names and reviews are for members only.
-        if (Market.PersonOf(PersonId).Name == PersonId) Nav.NavigateTo("not-found", replace: true);
+        await Market.EnsureAsync(person: PersonId);
+        if (!Market.Knows(PersonId)) Nav.NavigateTo("not-found", replace: true);
     }
 }

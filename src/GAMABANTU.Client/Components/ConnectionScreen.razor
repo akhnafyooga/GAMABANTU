@@ -1,0 +1,41 @@
+@inject IConnection Connection
+
+@* Shown instead of the app when the first load fails. It keeps trying by itself. *@
+<main id="content" class="connecting">
+    <span class="boot-mark">G</span>
+    @if (slow)
+    {
+        <h1 class="g-title sm">We can’t reach GAMABANTU</h1>
+        <p class="g-body g-muted">Check your internet. We keep trying.</p>
+        <button type="button" class="g-btn primary" disabled="@trying" @onclick="Retry">Try again</button>
+    }
+    else
+    {
+        <h1 class="g-title sm" role="status">Starting up, a few seconds…</h1>
+        <span class="boot-bar"><span></span></span>
+    }
+</main>
+
+@code {
+    private bool slow, trying;
+    private Timer? timer;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        timer = new Timer(_ => InvokeAsync(() => { slow = true; StateHasChanged(); }), null, TimeSpan.FromSeconds(20), Timeout.InfiniteTimeSpan);
+    }
+
+    private async Task Retry()
+    {
+        trying = true;
+        await Connection.RetryAsync();
+        trying = false;
+    }
+
+    public override void Dispose()
+    {
+        timer?.Dispose();
+        base.Dispose();
+    }
+}

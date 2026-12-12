@@ -150,6 +150,7 @@ else
         sending = true;
         var state = await Account.SendCardAsync(form);
         sending = false;
+        if (state is not (CardState.Checked or CardState.Waiting)) return; // Not sent. The form keeps everything.
         Toasts.Show(state == CardState.Checked ? "Your card is checked." : "Sent. Support looks at it within 1 day.");
         await Sent.InvokeAsync(state);
     }

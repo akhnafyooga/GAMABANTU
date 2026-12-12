@@ -35,7 +35,6 @@
 
     private async Task Submit()
     {
-        await Market.ReviewAsync(Task.Id, stars, comment);
-        Toasts.Show($"Your stars for {Market.PersonOf(OtherId).FirstName} are saved.");
+        if (await Market.ReviewAsync(Task.Id, stars, comment)) Toasts.Show($"Your stars for {Market.PersonOf(OtherId).FirstName} are saved.");
     }
 }

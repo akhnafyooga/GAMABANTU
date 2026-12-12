@@ -32,13 +32,13 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 ## 2. Database (Supabase)
 
-### Changes
+### Changes (done in step 6)
 
-- Add `Npgsql.EntityFrameworkCore.PostgreSQL`, matching EF Core 10
-- Delete the 3 SQLite migrations and generate one for PostgreSQL
-- Search with `ILike`; save every date as UTC
-- Keep in-memory SQLite for quick tests and for running without setup
-- In CI, run the same tests against PostgreSQL too, because the two behave differently
+- `Npgsql.EntityFrameworkCore.PostgreSQL`, matching EF Core 10, and one new migration
+- Search compares lower-case text, so it works the same on PostgreSQL and SQLite
+- Every date is saved as UTC
+- `Database:InMemory=true` runs on SQLite in memory, without any setup
+- CI runs the tests twice: on SQLite and on PostgreSQL
 
 ### Tables
 
@@ -46,8 +46,8 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 |---|---|---|
 | Users | Have | Add year, areas, job types, card check status and date; remove the WhatsApp number |
 | StudentCards | **New** | NIM (unique), photo, status, consent time, delete-after date |
-| CardViews | **New** | Who in support opened a card, and when |
-| Blocks | **New** | Who blocked whom |
+| CardViews | Have | Who in support opened a card, and when |
+| Blocks | Have | Who blocked whom |
 | Tasks | Have | Add `ArrivalCode`, `ArrivedAt`, `NeededBy`, `ClaimedAt`, `DoneAt`, `CancelRequestedAt`, `FixRequestedAt`; new statuses `Checking` and `OnHold` |
 | PastTaskers | **New** | Who left or was replaced on a task, so they can't claim it again |
 | Refunds | **New** | Task, amount, how, status (waiting for bank account, on its way, sent, failed); only one per task |
@@ -56,78 +56,73 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 | Payouts | Have | One per task (unique) |
 | Reports | Have | Add who resolved it, when, and the outcome |
 | Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`; only one pending per task |
-| Messages | **New** | Task, Tasker, sender, text, time |
+| Messages | Have | Task, Tasker, sender, text, time, read |
+| Withdrawals | Have | Who, amount, time, and the bank account as it was then |
 | Photos | **New** | Owner, task, purpose (before, done, fix, report, chat, receipt), file name, time |
-| MessageReads | **New** | Last message each person has read |
-| DataProtectionKeys | **New** | Keeps people signed in after a deploy |
+| DataProtectionKeys | Have | Keeps people signed in after a deploy |
 
 ### Keep it private
 
 - Supabase can publish tables through its own web API. **Turn the Data API off**; we don't use it.
 - Put our tables in their own schema, `app`, not `public`.
-- All photos go in a **private** bucket called `proofs`. Only our API reads it. See section 9.
+- Photos go in a **private** bucket called `proofs`, student cards in their own private bucket `student-cards`. Only our API reads them. See section 9.
 
 ---
 
 ## 3. API list
 
-All paths start with `/api`. ✅ exists, 🔨 to build.
+All paths start with `/api`. ✅ exists.
 
 ### Account
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `GET /config` | Google client ID for the sign-in button |
 | ✅ | `POST /auth/ugm` · `POST /auth/logout` | Sign in, sign out |
 | ✅ | `GET /me` · `PUT /me` | Read, change profile |
-| ✅ | `PUT /me/onboarding` · `PUT /me/payout-account` | Set up account, bank |
-| 🔨 | `POST /me/student-card` · `GET /me/student-card` | Send the card, see the result |
-| 🔨 | `DELETE /me` | Delete my account, when no task is open |
-| 🔨 | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock |
-| 🔨 | `GET /people/{id}` | Must need sign-in |
-| 🔨 | `GET /me/updates` | My tasks, jobs, unread notifications and messages in one call |
+| ✅ | `PUT /me/setup` · `PUT /me/about` · `PUT /me/payout-account` | Setup steps, jobs and areas, bank |
+| ✅ | `POST /me/student-card` | Send the card, get the result |
+| ✅ | `POST /me/notices/{id}/read` · `POST /me/notices/read` | Bell |
+| ✅ | `GET /people/{id}` | Profile and reviews, only when signed in |
+| ✅ | `DELETE /me` | Delete my account. Not while a task is open, a refund is on its way, earnings are left, or support is looking at a report. Finished tasks and payments stay without the name. |
+| ✅ | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock. Neither sees or claims the other's open jobs. A task they already share goes on. |
 
 ### Tasks
 
 | | Endpoint | Does |
 |---|---|---|
-| ✅ | `GET /tasks` · `GET /tasks/{id}` | Feed, one task |
-| 🔨 | same two | Add the other person's name and rating |
+| ✅ | `GET /updates?task=&person=` | Everything the website shows, in one call. `task` and `person` add one that isn't in the lists, such as from a link. |
+| ✅ | `GET /tasks` · `GET /tasks/{id}` | Feed with filters, one task |
 | ✅ | `POST /tasks` · `PUT /tasks/{id}` | Post, edit |
-| ✅ | `POST /tasks/{id}/claim` · `/release` · `/cancel` | Claim, give back, cancel |
-| ✅ | `POST /tasks/{id}/proof` · `GET /tasks/{id}/proof/{file}` | Send, view photos |
-| 🔨 | `POST /tasks/{id}/proof` | Accept a note without photos, and photo ids |
-| 🔨 | `POST /photos` · `GET /photos/{id}` · `DELETE /photos/{id}` | Upload one, view one, remove one that isn't sent yet |
-| 🔨 | `POST /tasks/{id}/reports/answer` | The other person's side, with photos |
-| ✅ | `POST /tasks/{id}/confirm` · `/reviews` · `/reports` | Finish, review, report |
-| 🔨 | `POST /tasks/{id}/change-tasker` | Customer wants another Tasker, before paying |
-| 🔨 | `POST /tasks/{id}/cancel-request` · `/cancel-request/agree` · `/cancel-request/withdraw` | Cancel after paying |
-| 🔨 | `POST /tasks/{id}/give-up` | Tasker can't do it. Refunds the customer. |
-| 🔨 | `POST /tasks/{id}/refund` · `/extend` | The Tasker is late: refund, or give more time |
-| 🔨 | `POST /tasks/{id}/arrive` · `POST /tasks/{id}/nobody-here` | Type the arrival code, or report an empty door |
-| 🔨 | `POST /tasks/{id}/fix-request` | Ask for a fix, once |
-| 🔨 | `POST /tasks/{id}/reports/solved` | The person who reported says it's solved |
-| ❌ | `GET /tasks/{id}/contact` | Remove. Chat replaces it. |
-| ✅ | `GET /me/tasks` · `/me/jobs` · `/me/reviews` · `GET /people/{id}` | Lists, profile |
+| ✅ | `POST /tasks/{id}/claim` | First claim wins |
+| ✅ | `POST /tasks/{id}/actions` | Every other move in the flow: cancel, give back, arrive, done, fix, confirm, report and so on. The table in `TaskFlow.cs` decides who can do what, the same one the website uses. |
+| ✅ | `POST /tasks/{id}/reviews` | Stars |
+| ✅ | `GET /tasks/{id}/photos/{file}` | One photo, only for people who may see it |
+
+Photos are sent inside the action for now. Sending them one at a time (section 9) is not built yet.
 
 ### Payments
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `POST /payments/checkout` | Start a payment, or return the pending one |
-| 🔨 | `GET /payments/{ref}` | Is it paid yet? |
-| 🔨 | `POST /payments/webhook` | Midtrans tells us the result |
+| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Without a Midtrans key only the test payment works. |
+| ✅ | `GET /tasks/{id}/checkout/{payment}` | "Paid yet?" Asks Midtrans at most every 5 seconds. |
+| ✅ | `POST /payments/webhook` | Midtrans tells us the result |
 
-### Earnings, notifications, chat, support
+### Earnings, chat, support
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `GET /earnings` · `POST /earnings/withdraw` | Balance and history, withdraw |
-| 🔨 | `GET /notifications` · `POST /notifications/{id}/read` · `POST /notifications/read-all` | Bell |
-| 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
-| 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
-| 🔨 | `GET /support/cards` · `POST /support/cards/{id}/decide` | Student cards that didn't match |
-| 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
+| ✅ | in `GET /updates` | Earnings, notifications and refunds |
+| ✅ | `POST /earnings/withdraw` | Withdraw everything that is ready. Simulated. |
+| ✅ | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` · `POST /tasks/{id}/messages/read` | Chat, only for the requester and the current Tasker |
+| ✅ | `GET /support` | Everything that waits: problems, cards, refunds. All of `/support` is only for emails on the support list; everyone else gets "not found" |
+| ✅ | `GET /support/tasks/{id}` · `POST /support/tasks/{id}/decide` · `POST /support/tasks/{id}/read` | Both stories, photos and chat. Refund, pay or continue, with a reason both people read. `read` is for reports without money on hold |
+| ✅ | `GET /support/cards/{id}/photo` · `POST /support/cards/{id}/decide` | Student cards that didn't match. Every opening of a photo is saved in CardViews |
+| ✅ | `POST /support/refunds/{id}/sent` | Bank refunds sent by hand, with the receipt. The customer sees it at `GET /refunds/{id}/receipt` |
+
+### Test tools
+
+With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google) and `/dev/…` (pretend it's paid, support's decisions, clocks). They are never there in Production.
 
 ### Rules for every endpoint
 
@@ -145,7 +140,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 2. Our API asks Midtrans for a payment that expires in 15 minutes.
 3. The website shows the QR image or the account number.
 4. Customer pays.
-5. Midtrans calls our webhook. Our API checks it and moves the task to **Working**.
+5. Midtrans calls our webhook. Our API checks the signature, asks Midtrans for the status itself, and moves the task to **Working**.
 6. The website asks "paid yet?" every 3 seconds and moves on by itself.
 
 **The browser never decides that something is paid.**
@@ -181,10 +176,13 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 
 | Case | What we do |
 |---|---|
-| Webhook never arrives | `GET /payments/{ref}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
-| Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. |
+| Webhook never arrives | `GET /tasks/{id}/checkout/{payment}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
+| Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. If Midtrans is down, cancel anyway: money that still comes in goes back. |
 | Money arrives too late | Don't change the task. Start a refund. |
-| Refund a QRIS payment | Through the Midtrans refund call |
+| A payment's time ran out, no news yet | The task waits up to an hour for Midtrans' answer before it closes |
+| Refund a QRIS payment | Through the Midtrans refund call, always with the same refund key, so it can't go out twice |
+| Midtrans is down during a refund | Try again after 1, 5, 30 minutes, then every 2 hours, when someone visits |
+| Midtrans refuses a refund 3 times | Ask for a bank account. Support sends it by hand. |
 | Refund a bank transfer | **Midtrans can't do this.** Support sends it back by hand. |
 
 ### Testing
@@ -207,10 +205,11 @@ Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-s
 
 ### What it does
 
-- One chat per task and Tasker. Text up to 500 characters, with one photo if needed.
+- One chat per task and Tasker. Text up to 500 characters, with one photo if needed. Photos work once the task is paid, because a photo could show the phone number we hide in the text.
 - Opens at the claim. Read-only after the task is done or cancelled.
 - If a Tasker gives the job back, the next Tasker **can't** see the old messages.
-- New messages count in the bell.
+- New messages count in the bell: one notification per chat until it is read.
+- If the Tasker changes while the chat is open, it closes and says why.
 - Checks for new messages every 5 seconds, only while the chat is open on screen.
 - Photos open after payment, because a photo can hide a phone number.
 - Phone numbers are hidden before payment, so the deal stays in the app. This catches the obvious cases, not every trick.
@@ -233,13 +232,16 @@ Railway's free plan sleeps when nobody visits, so a background timer can't be tr
 
 ## 7. Connecting the website
 
-- New folder `Services/Http/`, one class for each interface in `Contracts.cs`
-- Load the account and lists **before** the first page shows
+Built in step 6, in `Services/Http/HttpBackend.cs`. It implements every interface in `Contracts.cs`.
+
+- The account and lists load **before** the first page shows
 - Pages that open one task load it first, and only then say "not found"
-- Replace the fixed `"me"` id with the real user id
 - Save errors show as a toast, and the form keeps its text
-- `GET /me/updates` every 15 seconds while the tab is visible
-- The browser demo stays available for local design work only
+- `GET /updates` every 15 seconds while the tab is visible, and every 3 seconds while a payment is open
+- When the API doesn't answer: a bar on top, or a "Starting up" screen on the first load. It keeps trying by itself.
+- The browser demo (`LocalBackend`) runs only on the website's own dev server, for design work
+
+Locally, open the API's address, `http://localhost:5038`. It passes everything outside `/api` on to the website's dev server, so there is one address, like online.
 
 ---
 
@@ -266,12 +268,14 @@ Every step follows the motion rules in [04, section 12](04-frontend-guidelines.m
 | # | Step | What you will see | Done when |
 |---|---|---|---|
 | 6 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
-| 7 | Chat, notifications and earnings in the API; WhatsApp number removed from it | Messages between two accounts | Strangers can't read a chat |
+| 7 | Chat and withdrawing in the API | Messages between two accounts | Strangers can't read a chat |
 | 8 | Photos and login keys in Supabase (section 9), and photos in chat | Photos still there after a restart | Strangers can't open a photo |
 | 9 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
 | 10 | Deploy ([08](08-deployment.md)) | The site online | The step 6 test passes online |
 
-Steps 1 to 5 need no accounts. Real Google, Supabase and Midtrans keys are needed from step 6 on.
+Steps 1 to 5 need no accounts. Step 6 runs on a local PostgreSQL. Real Google, Supabase and Midtrans keys are needed from step 8 on.
+
+**Built between step 7 and 8:** support's own screens at `/support`. Put the emails in `Support:Emails`, separated by commas. Locally that is `support@ugm.ac.id`. Use at least two people, because nobody can decide about their own task, card or refund.
 
 ---
 
@@ -300,7 +304,23 @@ This way a failed photo is retried alone, and the form never loses its text.
 
 - Today: 2 photos, only for finished work, saved in a local folder.
 - `IProofStore` becomes `IPhotoStore`, with a local folder for development and Supabase online.
-- Old endpoint `GET /tasks/{id}/proof/{file}` is replaced by `GET /photos/{id}`.
+
+### Built in step 8
+
+- Photos are kept in Supabase as soon as `Supabase:Url` and `Supabase:ServiceKey` are set. In Production the API doesn't start without them.
+- Every photo still goes through the API, at `/tasks/{id}/photos/{file}`, which checks who is asking.
+- When Supabase doesn't answer, the person reads that photos don't work right now and nothing is saved.
+- The login keys are in the database, so a restart doesn't sign people out.
+
+### Built later
+
+- The API takes the GPS location, phone model, dates and hidden thumbnails out of every photo. It refuses broken files.
+- Photos are deleted 90 days after the task ends, but not while a report or refund is open. A refund receipt is deleted 90 days after the money was sent. The API looks when it starts and then every 12 hours.
+- Photos taken off an open task are deleted right away. A student card is deleted right after support decides.
+
+### Not built yet
+
+- Sending photos one at a time before the action (`POST /photos`).
 
 ---
 
@@ -359,8 +379,10 @@ The API never sends the exact pin to anyone else. Hiding it only on the screen i
 - The circle is the middle of a fixed 400 m square. It doesn't follow the pin, so looking many times doesn't give the pin away.
 - Distances on Find jobs are to that circle, not to the pin.
 
-### Still to do in step 6
+### In the API (step 6)
 
-- Save `Place` in the API and send it only when `PlaceRules.CanSeeExact` says yes. Today the API ignores it, so it can't leak it.
-- The API accepts only names from the fixed list as a location. Change that to the area name.
+- `Place` is saved with the task. The exact pin, address and note are sent only when `PlaceRules.CanSeeExact` says yes.
+
+### Still to do before going online
+
 - Move the address lookup behind the API.
