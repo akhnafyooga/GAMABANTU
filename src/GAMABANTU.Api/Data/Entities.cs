@@ -38,6 +38,16 @@ public sealed class UserEntity
     public string? CardPhoto { get; set; }
     /// <summary>Set once the card is checked. Unique: one NIM, one account.</summary>
     public string? Nim { get; set; }
+    /// <summary>The row stays without any personal data, because finished tasks and payments point to it.</summary>
+    public DateTime? DeletedAt { get; set; }
+}
+
+/// <summary>Two people who don't want to meet. It works both ways, but only the one who blocked can see and undo it.</summary>
+public sealed class BlockEntity
+{
+    public string ById { get; set; } = "";
+    public string PersonId { get; set; } = "";
+    public DateTime At { get; set; }
 }
 
 /// <summary>A task as <see cref="TaskFlow"/> knows it, plus what only the database needs.</summary>

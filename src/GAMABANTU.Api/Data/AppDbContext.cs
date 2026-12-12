@@ -22,6 +22,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<ChatMessage> Messages => Set<ChatMessage>();
     public DbSet<WithdrawalEntity> Withdrawals => Set<WithdrawalEntity>();
 
+    public DbSet<BlockEntity> Blocks => Set<BlockEntity>();
+
+    /// <summary>Open tasks without the ones between two people who blocked each other.</summary>
+    public IQueryable<TaskEntity> OpenTasksFor(string? me) => Tasks.Where(t => t.Status == JobStatus.Open
+        && !Blocks.Any(b => (b.ById == me && b.PersonId == t.RequesterId) || (b.PersonId == me && b.ById == t.RequesterId)));
+
+    public Task<bool> AreBlockedAsync(string? a, string? b, CancellationToken ct) =>
+        Blocks.AnyAsync(x => (x.ById == a && x.PersonId == b) || (x.ById == b && x.PersonId == a), ct);
+
     public DbSet<CardViewEntity> CardViews => Set<CardViewEntity>();
 
     /// <summary>They lock the sign-in cookies. Kept here so nobody is signed out when the API restarts.</summary>
@@ -104,6 +113,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(r => r.Tries).IsConcurrencyToken();
         });
         b.Entity<ReportEntity>().HasIndex(r => r.TaskId);
+        b.Entity<BlockEntity>(e =>
+        {
+            e.HasKey(x => new { x.ById, x.PersonId });
+            e.HasIndex(x => x.PersonId);
+            e.HasOne<UserEntity>().WithMany().HasForeignKey(x => x.ById);
+            e.HasOne<UserEntity>().WithMany().HasForeignKey(x => x.PersonId);
+        });
         b.Entity<CardViewEntity>().HasIndex(v => v.UserId);
         b.Entity<CheckoutSession>(e =>
         {

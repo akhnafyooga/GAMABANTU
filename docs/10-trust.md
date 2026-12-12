@@ -189,8 +189,8 @@ These are in the app now and aren't true. Fix them before real people use it.
 |---|---|---|
 | Profile | "Verified UGM account" on everyone | Nothing is checked |
 | Privacy | We get your faculty from sign-in | Google doesn't give us that |
-| Privacy | Delete your account in settings | That button doesn't exist |
+| Privacy | Delete your account in settings | **Fixed:** the button is on the Account page |
 | Privacy | "Canteen admin" can see payments | Left over from another project |
 | Help | Email support@gamabantu.id | Check that this inbox exists |
 
-Deleting an account is part of the plan now: not while a task is open, and payment records stay without the name.
+Deleting an account isn't possible while a task is open or money is waiting. Finished tasks and payment records stay without the name.

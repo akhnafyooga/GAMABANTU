@@ -217,6 +217,14 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
         return ok;
     }
 
+    public async Task<string?> DeleteAccountAsync()
+    {
+        signingOut = true;
+        var no = await SendAsync(HttpMethod.Delete, "api/me");
+        signingOut = false;
+        return no?.Text;
+    }
+
     // ------------------------------------------------------------------ IMarketplaceService
 
     public string Me => User?.Id ?? Visitor;
@@ -233,6 +241,10 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     public Person PersonOf(string? id) => id is not null && people.TryGetValue(id, out var p) ? p : new Person { Id = id ?? "", Name = "UGM student", JoinedAt = DateTime.Today };
 
     public bool Knows(string personId) => people.ContainsKey(personId);
+
+    public IReadOnlyList<string> Blocked => state.Blocked ?? [];
+    public Task<bool> BlockAsync(string personId, bool block) =>
+        SaveAsync(block ? HttpMethod.Post : HttpMethod.Delete, $"api/people/{Uri.EscapeDataString(personId)}/block");
 
     public IEnumerable<TaskItem> MyRequests => tasks.Values.Where(t => t.RequesterId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);
     public IEnumerable<TaskItem> MyJobs => tasks.Values.Where(t => t.TaskerId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);

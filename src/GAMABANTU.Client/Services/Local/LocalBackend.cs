@@ -269,6 +269,16 @@ public sealed class LocalBackend(IJSRuntime js) :
         return SavedAsync();
     }
 
+    public async Task<string?> DeleteAccountAsync()
+    {
+        if (AccountRules.CannotDelete(
+            data.Tasks.Any(t => (t.RequesterId == Me || t.TaskerId == Me) && !AccountRules.IsOver(t.Status)),
+            data.Refunds.Any(r => r.State != RefundState.Sent), data.Payouts.Any(p => !p.Withdrawn)) is { } problem) return problem;
+        data = SeedData.Create(); // Without a user.
+        await CommitAsync();
+        return null;
+    }
+
     // ------------------------------------------------------------------ IMarketplaceService
 
     string IMarketplaceService.Me => Me;
@@ -294,7 +304,15 @@ public sealed class LocalBackend(IJSRuntime js) :
 
     public IEnumerable<TaskItem> MyRequests => data.Tasks.Where(t => t.RequesterId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);
     public IEnumerable<TaskItem> MyJobs => data.Tasks.Where(t => t.TaskerId == Me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt);
-    public IEnumerable<TaskItem> OpenJobs => data.Tasks.Where(t => t.Status == JobStatus.Open && t.RequesterId != Me).OrderByDescending(t => t.CreatedAt);
+    public IReadOnlyList<string> Blocked => data.Blocked;
+    public Task<bool> BlockAsync(string personId, bool block)
+    {
+        data.Blocked.Remove(personId);
+        if (block) data.Blocked.Add(personId);
+        return SavedAsync();
+    }
+
+    public IEnumerable<TaskItem> OpenJobs => data.Tasks.Where(t => t.Status == JobStatus.Open && t.RequesterId != Me && !data.Blocked.Contains(t.RequesterId)).OrderByDescending(t => t.CreatedAt);
 
     public IEnumerable<Review> ReviewsOf(string personId) => data.Reviews.Where(r => r.ToId == personId).OrderByDescending(r => r.At);
 
@@ -620,6 +638,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         public List<ProblemReport> Reports { get; set; } = [];
         public List<CheckoutSession> Checkouts { get; set; } = [];
         public List<Refund> Refunds { get; set; } = [];
+        public List<string> Blocked { get; set; } = [];
         public Place? LastPlace { get; set; }
         public int LastId { get; set; }
     }

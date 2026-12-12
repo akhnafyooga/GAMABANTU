@@ -24,6 +24,24 @@ namespace GAMABANTU.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GAMABANTU.Api.Data.BlockEntity", b =>
+                {
+                    b.Property<string>("ById")
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PersonId")
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ById", "PersonId");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("Blocks", "app");
+                });
+
             modelBuilder.Entity("GAMABANTU.Api.Data.CardViewEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -493,6 +511,9 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Property<int>("CardState")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -708,6 +729,21 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("DataProtectionKeys", "app");
+                });
+
+            modelBuilder.Entity("GAMABANTU.Api.Data.BlockEntity", b =>
+                {
+                    b.HasOne("GAMABANTU.Api.Data.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("ById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GAMABANTU.Api.Data.UserEntity", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GAMABANTU.Api.Data.TaskEntity", b =>

@@ -62,6 +62,7 @@ public static class TaskEndpoints
             if (NotReady(me) is { } no) return no;
             if (await flow.FindAsync(id, ct) is not { } t) return Replies.NotFound();
             if (t.RequesterId == me.Id) return Replies.Forbidden("You can’t claim your own task.");
+            if (t.Status == JobStatus.Open && await db.AreBlockedAsync(me.Id, t.RequesterId, ct)) return Replies.Conflict("You can’t claim this job.", "NotAvailable");
             if (t.Status == JobStatus.Cancelled) return Replies.Conflict("This task is cancelled.", "NotAvailable");
             if (t.Status != JobStatus.Open) return Replies.Conflict("Someone else claimed this task before you.", "Taken");
             if (t.PastTaskers.Contains(me.Id)) return Replies.Conflict("You can’t claim this job again.", "LeftBefore");

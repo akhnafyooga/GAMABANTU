@@ -129,6 +129,46 @@ public static class AccountEndpoints
             return Results.Ok(user.ToAccount());
         });
 
+        // Payments and finished tasks stay, without the name. Everything else about the person goes.
+        me.MapDelete("", async (ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, HttpContext http, CancellationToken ct) =>
+        {
+            await flow.RunDueAsync(ct);
+            if (await CurrentAsync(principal, db, ct) is not { } user) return Results.Unauthorized();
+            var id = user.Id;
+            var card = user.CardPhoto;
+
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            // First the person, so nothing new can start on this account while we look at the rest.
+            (user.Name, user.Email, user.GoogleSubject, user.Faculty, user.DeletedAt) = (AccountRules.DeletedName, $"{id}@deleted.invalid", null, "", DateTime.UtcNow);
+            (user.PayoutBank, user.PayoutAccountNumber, user.PayoutAccountName) = (null, null, null);
+            (user.CardState, user.CardName, user.CardNim, user.CardReason, user.CardPhoto, user.CardSentAt, user.CardCheckedAt, user.Nim) = (CardState.None, "", "", "", null, null, null, null);
+            (user.Jobs, user.Areas) = ([], []);
+            await db.SaveChangesAsync(ct);
+
+            var problem = AccountRules.CannotDelete(
+                openTask: await db.Tasks.AnyAsync(t => (t.RequesterId == id || t.TaskerId == id) && t.Status != JobStatus.Completed && t.Status != JobStatus.Cancelled, ct),
+                refundWaiting: await db.Refunds.AnyAsync(r => r.UserId == id && r.State != RefundState.Sent, ct),
+                moneyToWithdraw: await db.Payouts.AnyAsync(p => p.UserId == id && !p.Withdrawn, ct));
+            if (problem is null && await db.Reports.AnyAsync(r => r.HandledAt == null && db.Tasks.Any(t => t.Id == r.TaskId && (t.RequesterId == id || t.TaskerId == id)), ct))
+                problem = "Support is still looking at one of your tasks. Try again when they’ve answered.";
+            if (problem is null && await db.Checkouts.AnyAsync(c => c.ByMidtrans && c.Status == CheckoutStatus.Pending && db.Tasks.Any(t => t.Id == c.TaskId && t.RequesterId == id), ct))
+                problem = "We’re still checking a payment of yours. Try again in an hour.";
+            if (problem is not null) return Replies.Conflict(problem); // Nothing is saved.
+
+            foreach (var t in await db.Tasks.Where(t => t.RequesterId == id).ToListAsync(ct))
+                if (t.Place is { } place) t.Place = new Place(PlaceRules.Blur(place.Point).Lat, PlaceRules.Blur(place.Point).Lng, place.Area);
+            await db.SaveChangesAsync(ct);
+            await db.Withdrawals.Where(w => w.UserId == id).ExecuteUpdateAsync(s => s.SetProperty(w => w.AccountName, "").SetProperty(w => w.AccountNumber, ""), ct);
+            await db.Notices.Where(n => n.UserId == id).ExecuteDeleteAsync(ct);
+            await db.Reviews.Where(r => r.ToId == id).ExecuteDeleteAsync(ct);
+            await db.Blocks.Where(b => b.ById == id || b.PersonId == id).ExecuteDeleteAsync(ct);
+            await tx.CommitAsync(ct);
+
+            await http.SignOutAsync();
+            if (card is not null) await store.DeleteAsync(Cards, card, CancellationToken.None);
+            return Results.NoContent();
+        });
+
         me.MapPost("/student-card", async (CardForm body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
         {
             if (await CurrentAsync(principal, db, ct) is not { } user) return Results.Unauthorized();
