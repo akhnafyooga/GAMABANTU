@@ -5,6 +5,10 @@
 <AuthShell Headline="Help around campus, paid safely">
     <h2 class="g-title sm g-mb-6">Log in</h2>
 
+    @if (Ended)
+    {
+        <p class="g-notice g-mb-5" role="status">You were logged out. Log in to continue where you were.</p>
+    }
     <p class="g-notice grey g-mb-5">This is a test version. Don’t type your real UGM password.</p>
 
     <button type="button" class="g-btn ghost lg block" @onclick="Google">
@@ -34,6 +38,8 @@
 
 @code {
     [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    /// <summary>The session ended in the middle of something.</summary>
+    [SupplyParameterFromQuery] public bool Ended { get; set; }
 
     private string email = "";
     private string password = "";
@@ -43,8 +49,7 @@
 
     private async Task Google()
     {
-        await Account.SignInWithUgmAsync();
-        Continue();
+        if (await Account.SignInWithUgmAsync()) Continue();
     }
 
     private async Task Submit()
@@ -52,8 +57,7 @@
         error = Validation.UgmEmail(email) ?? Validation.Password(password);
         if (error is not null) return;
         var name = Account.User?.Email == email.Trim() ? Account.User.Name : Validation.NameFromEmail(email);
-        await Account.SignInAsync(name, email.Trim().ToLowerInvariant());
-        Continue();
+        if (await Account.SignInAsync(name, email.Trim().ToLowerInvariant())) Continue();
     }
 
     private void Continue()

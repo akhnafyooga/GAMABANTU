@@ -1,324 +1,200 @@
 using System.Security.Claims;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
+using GAMABANTU.Api.Flow;
 using GAMABANTU.Api.Storage;
 using GAMABANTU.Shared;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace GAMABANTU.Api.Endpoints;
 
-/// <summary>
-/// Task lifecycle writes and the signed-in user's own lists. Each action checks who is calling,
-/// then the matching rule in <see cref="TaskRules"/>, the same rules the client uses to show buttons.
-/// </summary>
-/// <remarks>
-/// Status codes: 400 invalid input, 403 not your task or account not set up, 404 no such task,
-/// 409 the task's status doesn't allow it (including losing a claim race).
-/// </remarks>
+/// <summary>Everything that changes a task. The rules are in <see cref="TaskFlow"/>, the same table the website uses to show buttons.</summary>
+/// <remarks>400 wrong input, 403 not yours or card not checked, 404 no such task, 409 too late.</remarks>
 public static class TaskEndpoints
 {
-    public static IEndpointRouteBuilder MapTasks(this IEndpointRouteBuilder app)
+    private const int ArrivalTries = 5;
+
+    public static IEndpointRouteBuilder MapTasks(this IEndpointRouteBuilder app, bool testTools)
     {
         var tasks = app.MapGroup("/api/tasks").RequireAuthorization();
 
-        tasks.MapPost("", async (TaskDraft body, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        tasks.MapPost("", async (TaskDraft body, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, CancellationToken ct) =>
         {
             if (await db.Users.FindAsync([principal.UserId()], ct) is not { } me) return Results.Unauthorized();
-            if (!me.Onboarded) return Forbidden("Finish setting up your account first.");
-            if (Check(body) is { Count: > 0 } errors) return Results.ValidationProblem(errors);
+            if (NotReady(me) is { } no) return no;
+            if (Problem(body) is { } wrong) return Replies.Invalid(wrong);
 
+            // One transaction: the photos need the number of the task, and a task without its photos must not stay behind.
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
             var task = new TaskEntity { Status = JobStatus.Open, CreatedAt = DateTime.UtcNow, RequesterId = me.Id };
             Apply(task, body);
             db.Tasks.Add(task);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/tasks/{task.Id}", task.ToDto());
+            (task.Photos, var problem) = await TaskPhotos.SaveAsync(store, db, task.Id, me.Id, body.Photos, ct);
+            if (problem is not null) return Replies.Invalid(problem);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Results.Created($"/api/tasks/{task.Id}", task.ToDto(me.Id));
         });
 
-        tasks.MapPut("/{id:int}", async (int id, TaskDraft body, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        tasks.MapPut("/{id:int}", async (int id, TaskDraft body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            if (t.RequesterId != principal.UserId()) return NotRequester;
-            if (!TaskRules.CanEdit(t.ToDto())) return Conflict("Someone already claimed this task, so you can't change it.");
-            if (Check(body) is { Count: > 0 } errors) return Results.ValidationProblem(errors);
+            var me = principal.UserId()!;
+            if (await flow.FindAsync(id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
+            if (t.RequesterId != me) return Replies.Forbidden("Only the person who posted this task can change it.");
+            if (!TaskRules.CanEdit(t)) return Replies.Conflict("Someone already claimed this task, so you can’t change it.");
+            if (Problem(body) is { } wrong) return Replies.Invalid(wrong);
+            var (photos, problem) = await TaskPhotos.SaveAsync(store, db, id, me, body.Photos, ct);
+            if (problem is not null) return Replies.Invalid(problem);
 
             Apply(t, body);
-            t.UpdatedAt = DateTime.UtcNow;
-            return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
+            (t.Photos, t.UpdatedAt) = (photos, DateTime.UtcNow);
+            return await flow.SaveAsync(ct) ? Results.Ok(t.ToDto(me)) : Replies.Conflict(FlowService.JustChanged);
         });
 
-        tasks.MapPost("/{id:int}/cancel", async (int id, ReasonRequest body, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        // First claim wins. When two people press at the same moment, only one save goes through.
+        tasks.MapPost("/{id:int}/claim", async (int id, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            if (t.RequesterId != principal.UserId()) return NotRequester;
-            if (!TaskRules.CanCancel(t.ToDto())) return Conflict("A paid task can't be cancelled. Report a problem instead.");
-            if (Reason(body.Reason) is not { } reason) return Invalid("reason", "Choose a reason.");
-
-            t.Status = JobStatus.Cancelled;
-            t.CancelReason = reason;
-            t.UpdatedAt = DateTime.UtcNow;
-            if (t.TaskerId is { } tasker)
-                Notify(db, tasker, $"{First(t.Requester)} cancelled “{t.Title}”. You don't need to do it.", $"jobs/{t.Id}", NoticeKind.Info);
-            return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
-        });
-
-        // First claim wins: one conditional UPDATE, so two Taskers can't both get the job.
-        tasks.MapPost("/{id:int}/claim", async (int id, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        {
+            await flow.RunDueAsync(ct);
             if (await db.Users.FindAsync([principal.UserId()], ct) is not { } me) return Results.Unauthorized();
-            if (!me.Onboarded) return Forbidden("Finish setting up your account first.");
+            if (NotReady(me) is { } no) return no;
+            if (await flow.FindAsync(id, ct) is not { } t) return Replies.NotFound();
+            if (t.RequesterId == me.Id) return Replies.Forbidden("You can’t claim your own task.");
+            if (t.Status == JobStatus.Cancelled) return Replies.Conflict("This task is cancelled.", "NotAvailable");
+            if (t.Status != JobStatus.Open) return Replies.Conflict("Someone else claimed this task before you.", "Taken");
+            if (t.PastTaskers.Contains(me.Id)) return Replies.Conflict("You can’t claim this job again.", "LeftBefore");
+            if (await db.Tasks.CountAsync(x => x.TaskerId == me.Id && x.Status == JobStatus.AwaitingPayment, ct) >= TaskFlow.MaxUnpaidClaims)
+                return Replies.Conflict($"You already have {TaskFlow.MaxUnpaidClaims} jobs waiting for payment.", "TooMany");
 
-            var now = DateTime.UtcNow;
-            var claimed = await db.Tasks
-                .Where(t => t.Id == id && t.Status == JobStatus.Open && t.TaskerId == null && t.RequesterId != me.Id)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(t => t.Status, JobStatus.AwaitingPayment)
-                    .SetProperty(t => t.TaskerId, me.Id)
-                    .SetProperty(t => t.UpdatedAt, now), ct);
-
-            var task = await db.Tasks.AsNoTracking().Include(t => t.Requester).FirstOrDefaultAsync(t => t.Id == id, ct);
-            if (task is null) return Results.NotFound();
-            if (claimed == 0)
-            {
-                return task.RequesterId == me.Id
-                    ? Forbidden("You can't claim your own task.")
-                    : Conflict(task.TaskerId is null ? "This task is no longer available." : "Someone else claimed this task before you.");
-            }
-
-            Notify(db, me.Id, $"You claimed “{task.Title}”. We'll tell you when {First(task.Requester)} has paid.", $"jobs/{id}", NoticeKind.Claim);
-            Notify(db, task.RequesterId, $"{First(me)} claimed “{task.Title}”. Pay {Fmt.Rp(task.Price)} so {First(me)} can start.", $"tasks/{id}", NoticeKind.Claim);
-            await db.SaveChangesAsync(ct);
-            return Results.Ok(task.ToDto());
+            if (await flow.MoveAsync(t, FlowAction.Claim, me.Id, null, me, ct) is { } problem) return Replies.Conflict(problem, "NotAvailable");
+            return await flow.SaveAsync(ct) ? Results.Ok(t.ToDto(me.Id)) : Replies.Conflict("Someone else claimed this task before you.", "Taken");
         });
 
-        tasks.MapPost("/{id:int}/release", async (int id, ReasonRequest body, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        // Every other step that a person can do.
+        tasks.MapPost("/{id:int}/actions", async (int id, ActionRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, IMemoryCache cache, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            if (t.TaskerId is null || t.TaskerId != principal.UserId()) return NotTasker;
-            if (!TaskRules.CanRelease(t.ToDto())) return Conflict("The requester has paid, so you can't give this job back. Report a problem instead.");
-            if (Reason(body.Reason) is not { } reason) return Invalid("reason", "Choose a reason.");
+            var me = principal.UserId()!;
+            await flow.RunDueAsync(ct);
+            if (await flow.FindAsync(id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
+            if (!t.IsParticipant(me)) return Replies.Forbidden("Only the two people on this task can do that.");
+            if (body.Action is FlowAction.Claim or FlowAction.Pay || !TaskFlow.Can(t, body.Action, me, DateTime.UtcNow)) return Replies.Conflict(FlowService.JustChanged);
 
-            var tasker = t.Tasker;
-            t.Status = JobStatus.Open;
-            t.TaskerId = null;
-            t.UpdatedAt = DateTime.UtcNow;
-            Notify(db, t.RequesterId, $"{First(tasker)} can't do “{t.Title}” ({reason}). Other Taskers can claim it now.", $"tasks/{t.Id}", NoticeKind.Claim);
-            return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
+            var input = body.Input ?? new();
+            input = input with { Reason = input.Reason ?? "", Text = input.Text ?? "", Code = input.Code ?? "" };
+            if (input.Reason.Length > TaskLimits.ReasonMax) return Replies.Invalid("Choose a reason.");
+            if (body.Action == FlowAction.Arrive)
+            {
+                // Four digits are easy to guess without a limit.
+                var tries = cache.GetOrCreate($"arrive-{id}", e => { e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10); return new int[1]; })!;
+                if (Interlocked.Increment(ref tries[0]) > ArrivalTries) return Replies.Conflict("Too many wrong codes. Wait 10 minutes and try again.");
+            }
+            var (photos, problem) = await TaskPhotos.SaveAsync(store, db, id, me, input.Photos, ct);
+            problem ??= await flow.MoveAsync(t, body.Action, me, input with { Photos = photos }, t.Tasker, ct);
+            if (problem is not null) return Replies.Invalid(problem);
+            return await flow.SaveAsync(ct) ? Results.Ok(t.ToDto(me)) : Replies.Conflict(FlowService.JustChanged);
         });
 
-        // multipart/form-data: "photos" (1–2 JPEG, PNG or WebP images) and "note".
-        tasks.MapPost("/{id:int}/proof", async (int id, HttpRequest request, ClaimsPrincipal principal, AppDbContext db, IProofStore store, CancellationToken ct) =>
+        // "Before" photos: everyone who is signed in and can see the task. The rest: the two people on it.
+        tasks.MapGet("/{id:int}/photos/{file}", async (int id, string file, ClaimsPrincipal principal, AppDbContext db, IPhotoStore store, HttpResponse response, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            if (t.TaskerId is null || t.TaskerId != principal.UserId()) return NotTasker;
-            if (!TaskRules.CanSubmitProof(t.ToDto()))
-                return Conflict(t.ProofSubmitted ? "You already sent photos for this job." : "You can send photos after the requester has paid.");
-            if (!request.HasFormContentType) return Results.Problem("Send the photos as multipart/form-data.", statusCode: StatusCodes.Status415UnsupportedMediaType);
-
-            var form = await request.ReadFormAsync(ct);
-            var files = form.Files.GetFiles("photos");
-            if (files.Count is 0 or > TaskLimits.ProofPhotosMax) return Invalid("photos", "Add one or two photos.");
-            var note = form["note"].ToString().Trim();
-            if (note.Length > TaskLimits.ProofNoteMax) return Invalid("note", $"Keep the note under {TaskLimits.ProofNoteMax} characters.");
-
-            var images = new List<(byte[] Bytes, string Extension)>();
-            foreach (var file in files)
-            {
-                if (file.Length > TaskLimits.ProofPhotoBytesMax) return Invalid("photos", "Each photo must be 5 MB or smaller.");
-                using var buffer = new MemoryStream();
-                await file.CopyToAsync(buffer, ct);
-                var bytes = buffer.ToArray();
-                if (ImageKind.Detect(bytes) is not { } kind) return Invalid("photos", "Photos must be JPEG, PNG or WebP images.");
-                images.Add((bytes, kind.Extension));
-            }
-
-            var urls = new List<string>();
-            foreach (var (bytes, ext) in images) urls.Add($"/api/tasks/{id}/proof/{await store.SaveAsync(id, bytes, ext, ct)}");
-
-            t.ProofPhotos = urls;
-            t.ProofNote = note;
-            t.ProofSubmitted = true;
-            t.UpdatedAt = DateTime.UtcNow;
-            Notify(db, t.RequesterId, $"{First(t.Tasker)} sent photos for “{t.Title}”. Look at them, then confirm the job is done.", $"tasks/{t.Id}", NoticeKind.Proof);
-            return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
-        }).WithMetadata(new RequestSizeLimitAttribute(TaskLimits.ProofPhotosMax * TaskLimits.ProofPhotoBytesMax + 64 * 1024));
-
-        // Proof photos are visible to the two people on the task only.
-        tasks.MapGet("/{id:int}/proof/{file}", async (int id, string file, ClaimsPrincipal principal, AppDbContext db, IProofStore store, HttpResponse response, CancellationToken ct) =>
-        {
-            if (await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t || !IsParticipant(t, principal.UserId())) return Results.NotFound();
-            if (store.Open(id, file) is not { } stream) return Results.NotFound();
+            var me = principal.UserId();
+            var link = $"/api/tasks/{id}/photos/{file}";
+            if (await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
+            List<string>[] shared = t.IsParticipant(me) ? [t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos] : [t.Photos];
+            if (!shared.Any(list => list.Contains(link)) || store.Open(id.ToString(), file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
             response.Headers.CacheControl = "private, max-age=86400";
+            response.Headers.XContentTypeOptions = "nosniff";
             return Results.File(stream, ImageKind.ContentTypeOf(file));
         });
 
-        // Releases the escrowed payment to the Tasker.
-        tasks.MapPost("/{id:int}/confirm", async (int id, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        tasks.MapPost("/{id:int}/reviews", async (int id, ReviewRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            if (t.RequesterId != principal.UserId()) return NotRequester;
-            if (!TaskRules.CanConfirm(t.ToDto()) || t.TaskerId is null) return Conflict("You can confirm a task after it is paid.");
-
-            var now = DateTime.UtcNow;
-            t.Status = JobStatus.Completed;
-            t.CompletedAt = now;
-            t.UpdatedAt = now;
-            // Withdrawals must skip payouts whose task has an open problem report.
-            db.Payouts.Add(new PayoutEntity { UserId = t.TaskerId, TaskId = t.Id, Title = t.Title, Amount = t.Price, At = now });
-            Notify(db, t.RequesterId, $"Payment for “{t.Title}” was released to {First(t.Tasker)}. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
-            Notify(db, t.TaskerId, $"{First(t.Requester)} confirmed “{t.Title}”. {Fmt.Rp(t.Price)} is in your earnings.", "earnings", NoticeKind.Payout);
-            return await SaveAsync(db, ct) ?? Results.Ok(t.ToDto());
-        });
-
-        tasks.MapPost("/{id:int}/reviews", async (int id, ReviewRequest body, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
-            var me = principal.UserId();
-            if (!IsParticipant(t, me)) return Forbidden("Only the requester and the Tasker can review this task.");
-            if (!TaskRules.CanReview(t.ToDto())) return Conflict("You can give stars after the job is done.");
-            if (body.Stars is < 1 or > 5) return Invalid("stars", "Choose 1 to 5 stars.");
+            var me = principal.UserId()!;
+            if (await flow.FindAsync(id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
+            if (!t.IsParticipant(me)) return Replies.Forbidden("Only the two people on this task can give stars.");
+            if (!TaskRules.CanReview(t)) return Replies.Conflict("You can give stars after the job is done.");
+            if (body.Stars is < 1 or > 5) return Replies.Invalid("Choose 1 to 5 stars.");
             var comment = body.Comment?.Trim() ?? "";
-            if (comment.Length > TaskLimits.ReviewCommentMax) return Invalid("comment", $"Keep the review under {TaskLimits.ReviewCommentMax} characters.");
-            if (await db.Reviews.AnyAsync(r => r.TaskId == id && r.FromId == me, ct)) return Conflict("You already reviewed this task.");
+            if (comment.Length > TaskLimits.ReviewCommentMax) return Replies.Invalid($"Keep the review under {TaskLimits.ReviewCommentMax} letters.");
+            if (await db.Reviews.AnyAsync(r => r.TaskId == id && r.FromId == me, ct)) return Replies.Conflict("You already gave stars for this task.");
 
             var toTasker = t.RequesterId == me;
-            var review = new ReviewEntity { TaskId = id, FromId = me!, ToId = toTasker ? t.TaskerId! : t.RequesterId, Stars = body.Stars, Comment = comment, At = DateTime.UtcNow };
+            var review = new ReviewEntity { TaskId = id, FromId = me, ToId = toTasker ? t.TaskerId! : t.RequesterId, Stars = body.Stars, Comment = comment, At = DateTime.UtcNow };
             db.Reviews.Add(review);
-            var from = toTasker ? t.Requester : t.Tasker;
-            Notify(db, review.ToId, $"{First(from)} left you {body.Stars} {(body.Stars == 1 ? "star" : "stars")} for “{t.Title}”.", toTasker ? $"jobs/{id}" : $"tasks/{id}", NoticeKind.Review);
+            flow.Notify(review.ToId, $"{FlowService.First(toTasker ? t.Requester : t.Tasker)} left you {body.Stars} {(body.Stars == 1 ? "star" : "stars")} for “{t.Title}”.", toTasker ? $"jobs/{id}" : $"tasks/{id}", NoticeKind.Review);
             try
             {
                 await db.SaveChangesAsync(ct);
             }
             catch (DbUpdateException)
             {
-                // Two submits at once: the unique (TaskId, FromId) index lets only one in.
-                if (await db.Reviews.AsNoTracking().AnyAsync(r => r.TaskId == id && r.FromId == me, ct)) return Conflict("You already reviewed this task.");
+                // Two presses at once: the unique index lets only one in.
+                if (await db.Reviews.AsNoTracking().AnyAsync(r => r.TaskId == id && r.FromId == me, ct)) return Replies.Conflict("You already gave stars for this task.");
                 throw;
             }
             return Results.Created($"/api/tasks/{id}/reviews/{review.Id}", review.ToDto());
         });
 
-        tasks.MapPost("/{id:int}/reports", async (int id, ReportRequest body, ClaimsPrincipal principal, AppDbContext db, ILoggerFactory logs, CancellationToken ct) =>
+        // Until Midtrans is connected (step 9) there is only the test payment.
+        tasks.MapPost("/{id:int}/checkout", async (int id, CheckoutRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct) is not { } t) return Results.NotFound();
             var me = principal.UserId()!;
-            if (!IsParticipant(t, me)) return Forbidden("Only the requester and the Tasker can report a problem with this task.");
-            if (!TaskRules.CanReport(t.ToDto()))
-                return Conflict(t.ProblemReported ? "This task already has a problem report." : "You can report a problem after someone claims the task.");
-            if (Reason(body.Reason) is not { } reason) return Invalid("reason", "Choose what went wrong.");
-            var details = body.Details?.Trim() ?? "";
-            if (details.Length is < TaskLimits.ReportDetailsMin or > TaskLimits.ReportDetailsMax) return Invalid("details", "Describe what happened.");
+            if (!testTools) return Replies.Conflict("Payments aren’t open yet.");
+            await flow.RunDueAsync(ct);
+            if (await flow.FindAsync(id, ct) is not { } t || !t.IsParticipant(me)) return Replies.NotFound();
+            var now = DateTime.UtcNow;
+            if (!TaskFlow.CanStartCheckout(t, me, now)) return Replies.Conflict("This task can’t be paid any more. Look at it again.");
+            if (await db.Checkouts.FirstOrDefaultAsync(c => c.TaskId == id && c.TaskerId == t.TaskerId && c.Status == CheckoutStatus.Pending && c.ExpiresAt > now, ct) is { } open) return Results.Ok(open);
 
-            var report = new ReportEntity { TaskId = id, ReporterId = me, Reason = reason, Details = details, At = DateTime.UtcNow };
-            db.Reports.Add(report);
-            t.ProblemReported = true;
-            t.UpdatedAt = report.At;
-            Notify(db, me, $"We saved your report about “{t.Title}”.", t.RequesterId == me ? $"tasks/{id}" : $"jobs/{id}", NoticeKind.Support);
-            if (await SaveAsync(db, ct) is { } conflict) return conflict;
-
-            // No support inbox yet: the log is where reports surface.
-            logs.CreateLogger("GAMABANTU.Reports").LogWarning("Problem report {ReportId} on task {TaskId} by {UserId}: {Reason}", report.Id, id, me, reason);
-            return Results.Created($"/api/tasks/{id}/reports/{report.Id}", new { report.Id });
+            var transfer = body.Method == PayMethod.VirtualAccount;
+            var session = new CheckoutSession
+            {
+                Id = $"GB-{id}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}", TaskId = id, TaskerId = t.TaskerId, Method = body.Method,
+                Bank = !transfer ? null : Catalog.Banks.Contains(body.Bank ?? "") ? body.Bank : "BCA",
+                VaNumber = transfer ? $"0000 0000 {id:0000} {t.Price / 1000 % 10000:0000}" : null,
+                Amount = t.Price, ExpiresAt = now + Catalog.CheckoutWindow, Status = CheckoutStatus.Pending,
+            };
+            db.Checkouts.Add(session);
+            t.CheckoutUntil = session.ExpiresAt;
+            return await flow.SaveAsync(ct) ? Results.Ok(session) : Replies.Conflict(FlowService.JustChanged);
         });
 
-        // The other person's WhatsApp, only once escrow holds the money (TaskRules.ContactUnlocked).
-        tasks.MapGet("/{id:int}/contact", async (int id, ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
+        tasks.MapPost("/{id:int}/checkout/stop", async (int id, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
         {
-            if (await LoadAsync(db, id, ct, track: false) is not { } t) return Results.NotFound();
-            var me = principal.UserId();
-            if (!IsParticipant(t, me)) return Results.NotFound();
-            if (!TaskRules.ContactUnlocked(t.ToDto())) return Forbidden("You can use WhatsApp after the task is paid.");
-            var other = t.RequesterId == me ? t.Tasker! : t.Requester!;
-            return Results.Ok(new ContactView(other.Id, other.Name, other.WhatsApp));
-        });
-
-        var mine = app.MapGroup("/api/me").RequireAuthorization();
-
-        // Tasks I posted.
-        mine.MapGet("/tasks", async (ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        {
-            var me = principal.UserId();
-            var list = await db.Tasks.AsNoTracking().Where(t => t.RequesterId == me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt).ToListAsync(ct);
-            return list.Select(t => t.ToDto());
-        });
-
-        // Jobs I claimed.
-        mine.MapGet("/jobs", async (ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        {
-            var me = principal.UserId();
-            var list = await db.Tasks.AsNoTracking().Where(t => t.TaskerId == me).OrderByDescending(t => t.UpdatedAt ?? t.CreatedAt).ToListAsync(ct);
-            return list.Select(t => t.ToDto());
-        });
-
-        // Reviews I wrote, so the client knows which tasks still need one.
-        mine.MapGet("/reviews", async (ClaimsPrincipal principal, AppDbContext db, CancellationToken ct) =>
-        {
-            var me = principal.UserId();
-            var list = await db.Reviews.AsNoTracking().Where(r => r.FromId == me).OrderByDescending(r => r.At).ToListAsync(ct);
-            return list.Select(r => r.ToDto());
+            if (await flow.FindAsync(id, ct) is not { } t || t.RequesterId != principal.UserId()) return Replies.NotFound();
+            foreach (var c in await db.Checkouts.Where(c => c.TaskId == id && c.Status == CheckoutStatus.Pending).ToListAsync(ct)) c.Status = CheckoutStatus.Expired;
+            t.CheckoutUntil = null;
+            return await flow.SaveAsync(ct) ? Results.NoContent() : Replies.Conflict(FlowService.JustChanged);
         });
 
         return app;
     }
 
-    public static bool IsParticipant(TaskEntity t, string? userId) =>
-        userId is not null && (t.RequesterId == userId || t.TaskerId == userId);
+    /// <summary>Posting and claiming need a finished account and a checked card.</summary>
+    private static IResult? NotReady(UserEntity me) =>
+        !me.Onboarded ? Replies.Forbidden("Finish setting up your account first.")
+        : me.CardState != CardState.Checked ? Replies.Forbidden("We have to check your student card first.", "NeedsCard")
+        : null;
 
-    private static Task<TaskEntity?> LoadAsync(AppDbContext db, int id, CancellationToken ct, bool track = true)
+    private static string? Problem(TaskDraft d)
     {
-        var query = db.Tasks.Include(t => t.Requester).Include(t => t.Tasker);
-        return (track ? query : query.AsNoTracking()).FirstOrDefaultAsync(t => t.Id == id, ct);
-    }
-
-    private static Dictionary<string, string[]> Check(TaskDraft d)
-    {
-        var errors = new Dictionary<string, string[]>();
-        var title = d.Title?.Trim() ?? "";
-        var details = d.Details?.Trim() ?? "";
-        if (title.Length is < TaskLimits.TitleMin or > TaskLimits.TitleMax) errors["title"] = [$"Give the task a title ({TaskLimits.TitleMin}–{TaskLimits.TitleMax} characters)."];
-        if (details.Length is < TaskLimits.DetailsMin or > TaskLimits.DetailsMax) errors["details"] = [$"Add details ({TaskLimits.DetailsMin}–{TaskLimits.DetailsMax} characters)."];
-        if (!Enum.IsDefined(d.Category)) errors["category"] = ["Choose a category."];
-        if (!Catalog.Spots.Any(s => s.Name == d.Location)) errors["location"] = ["Choose a spot on the campus map."];
-        if (d.Price is < Catalog.MinPrice or > Catalog.MaxPrice) errors["price"] = [$"Set a price between {Fmt.Rp(Catalog.MinPrice)} and {Fmt.Rp(Catalog.MaxPrice)}."];
-        return errors;
+        var (title, details) = (d.Title?.Trim().Length ?? 0, d.Details?.Trim().Length ?? 0);
+        if (title is < TaskLimits.TitleMin or > TaskLimits.TitleMax) return $"Give the task a title of {TaskLimits.TitleMin} to {TaskLimits.TitleMax} letters.";
+        if (details is < TaskLimits.DetailsMin or > TaskLimits.DetailsMax) return $"Write {TaskLimits.DetailsMin} to {TaskLimits.DetailsMax} letters about what needs to be done.";
+        if (!Enum.IsDefined(d.Category)) return "Choose a category.";
+        if (d.Place is not { } p || string.IsNullOrWhiteSpace(p.Area)) return "Choose a place.";
+        if (!PlaceRules.InRange(p.Point)) return "The place is too far from Yogyakarta. Check the pin.";
+        if (p.Area.Length > PlaceRules.AreaMax || p.Address?.Length > PlaceRules.AddressMax || p.Note?.Length > PlaceRules.NoteMax) return "The address or the note is too long.";
+        if (d.NeededBy is not null && TaskFlow.DayProblem(d.NeededBy, DateTime.UtcNow) is { } day) return $"Needed by: {char.ToLowerInvariant(day[0])}{day[1..]}";
+        return d.Price is < Catalog.MinPrice or > Catalog.MaxPrice ? $"Set a price between {Fmt.Rp(Catalog.MinPrice)} and {Fmt.Rp(Catalog.MaxPrice)}." : null;
     }
 
     private static void Apply(TaskEntity t, TaskDraft d)
     {
-        t.Title = d.Title.Trim();
-        t.Details = d.Details.Trim();
-        t.Category = d.Category;
-        t.Location = d.Location;
-        t.Price = d.Price;
+        (t.Title, t.Details, t.Category, t.Price) = (d.Title.Trim(), d.Details.Trim(), d.Category, d.Price);
+        t.Place = new Place(d.Place!.Lat, d.Place.Lng, d.Place.Area.Trim(), d.Place.Address?.Trim() ?? "", d.Place.Note?.Trim() ?? "");
+        t.Location = t.Place.Area;
+        t.NeededBy = d.NeededBy ?? TaskFlow.Today(DateTime.UtcNow).AddDays(3);
     }
-
-    private static string? Reason(string? reason) =>
-        reason?.Trim() is { Length: > 0 and <= TaskLimits.ReasonMax } r ? r : null;
-
-    private static void Notify(AppDbContext db, string userId, string text, string href, NoticeKind kind) =>
-        db.Notices.Add(new NoticeEntity { UserId = userId, Text = text, Href = href, Kind = kind, At = DateTime.UtcNow });
-
-    private static string First(UserEntity? u) => u?.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Someone";
-
-    /// <summary>Saves, or returns 409 when another request changed the task's status since it was read.</summary>
-    private static async Task<IResult?> SaveAsync(AppDbContext db, CancellationToken ct)
-    {
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            return null;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Conflict("This task just changed. Reload it and try again.");
-        }
-    }
-
-    private static IResult NotRequester => Forbidden("Only the person who posted this task can do that.");
-    private static IResult NotTasker => Forbidden("Only the Tasker on this job can do that.");
-
-    private static IResult Forbidden(string message) => Results.Problem(message, statusCode: StatusCodes.Status403Forbidden);
-    private static IResult Conflict(string message) => Results.Problem(message, statusCode: StatusCodes.Status409Conflict);
-    private static IResult Invalid(string field, string message) => Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 }

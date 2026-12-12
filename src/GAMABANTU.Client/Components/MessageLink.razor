@@ -1,10 +1,13 @@
 @inherits AppComponent
 
 @* Opens the chat of a task and shows how many messages are unread. *@
-@{ var unread = Chat.UnreadIn(Task.Id); }
+@if (Chat.Available)
+{
+    var unread = Chat.UnreadIn(Task.Id);
 <a class="g-btn @Class" href="messages/@Task.Id">
     <Icon Name="chat" Size="16" /> @(ChatRules.CanWrite(Task) ? $"Message {OtherName}" : "See messages")@(unread > 0 ? $" ({unread} new)" : "")
 </a>
+}
 
 @code {
     [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;

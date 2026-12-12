@@ -1,7 +1,10 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using GAMABANTU.Api;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Endpoints;
+using GAMABANTU.Api.Flow;
 using GAMABANTU.Api.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -11,42 +14,65 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
 builder.Services.AddSessionAuth(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>();
-builder.Services.AddSingleton<IProofStore, FileProofStore>();
+builder.Services.AddSingleton<IPhotoStore, FilePhotoStore>();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
-// SQLite for local development and tests. "Database:InMemory" uses a private shared-cache database that lives
-// as long as the kept-open connection; each request gets its own connection, so concurrent requests are safe.
-if (builder.Configuration.GetValue<bool>("Database:InMemory"))
+builder.Services.AddScoped<FlowService>();
+builder.Services.AddMemoryCache();
+
+// One person can't post, claim or send cards without end. Sign-in gets its own limit at deploy, when the real addresses are known.
+builder.Services.AddRateLimiter(o =>
 {
-    var inMemory = $"Data Source=gamabantu-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
-    var keepAlive = new SqliteConnection(inMemory);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+        HttpMethods.IsGet(http.Request.Method) || http.User.UserId() is not { } user
+            ? RateLimitPartition.GetNoLimiter("")
+            : RateLimitPartition.GetFixedWindowLimiter(user, _ => new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+    o.OnRejected = (c, _) => new(Results.Problem("That’s a lot at once. Wait a minute and try again.", statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(c.HttpContext));
+});
+
+// PostgreSQL everywhere. "Database:InMemory" uses SQLite instead, for quick tests and for running without any setup: a private
+// shared-cache database that lives as long as the kept-open connection, where each request gets its own connection.
+var inMemory = builder.Configuration.GetValue<bool>("Database:InMemory");
+if (inMemory)
+{
+    var connection = $"Data Source=gamabantu-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
+    var keepAlive = new SqliteConnection(connection);
     keepAlive.Open();
     builder.Services.AddSingleton(keepAlive);
-    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(inMemory));
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(connection));
 }
 else
 {
-    builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=gamabantu.db"));
+    var connection = builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("Set ConnectionStrings:Default, or Database:InMemory to try it without PostgreSQL.");
+    builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connection, p => p.MigrationsHistoryTable("__EFMigrationsHistory", AppDbContext.Schema)));
 }
+
+// The test payment, test decisions and sign-in without Google. Never in Production.
+var testTools = !builder.Environment.IsProduction() && builder.Configuration.GetValue<bool>("TestTools");
 
 var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (app.Configuration.GetValue<bool>("Database:InMemory")) await db.Database.EnsureCreatedAsync();
+    if (inMemory) await db.Database.EnsureCreatedAsync();
     else await db.Database.MigrateAsync();
     if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Database:Seed")) await DevSeed.RunAsync(db);
 }
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapMarketplace();
-app.MapTasks();
-// Name-and-email sign-in without Google. Never enabled in Production.
-app.MapAccount(devSignIn: !app.Environment.IsProduction() && app.Configuration.GetValue<bool>("Auth:DevSignIn"));
+app.MapUpdates(testTools);
+app.MapTasks(testTools);
+app.MapAccount(devSignIn: testTools);
+if (testTools) app.MapTestTools();
+app.MapFallback("/api/{**path}", () => Replies.NotFound("This address doesn’t exist."));
+if (app.Environment.IsDevelopment() && app.Configuration["Website"] is { Length: > 0 } website) app.MapWebsite(website);
 
 app.Run();
 

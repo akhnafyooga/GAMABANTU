@@ -99,15 +99,14 @@
 
     private async Task SaveAbout()
     {
-        await Account.SaveAboutAsync(mode, jobs, areas);
-        await Go(4);
+        if (await Account.SaveAboutAsync(mode, jobs, areas)) await Go(4);
     }
 
     private string Home => Validation.SafeReturnUrl(ReturnUrl) is { } r && r != "dashboard" ? r : Account.User?.Mode == StartMode.Tasker ? "find-jobs" : "dashboard";
 
     private async Task Finish()
     {
-        await Account.CompleteOnboardingAsync();
+        if (!await Account.CompleteOnboardingAsync()) return;
         Toasts.Show("Your account is ready.");
         Nav.NavigateTo(Home);
     }

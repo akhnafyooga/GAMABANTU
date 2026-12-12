@@ -17,7 +17,7 @@ public abstract class AppComponent : ComponentBase, IDisposable
     [Inject] protected ToastService Toasts { get; set; } = default!;
     [Inject] protected NavigationManager Nav { get; set; } = default!;
 
-    protected const string Me = IMarketplaceService.Me;
+    protected string Me => Market.Me;
 
     protected override void OnInitialized() => Events.Changed += OnChanged;
 

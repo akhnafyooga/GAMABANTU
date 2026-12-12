@@ -1,8 +1,10 @@
 # 05 · Current state: what is missing
 
-Checked on 12 December 2026, on `main` at `782b333`. The build passes and all 42 API tests pass.
+> **This is how things were before step 1.** Since step 6 the website runs on the API and PostgreSQL, with the full flow. What is left is in [07, section 8](07-backend-build.md#8-build-order).
 
-**In one line:** the website and the API both work, but they are not connected. The website still runs on fake data saved in the browser.
+Checked on 12 December 2026, on `main` at `782b333`. The build passed and all 42 API tests passed.
+
+**In one line:** the website and the API both worked, but they were not connected. The website still ran on fake data saved in the browser.
 
 | Part | Works today | Biggest gap |
 |---|---|---|

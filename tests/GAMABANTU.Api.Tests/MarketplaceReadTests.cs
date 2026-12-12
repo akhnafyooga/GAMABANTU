@@ -35,7 +35,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
         var laundry = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=laundry");
         Assert.Empty(laundry); // the only laundry task is already in progress
 
-        var dog = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=dog");
+        var dog = await client.GetJsonAsync<List<TaskItem>>("/api/tasks?q=DOG");
         Assert.Single(dog);
     }
 
@@ -54,7 +54,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
-    public async Task Profile_has_rating_and_reviews_but_no_phone_number()
+    public async Task Profile_has_rating_and_reviews_and_needs_sign_in()
     {
         var signedOut = await client.GetAsync("/api/people/raka", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, signedOut.StatusCode);
@@ -65,7 +65,7 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(3, profile.Rating.Count);
         Assert.InRange(profile.Rating.Average, 4.6, 4.7);
         Assert.Equal("4.7", profile.Rating.Label);
-        Assert.Equal(string.Empty, profile.Person.WhatsApp);
+        Assert.True(profile.Person.CardChecked);
         Assert.All(profile.Reviews, r => Assert.False(string.IsNullOrEmpty(r.FromName)));
     }
 
@@ -74,5 +74,19 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     {
         var spots = await client.GetJsonAsync<List<string>>("/api/catalog/spots");
         Assert.Equal(Catalog.Spots.Count, spots.Count);
+    }
+
+    [Fact]
+    public async Task Unknown_addresses_answer_404()
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/nothing", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Test_tools_never_exist_in_production()
+    {
+        await using var production = factory.WithWebHostBuilder(b => Microsoft.AspNetCore.Hosting.HostingAbstractionsWebHostBuilderExtensions.UseEnvironment(b, "Production"));
+        var response = await production.CreateClient().PostJsonAsync("/api/auth/dev", new DevSignInRequest("Nadia Putri", "nadia.putri@mail.ugm.ac.id"));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

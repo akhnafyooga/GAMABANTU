@@ -190,7 +190,7 @@
     private async Task SignOut()
     {
         CloseAll();
-        await Account.SignOutAsync();
+        if (!await Account.SignOutAsync()) return;
         Toasts.Show("You are logged out.");
         Nav.NavigateTo("");
     }

@@ -2,12 +2,22 @@
 @implements IDisposable
 @inject IAccountService Account
 @inject IAppEvents Events
+@inject IConnection Connection
 @inject AppModeService Modes
 @inject NavigationManager Nav
 
 <a class="g-skip" href="#content">Skip to content</a>
 
-@if (UseAppChrome)
+@if (Connection.Ready && !Connection.Online)
+{
+    <p class="g-offline" role="status"><Icon Name="alert" Size="16" /> We can’t reach GAMABANTU right now. You can look around, but not save. We keep trying.</p>
+}
+
+@if (!Connection.Ready)
+{
+    <ConnectionScreen />
+}
+else if (UseAppChrome)
 {
     @* Signed-in app screens: Figma app header with Role Switcher + mobile bottom tab bar. *@
     <AppHeader />
@@ -35,7 +45,7 @@ else
 
     protected override void OnInitialized()
     {
-        if (Account.User is { } user) Modes.Seed(user.Mode);
+        Seed();
         Modes.SyncWithPath(Path);
         Nav.LocationChanged += OnLocationChanged;
         Events.Changed += OnChanged;
@@ -47,7 +57,20 @@ else
         InvokeAsync(StateHasChanged);
     }
 
-    private void OnChanged() => InvokeAsync(StateHasChanged);
+    private void OnChanged()
+    {
+        Seed();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private bool seeded;
+
+    private void Seed()
+    {
+        if (seeded || Account.User is not { } user) return;
+        seeded = true;
+        Modes.Seed(user.Mode);
+    }
 
     public void Dispose()
     {

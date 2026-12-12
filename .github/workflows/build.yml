@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [development, main]
   pull_request:
 
 permissions:
@@ -11,6 +11,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust # Only reachable inside this job.
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -20,8 +28,12 @@ jobs:
         run: dotnet restore GAMABANTU.slnx
       - name: Build
         run: dotnet build GAMABANTU.slnx --configuration Release --no-restore
-      - name: Test
+      - name: Test on SQLite
         run: dotnet test --solution GAMABANTU.slnx --configuration Release --no-build
+      - name: Test on PostgreSQL
+        run: dotnet test --solution GAMABANTU.slnx --configuration Release --no-build
+        env:
+          TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres
       - name: Publish API
         run: dotnet publish src/GAMABANTU.Api --configuration Release --no-build
       - name: Publish client

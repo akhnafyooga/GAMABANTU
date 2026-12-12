@@ -109,3 +109,6 @@
         requestAnimationFrame(step);
     };
 })();
+
+// The website asks for news only while someone is looking at it.
+window.gbVisible = () => document.visibilityState === "visible";

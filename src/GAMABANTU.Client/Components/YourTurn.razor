@@ -24,6 +24,6 @@
 @code {
     [Parameter, EditorRequired] public IEnumerable<TaskItem> Tasks { get; set; } = [];
 
-    private static string Href(TaskItem t) =>
+    private string Href(TaskItem t) =>
         t.TaskerId == Me ? $"jobs/{t.Id}" : t.Status == JobStatus.AwaitingPayment ? $"tasks/{t.Id}?pay=1" : $"tasks/{t.Id}";
 }

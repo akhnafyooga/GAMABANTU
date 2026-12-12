@@ -77,9 +77,10 @@
 @code {
     [Parameter] public string PersonId { get; set; } = "";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (RequireSignIn()) return; // Names and reviews are for members only.
-        if (Market.PersonOf(PersonId).Name == PersonId) Nav.NavigateTo("not-found", replace: true);
+        await Market.EnsureAsync(person: PersonId);
+        if (!Market.Knows(PersonId)) Nav.NavigateTo("not-found", replace: true);
     }
 }

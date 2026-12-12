@@ -70,7 +70,7 @@ Kept simple on purpose. None of them needs a new page in the menu.
 6. **Fair reviews.** Both are shown together.
 7. **A short list of what isn't allowed:** sealed packages, graded assignments, alcohol, medicine, cash handling, anything illegal.
 
-**Fixed:** `GET /people/{id}` now needs sign-in. In the website, visitors see open jobs without names or photos. The job list in the API still has to hide them too: step 6.
+**Fixed:** `GET /people/{id}` now needs sign-in. In the website, visitors see open jobs without names or photos. The API doesn't send them to visitors either.
 
 ---
 
@@ -156,7 +156,7 @@ It asked for a WhatsApp number and "Get help / Find work / Both". That's all.
 
 **Built (in the demo):** all four screens, the card check, support's yes and no as test buttons, the gate on posting and claiming, the trust line, and "For you" in the job list. The rules are in `StudentCards.cs`, the reader is in `wwwroot/js/card.js`.
 
-Still to come: the same gate and "one NIM, one account" in the API (step 6), private storage for photos that support has to see (step 8). Start small, Share this job, Block and fair reviews don't have a step in [07](07-backend-build.md) yet.
+The API has the same gate, and one NIM works for one account only. The name and NIM are read on the phone, so the API can't check them against the photo. Still to come: private storage for photos that support has to see (step 8). Start small, Share this job, Block and fair reviews don't have a step in [07](07-backend-build.md) yet.
 
 | # | Screen | We ask | Why |
 |---|---|---|---|

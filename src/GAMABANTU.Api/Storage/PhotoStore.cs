@@ -1,0 +1,114 @@
+using System.Text.RegularExpressions;
+using GAMABANTU.Api.Data;
+using GAMABANTU.Shared;
+using Microsoft.EntityFrameworkCore;
+
+namespace GAMABANTU.Api.Storage;
+
+/// <summary>Where photos are kept. Local disk today; a private Supabase bucket in step 8.</summary>
+public interface IPhotoStore
+{
+    /// <summary>Saves the image and returns its file name.</summary>
+    Task<string> SaveAsync(string folder, byte[] image, string extension, CancellationToken ct);
+
+    /// <summary>Null when the file doesn't exist or the name isn't one this store created.</summary>
+    Stream? Open(string folder, string fileName);
+
+    void Delete(string folder, string fileName);
+}
+
+public sealed partial class FilePhotoStore(IConfiguration config, IHostEnvironment env) : IPhotoStore
+{
+    private readonly string root = Path.GetFullPath(config["Storage:PhotosPath"] is { Length: > 0 } p ? p : Path.Combine(env.ContentRootPath, "photos"));
+
+    public async Task<string> SaveAsync(string folder, byte[] image, string extension, CancellationToken ct)
+    {
+        var dir = Path.Combine(root, folder);
+        Directory.CreateDirectory(dir);
+        var name = $"{Guid.NewGuid():N}.{extension}";
+        await File.WriteAllBytesAsync(Path.Combine(dir, name), image, ct);
+        return name;
+    }
+
+    public Stream? Open(string folder, string fileName) => PathOf(folder, fileName) is { } path && File.Exists(path) ? File.OpenRead(path) : null;
+
+    public void Delete(string folder, string fileName)
+    {
+        if (PathOf(folder, fileName) is { } path) File.Delete(path);
+    }
+
+    private string? PathOf(string folder, string fileName) => FileName().IsMatch(fileName) ? Path.Combine(root, folder, fileName) : null;
+
+    [GeneratedRegex(@"^[0-9a-f]{32}\.(jpg|png|webp)\z")]
+    private static partial Regex FileName();
+}
+
+/// <summary>Photos arrive inside the request as "data:image/…" text and are kept as files. The task keeps their links.</summary>
+public static partial class TaskPhotos
+{
+    private const string NotAPhoto = "Photos must be JPEG, PNG or WebP images of 5 MB or smaller.";
+
+    /// <summary>Saves new photos and keeps the ones the person already had on this or another task of theirs.</summary>
+    public static async Task<(List<string> Links, string? Problem)> SaveAsync(IPhotoStore store, AppDbContext db, int taskId, string userId, IReadOnlyList<string>? photos, CancellationToken ct)
+    {
+        if (photos is null || photos.Count == 0) return ([], null);
+        if (photos.Count > TaskLimits.PhotosMax) return ([], $"Add up to {TaskLimits.PhotosMax} photos.");
+
+        // Check all of them before saving one.
+        var images = new List<(string? Keep, byte[] Bytes, string Extension)>();
+        foreach (var photo in photos)
+        {
+            if (Link().Match(photo) is { Success: true } link && int.TryParse(link.Groups[1].Value, out var fromId))
+            {
+                var from = await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == fromId, ct);
+                if (from?.RequesterId != userId || !from.Photos.Contains(photo)) return ([], NotAPhoto);
+                if (fromId == taskId) { images.Add((photo, [], "")); continue; }
+                using var copy = new MemoryStream();
+                await using (var stream = store.Open(link.Groups[1].Value, link.Groups[2].Value))
+                {
+                    if (stream is null) continue;
+                    await stream.CopyToAsync(copy, ct);
+                }
+                images.Add((null, copy.ToArray(), Path.GetExtension(link.Groups[2].Value)[1..]));
+            }
+            else if (Read(photo) is { } image) images.Add((null, image.Bytes, image.Extension));
+            else return ([], NotAPhoto);
+        }
+
+        var links = new List<string>();
+        foreach (var (keep, bytes, extension) in images)
+            links.Add(keep ?? $"/api/tasks/{taskId}/photos/{await store.SaveAsync(taskId.ToString(), bytes, extension, ct)}");
+        return (links, null);
+    }
+
+    public static (byte[] Bytes, string Extension)? Read(string? photo)
+    {
+        var comma = photo?.IndexOf(";base64,", StringComparison.Ordinal) ?? -1;
+        if (comma < 0 || !photo!.StartsWith("data:image/") || photo.Length > TaskLimits.PhotoBytesMax / 3 * 4 + 100) return null;
+        var bytes = new byte[photo.Length];
+        if (!Convert.TryFromBase64String(photo[(comma + 8)..], bytes, out var length)) return null;
+        return ImageKind.Detect(bytes.AsSpan(0, length)) is { } extension ? (bytes[..length], extension) : null;
+    }
+
+    [GeneratedRegex(@"^/api/tasks/(\d+)/photos/([0-9a-f]{32}\.\w+)\z")]
+    private static partial Regex Link();
+}
+
+/// <summary>Recognises an image by its first bytes rather than trusting what the sender says.</summary>
+public static class ImageKind
+{
+    public static string? Detect(ReadOnlySpan<byte> b)
+    {
+        if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return "jpg";
+        if (b.Length >= 8 && b[..8].SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "png";
+        if (b.Length >= 12 && b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8)) return "webp";
+        return null;
+    }
+
+    public static string ContentTypeOf(string fileName) => Path.GetExtension(fileName) switch
+    {
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        _ => "image/jpeg",
+    };
+}
