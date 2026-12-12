@@ -1,0 +1,16 @@
+@inherits MapBase<AreaMap>
+
+@* A map of one place. With Radius it shows a circle, without it the exact pin. *@
+@if (!Failed)
+{
+    <div class="map-box"><div @ref="Box" class="map-canvas" role="img" aria-label="@Label"></div></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GeoPoint Point { get; set; } = default!;
+    [Parameter] public int? Radius { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    protected override Task OnAfterRenderAsync(bool firstRender) =>
+        firstRender ? OpenAsync("viewer", Point, Radius) : Task.CompletedTask;
+}

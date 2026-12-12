@@ -66,7 +66,10 @@ public sealed class TaskItem
     public string Title { get; set; } = "";
     public string Details { get; set; } = "";
     public Category Category { get; set; }
+    /// <summary>Area name. Everyone sees it.</summary>
     public string Location { get; set; } = "";
+    /// <summary>The exact place. The API must leave it out unless PlaceRules.CanSeeExact allows it.</summary>
+    public Place? Place { get; set; }
     public int Price { get; set; }
     public JobStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }

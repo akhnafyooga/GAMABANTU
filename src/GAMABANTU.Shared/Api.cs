@@ -19,7 +19,7 @@ public sealed record OnboardingRequest(string WhatsApp, StartMode Mode);
 public sealed record ProfileRequest(string Name, string WhatsApp, StartMode Mode, NotificationPrefs? Prefs);
 
 /// <summary>POST /api/tasks and PUT /api/tasks/{id}.</summary>
-public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price);
+public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price, Place? Place = null);
 
 /// <summary>POST /api/tasks/{id}/cancel and /release.</summary>
 public sealed record ReasonRequest(string Reason);

@@ -306,7 +306,7 @@ This way a failed photo is retried alone, and the form never loses its text.
 
 ## 10. Map
 
-Today the map is a drawing with 10 fixed places. This replaces it with a real one.
+The old map was a drawing with 10 fixed places. This replaces it with a real one.
 
 ### What it does
 
@@ -351,3 +351,16 @@ The API never sends the exact pin to anyone else. Hiding it only on the screen i
 - Addresses come from OpenStreetMap's search (Nominatim), one request per pin, through our API once it is connected. The free servers are for light use, so check their limits before going online.
 - New task fields: latitude, longitude, address, note, area name.
 - The "© OpenStreetMap" credit must stay on the map.
+
+### Built in step 3
+
+- The website part is done. Places are saved in the browser demo.
+- The rules are in `PlaceRules` (`GAMABANTU.Shared`): who sees the exact pin, the public circle, and the 25 km limit. Each row of the table above has a test.
+- The circle is the middle of a fixed 400 m square. It doesn't follow the pin, so looking many times doesn't give the pin away.
+- Distances on Find jobs are to that circle, not to the pin.
+
+### Still to do in step 6
+
+- Save `Place` in the API and send it only when `PlaceRules.CanSeeExact` says yes. Today the API ignores it, so it can't leak it.
+- The API accepts only names from the fixed list as a location. Change that to the area name.
+- Move the address lookup behind the API.

@@ -41,6 +41,8 @@ public interface IMarketplaceService
     RatingSummary RatingOf(string personId);
     Review? MyReviewFor(int taskId);
     int HeldInEscrow { get; }
+    /// <summary>The place of my last posted task, offered again for the next one.</summary>
+    Place? LastPlace { get; }
 
     Task<TaskItem> PostTaskAsync(TaskDraft draft);
     Task UpdateTaskAsync(int id, TaskDraft draft);

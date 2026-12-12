@@ -488,3 +488,31 @@ a.g-card:active, a.g-ticket:active { transform: scale(0.99); }
 @media (max-width: 640px) {
     html:has([aria-modal="true"]) { overflow: hidden; }
 }
+
+/* Maps. Global because js/map.js makes these elements. isolation keeps the map's own layers under the header. */
+.map-box { position: relative; isolation: isolate; overflow: hidden; border: 1px solid var(--gb-line); border-radius: 16px; background: var(--gb-sunken); }
+.map-box .leaflet-container { background: var(--gb-sunken); font: inherit; }
+.map-box .leaflet-tile-pane { filter: saturate(0.55); }
+.map-box .leaflet-control-attribution { font-size: 11px; }
+.map-box .leaflet-control-attribution a { color: var(--gb-text-2); }
+.map-box .leaflet-container .leaflet-bar { border: 1px solid var(--gb-line-strong); border-radius: 12px; overflow: hidden; }
+.map-box .leaflet-container .leaflet-bar a { width: 44px; height: 44px; color: var(--gb-ink); line-height: 44px; }
+.map-area { fill: var(--gb-ink); fill-opacity: 0.12; stroke: var(--gb-ink); stroke-width: 2; }
+
+.map-pin span {
+    position: absolute; left: 2px; top: 7px; width: 30px; height: 30px; border: 3px solid var(--gb-surface);
+    border-radius: 50% 50% 50% 0; background: var(--gb-ink); box-shadow: 0 4px 10px rgba(17, 17, 17, 0.35); transform: rotate(-45deg);
+    animation: pin-drop var(--gb-dur-enter) var(--gb-ease);
+}
+.map-pin span::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--gb-lime); }
+@keyframes pin-drop { from { opacity: 0; transform: translateY(-18px) rotate(-45deg); } }
+
+.map-label span {
+    position: absolute; display: block; padding: var(--gb-sp-2) var(--gb-sp-3); border: 1px solid var(--gb-line-strong); border-radius: var(--gb-r-pill);
+    background: var(--gb-surface); color: var(--gb-ink); font: 700 13px var(--gb-font-body); white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(17, 17, 17, 0.16); transform: translate(-50%, -50%);
+}
+.map-label.on span { border-color: var(--gb-ink); background: var(--gb-ink); color: var(--gb-on-dark); }
+.map-label:focus-visible { outline: none; }
+.map-label:focus-visible span { outline: 2px solid var(--gb-ink); outline-offset: 2px; }
+.map-me span { position: absolute; width: 16px; height: 16px; margin: -8px; border: 3px solid var(--gb-surface); border-radius: 50%; background: var(--gb-ink); box-shadow: 0 0 0 6px rgba(17, 17, 17, 0.18); }

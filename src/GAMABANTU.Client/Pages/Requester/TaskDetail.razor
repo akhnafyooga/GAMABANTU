@@ -79,6 +79,8 @@
                     <p class="g-body">@task.Details</p>
                 </div>
 
+                <PlaceCard Task="task" />
+
                 @if (task.ProofSubmitted && task.Status == JobStatus.Completed)
                 {
                     <div class="g-card">

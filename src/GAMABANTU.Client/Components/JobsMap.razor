@@ -1,0 +1,29 @@
+@inherits MapBase<JobsMap>
+
+@* Open jobs on a map, one label per area. Picking a label lists its jobs below. *@
+@if (Failed)
+{
+    <p class="g-notice grey" role="status">The map didn’t load. Use the list for now.</p>
+}
+else
+{
+    <div class="map-box"><div @ref="Box" class="map-canvas" role="application" aria-label="Map of open jobs"></div></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<JobArea> Areas { get; set; } = [];
+    [Parameter] public string? Selected { get; set; }
+    [Parameter] public EventCallback<string?> SelectedChanged { get; set; }
+    [Parameter] public GeoPoint? Here { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await OpenAsync("jobs", new { PlaceRules.Campus.Lat, PlaceRules.Campus.Lng, zoom = 14 });
+        if (Map is not null && !Failed) await Map.InvokeVoidAsync("show", Areas, Selected, Here);
+    }
+
+    [JSInvokable]
+    public Task AreaPicked(string key) => SelectedChanged.InvokeAsync(key == Selected ? null : key);
+
+    public sealed record JobArea(string Key, double Lat, double Lng, string Label, string Title);
+}

@@ -1,0 +1,9 @@
+.picker { display: flex; flex-direction: column; gap: var(--gb-sp-3); }
+.map-canvas { height: 300px; }
+.hidden { display: none; }
+.fields { display: flex; flex-direction: column; gap: var(--gb-sp-4); margin-top: var(--gb-sp-2); }
+.fields .g-field { margin: 0; }
+
+/* The last address can be long: keep it on one line. */
+.last { max-width: 100%; }
+.last span { min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
