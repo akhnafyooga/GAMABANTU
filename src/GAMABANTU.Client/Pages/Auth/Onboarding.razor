@@ -25,7 +25,7 @@
             {
                 <StudentCardForm Sent="() => Go(3)" />
                 <button type="button" class="g-btn ghost block g-mt-5" @onclick="() => Go(3)">Later</button>
-                <p class="g-hint g-center g-mt-3">You need it before you post or claim.</p>
+                <p class="g-hint g-center g-mt-3">@(Account.TestMode ? "You can skip this in the test version." : "You need it before you post or claim.")</p>
             }
         }
         else if (step == 3)

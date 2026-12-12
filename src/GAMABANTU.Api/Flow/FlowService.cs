@@ -7,8 +7,11 @@ using Microsoft.EntityFrameworkCore;
 namespace GAMABANTU.Api.Flow;
 
 /// <summary>Moves tasks with <see cref="TaskFlow"/> and does what follows: money, refunds and notifications, all in one save.</summary>
-public sealed class FlowService(AppDbContext db, SupportTeam support)
+public sealed class FlowService(AppDbContext db, SupportTeam support, IConfiguration config)
 {
+    /// <summary>For trying the app: no card check, no arrival code, no required proof and no limit on claims. Who may do what stays the same. Real payments switch it off.</summary>
+    public bool TestMode { get; } = config.GetValue<bool>("TestMode") && string.IsNullOrEmpty(config["Midtrans:ServerKey"]);
+
     public const string JustChanged = "This task just changed. Look at it again.";
 
     /// <summary>Runs every clock and reminder that is due. Any visit does this for everyone, so nothing waits for one person to come back.</summary>
@@ -40,7 +43,7 @@ public sealed class FlowService(AppDbContext db, SupportTeam support)
     /// <summary>Does one step. Returns null when it worked, or the reason. Nothing is saved yet.</summary>
     public async Task<string?> MoveAsync(TaskEntity t, FlowAction action, string by, FlowInput? input, UserEntity? tasker, CancellationToken ct)
     {
-        if (TaskFlow.Do(t, action, by, DateTime.UtcNow, input) is { } problem) return problem;
+        if (TaskFlow.Do(t, action, by, DateTime.UtcNow, input, TestMode) is { } problem) return problem;
         if (action is FlowAction.Report or FlowAction.Answer && input is not null)
         {
             db.Reports.Add(new ReportEntity

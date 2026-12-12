@@ -26,7 +26,7 @@ public abstract class AppComponent : ComponentBase, IDisposable
     /// <summary>Sends signed-out visitors to log in (or unfinished accounts to onboarding) and back here afterwards. True when redirected.</summary>
     protected bool RequireSignIn()
     {
-        if (Account.User is { Onboarded: true }) return false;
+        if (Account.IsSetUp) return false;
         var here = Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri));
         Nav.NavigateTo(Account.SignedIn ? $"onboarding?returnUrl={here}" : $"login?returnUrl={here}", replace: true);
         return true;

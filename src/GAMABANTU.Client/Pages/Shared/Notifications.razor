@@ -2,7 +2,7 @@
 
 <PageTitle>Notifications · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true })
+@if (Account.User is { } && Account.IsSetUp)
 {
     <AppPage Narrow="true" Title="Notifications">
         <Actions>

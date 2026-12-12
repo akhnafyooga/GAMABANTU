@@ -36,7 +36,7 @@ public static class ChatEndpoints
             string? photo = null;
             if (body.Photo is not null)
             {
-                if (!ChatRules.CanSendPhoto(t)) return Replies.Conflict("You can send photos after the task is paid.");
+                if (!ChatRules.CanSendPhoto(t, flow.TestMode)) return Replies.Conflict("You can send photos after the task is paid.");
                 if (TaskPhotos.Read(body.Photo) is not { } image) return Replies.Invalid(TaskPhotos.NotAPhoto);
                 photo = TaskPhotos.LinkTo(id, await store.SaveAsync(id.ToString(), image.Bytes, image.Extension, ct));
             }

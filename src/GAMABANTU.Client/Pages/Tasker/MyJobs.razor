@@ -2,7 +2,7 @@
 
 <PageTitle>My jobs · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true })
+@if (Account.User is { } && Account.IsSetUp)
 {
     <AppPage Title="My jobs">
         <Actions><a class="g-btn outline" href="find-jobs">Find more jobs</a></Actions>

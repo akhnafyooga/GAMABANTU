@@ -30,6 +30,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         else builder.UseSetting("ConnectionStrings:Default", $"{Postgres};Database={database}");
         builder.UseSetting("Database:Seed", "true");
         builder.UseSetting("TestTools", "true");
+        builder.UseSetting("TestMode", TestMode ? "true" : "false");
         builder.UseSetting("Support:Emails", "support@ugm.ac.id, Support2@ugm.ac.id");
         builder.UseSetting("Storage:PhotosPath", PhotosPath);
         builder.UseSetting("Midtrans:ServerKey", Midtrans is null ? "" : FakeMidtrans.ServerKey);
@@ -49,6 +50,9 @@ public class ApiFactory : WebApplicationFactory<Program>
         base.ConfigureClient(client);
         client.DefaultRequestHeaders.Add("X-Nf-Client-Connection-Ip", Guid.NewGuid().ToString());
     }
+
+    /// <summary>Off, so the tests check the real rules.</summary>
+    public virtual bool TestMode => false;
 
     /// <summary>Null: only the test payment.</summary>
     public virtual FakeMidtrans? Midtrans => null;

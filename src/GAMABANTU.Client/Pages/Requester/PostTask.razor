@@ -2,16 +2,16 @@
 
 <PageTitle>@(editing is null ? "Post a task" : "Edit task") · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true })
+@if (Account.User is { } && Account.IsSetUp)
 {
     <AppPage Title="@(editing is null ? "Post a task" : "Edit task")"
              Subtitle="@(editing is null ? null : "You can change it until someone claims it.")"
              BackHref="@(editing is null ? "dashboard" : $"tasks/{editing.Id}")" BackLabel="@(editing is null ? "Home" : "Back to task")">
         @if (source is not null)
         {
-            <p class="g-notice blue g-mb-5"><Icon Name="refresh" /> Copied from “@source.Title”. You can change it before you post.</p>
+            <p class="g-notice blue g-mb-5">Copied from “@source.Title”. You can change it before you post.</p>
         }
-        @if (editing is null && !StudentCards.CanUse(Account.User))
+        @if (editing is null && !Account.TestMode && !StudentCards.CanUse(Account.User))
         {
             <CardNotice />
         }
@@ -51,7 +51,7 @@
                 <div class="g-field">
                     <span class="g-label">Photos (optional)</span>
                     <PhotoPicker @bind-Value="photos" Label="Add a photo of the room or the item" />
-                    <span class="g-hint">Everyone can see these. Don’t show faces, keys or house numbers.</span>
+                    <span class="g-hint note">Everyone can see these. Don’t show faces, keys or house numbers.</span>
                 </div>
             </div>
 
@@ -89,19 +89,16 @@
                         <div class="g-kv"><dt>Needed by</dt><dd>@(neededBy is { } day ? Fmt.Date(day) : "Not chosen yet")</dd></div>
                         <div class="g-kv"><dt>You pay</dt><dd>@Fmt.Rp(price)</dd></div>
                     </dl>
-                    <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay after someone claims it.</p>
+                    <p class="g-notice green g-mt-3">You pay after someone claims it.</p>
                 </div>
 
                 @if (errors.Count > 0)
                 {
-                    <div class="g-notice red" role="alert">
-                        <Icon Name="alert" />
-                        <ul class="g-bullets">
-                            @foreach (var e in errors.Values)
-                            {
-                                <li>@e</li>
-                            }
-                        </ul>
+                    <div role="alert">
+                        @foreach (var e in errors.Values)
+                        {
+                            <p class="g-error">@e</p>
+                        }
                     </div>
                 }
                 <button type="submit" class="g-btn primary lg block" disabled="@saving">@(editing is null ? "Post task" : "Save changes")</button>

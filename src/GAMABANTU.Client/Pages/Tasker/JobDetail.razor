@@ -5,7 +5,7 @@
 {
     var requester = Market.PersonOf(job.RequesterId);
     var mine = job.TaskerId == Me;
-    var left = job.PastTaskers.Contains(Me) && !mine;
+    var left = job.PastTaskers.Contains(Me) && !mine && !Account.TestMode;
     <PageTitle>@job.Title · GAMABANTU</PageTitle>
 
     <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My jobs" : "Find jobs")">
@@ -30,7 +30,7 @@
                         else
                         {
                             <div class="guide-buttons">
-                                @if (Account.User is { Onboarded: true } me && !StudentCards.CanUse(me))
+                                @if (Account.User is { Onboarded: true } me && !Account.TestMode && !StudentCards.CanUse(me))
                                 {
                                     <a class="g-btn primary lg" href="student-card?returnUrl=jobs/@job.Id"><Icon Name="card" /> @(me.Card.State == CardState.Waiting ? "See your card check" : "Check my card to claim")</a>
                                 }

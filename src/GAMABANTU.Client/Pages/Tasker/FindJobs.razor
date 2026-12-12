@@ -7,7 +7,7 @@
 <AppPage Title="Find jobs" Subtitle="@Lead">
     <Art><Illustration Name="Illustration.Scene.Jobs" Class="hero-art" Tilt="true" /></Art>
     <ChildContent>
-    @if (Account.User is { Onboarded: true })
+    @if (Account.User is { } && Account.IsSetUp)
     {
         <CardNotice />
         <YourTurn Tasks="Market.MyJobs" />

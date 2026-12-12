@@ -36,7 +36,7 @@
             <p class="g-notice grey">This is a test version. No real money is used.</p>
             @if (problem is not null)
             {
-                <p class="g-error" role="alert"><Icon Name="alert" Size="14" /> @problem</p>
+                <p class="g-error" role="alert">@problem</p>
             }
             <button type="button" class="g-btn primary lg block" disabled="@busy" @onclick="Confirm">@(busy ? "One moment…" : $"Pay {Fmt.Rp(payment.Amount)}")</button>
             <p class="g-xs g-muted">Payment number @payment.Id</p>

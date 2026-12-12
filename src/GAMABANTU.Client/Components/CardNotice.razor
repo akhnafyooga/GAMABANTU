@@ -1,7 +1,7 @@
 @inherits AppComponent
 
 @* Says what's going on with my student card. Shows nothing when it's checked. *@
-@if (Account.User is { Card.State: not CardState.Checked } user)
+@if (Account.User is { Card.State: not CardState.Checked } user && !(Button && Account.TestMode))
 {
     <section class="g-card g-section card-notice">
         <div>

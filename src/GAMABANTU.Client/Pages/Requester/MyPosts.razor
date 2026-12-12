@@ -2,7 +2,7 @@
 
 <PageTitle>My tasks · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true })
+@if (Account.User is { } && Account.IsSetUp)
 {
     <AppPage Title="My tasks">
         <Art><Illustration Name="Illustration.Scene.Custom" Class="hero-art" Tilt="true" /></Art>

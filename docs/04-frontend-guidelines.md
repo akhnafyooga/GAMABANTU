@@ -197,7 +197,7 @@ Use `g-input-group` + `g-prefix` for "Rp" or "+62", `g-choice` for radio cards, 
 
 ### Feedback
 
-- `g-notice` (`grey` / `green` / `red`): inline messages, with a left rule on a grey background.
+- `g-notice`, `g-error` and `g-hint`: guides and errors are plain text that starts with `*`. No box, no background, no icon. The CSS adds the star, so don't type it. A hint inside a `span` needs `g-hint note`. Errors are red.
 - `g-empty`: an empty state. Give it one heading, one sentence and at most one button.
 - `Toasts.Show(...)`: confirmations after an action.
 - `g-sandbox`: demo-only controls. Remove these when the real API lands.

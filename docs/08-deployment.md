@@ -57,6 +57,8 @@ Restart the API after saving. Without this file, photos go to a folder on your c
 
 Without Midtrans keys the website uses mock payments: scan the code or press **Confirm payment**. Adding the keys later switches to Midtrans.
 
+Test mode is also on, so nobody needs a checked student card. Before real students use the app, add the variable `TestMode` = `false` in Railway. See [07](07-backend-build.md).
+
 1. Sign up and switch to **Sandbox**.
 2. **Settings → Access Keys**: copy the **Server Key** and the **Signature Secret Key**.
 3. Set the payment notification URL to `https://YOUR-API.up.railway.app/api/payments/webhook`.

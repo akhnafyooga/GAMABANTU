@@ -2,7 +2,7 @@
 
 <PageTitle>Earnings · GAMABANTU</PageTitle>
 
-@if (Account.User is { Onboarded: true } user)
+@if (Account.User is { } user && Account.IsSetUp)
 {
     <AppPage Title="Earnings">
         <Art><Illustration Name="Illustration.Scene.Money" Tone="Illustration.ArtTone.Deep" Class="hero-art" Tilt="true" /></Art>
@@ -77,7 +77,7 @@
         }
         else
         {
-            <p class="g-notice blue g-mb-4"><Icon Name="bank" /> Where should we send your money?</p>
+            <p class="g-notice blue g-mb-4">Where should we send your money?</p>
             <PayoutAccountForm Saved="() => editingAccount = false" />
         }
     </Modal>

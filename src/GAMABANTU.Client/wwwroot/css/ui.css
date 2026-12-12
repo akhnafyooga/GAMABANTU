@@ -141,8 +141,8 @@ a.g-card:hover { border-color: var(--gb-ink); }
 .g-card.dark .g-btn.locked { border-color: var(--gb-ink-3); background: var(--gb-ink-2); color: #8a8984; }
 .g-card.dark .g-btn:not(.primary):not(.blue):not(.lime):not(.danger):not(.ghost):not(.outline):not(.locked) { background: var(--gb-surface); color: var(--gb-ink); }
 .g-card.dark .g-icon-tile { background: var(--gb-ink-2); color: var(--gb-lime); }
-.g-card.dark .g-notice { background: var(--gb-ink-2); color: var(--gb-on-dark-2); }
-.g-card.dark .g-sandbox { border-color: var(--gb-ink-3); background: var(--gb-ink-2); color: var(--gb-on-dark-2); }
+.g-card.dark .g-notice { color: var(--gb-on-dark-2); }
+.g-card.dark .g-sandbox { color: var(--gb-on-dark-2); }
 .g-card.dark .g-sandbox button { color: var(--gb-lime); }
 .g-card.dark .g-kv + .g-kv { border-color: var(--gb-ink-3); }
 
@@ -308,7 +308,7 @@ a.g-ticket:hover { border-color: var(--gb-ink); }
 .g-prefix { padding: 0 var(--gb-sp-1) 0 var(--gb-sp-4); font-weight: 700; white-space: nowrap; }
 
 .g-hint { color: var(--gb-text-3); font-size: 12px; }
-.g-error { display: flex; align-items: center; gap: var(--gb-sp-1); color: var(--gb-red); font-size: 12px; font-weight: 600; }
+.g-error { color: var(--gb-red); font-size: 12px; font-weight: 600; }
 
 .g-choice {
     display: flex; align-items: center; gap: var(--gb-sp-3); width: 100%;
@@ -365,14 +365,13 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 .g-avatar.me { background: var(--gb-ink); color: var(--gb-on-dark); }
 
 /* Notices ---------------------------------------------------------------- */
-.g-notice { display: flex; align-items: flex-start; gap: var(--gb-sp-2); padding: var(--gb-sp-3) var(--gb-sp-4); border-left: 3px solid var(--gb-text-3); border-radius: 0 8px 8px 0; background: var(--gb-sunken); color: var(--gb-text-2); font-size: 13px; line-height: 1.45; }
-.g-notice .gb-icon { margin-top: 1px; }
-.g-notice.green { border-color: var(--gb-ink); background: var(--gb-sunken); color: var(--gb-text); }
-.g-notice.blue, .g-notice.grey { border-color: var(--gb-line-strong); background: var(--gb-sunken); color: var(--gb-text-2); }
-.g-notice.red { border-color: var(--gb-red); background: var(--gb-red-soft); color: var(--gb-red); }
+/* Guides and errors are plain text that starts with a star. No boxes. */
+.g-notice { color: var(--gb-text-2); font-size: 13px; line-height: 1.45; }
+.g-notice.red { color: var(--gb-red); }
+.g-notice::before, .g-error::before, p.g-hint::before, .g-hint.note::before, .g-sandbox strong::before { content: "*"; content: "*" / ""; }
 
-.g-sandbox { margin-top: var(--gb-sp-3); padding: var(--gb-sp-2) var(--gb-sp-3); border: 1px dashed var(--gb-line-strong); border-radius: 8px; background: transparent; color: var(--gb-text-3); font-size: 12px; }
-.g-sandbox strong { margin-right: 4px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.g-sandbox { margin-top: var(--gb-sp-3); color: var(--gb-text-3); font-size: 12px; }
+.g-sandbox strong { margin-right: 4px; font-weight: 600; }
 .g-sandbox button { margin-left: 2px; padding: 0; border: 0; background: none; color: var(--gb-text-2); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
 /* Photos ----------------------------------------------------------------- */
@@ -522,9 +521,9 @@ a.g-card:active, a.g-ticket:active { transform: scale(0.99); }
 .g-icon-tile:has(> img) { background: var(--gb-green-100); }
 .g-card.dark.turn { border-color: var(--gb-green-900); background: var(--gb-green-900); }
 .g-card.dark.turn .g-btn.ghost, .g-card.dark.turn .g-btn.outline, .g-card.dark.turn .g-btn.locked,
-.g-card.dark.turn .g-sandbox, .g-card.dark.turn .g-kv + .g-kv { border-color: var(--gb-green-700); }
+.g-card.dark.turn .g-kv + .g-kv { border-color: var(--gb-green-700); }
 .g-card.dark.turn .g-btn.ghost:hover:not(:disabled), .g-card.dark.turn .g-btn.outline:hover:not(:disabled),
-.g-card.dark.turn .g-btn.locked, .g-card.dark.turn .g-notice, .g-card.dark.turn .g-sandbox,
+.g-card.dark.turn .g-btn.locked,
 .g-card.dark.turn .g-icon-tile { background: var(--gb-green-950); }
 
 /* Illustrations (Components/Illustration): flat campus scenes used where a photo would go.

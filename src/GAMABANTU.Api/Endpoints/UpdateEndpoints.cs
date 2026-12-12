@@ -31,7 +31,7 @@ public static class UpdateEndpoints
             if (task is not null && tasks.All(t => t.Id != task) && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == task, ct) is { } extra && extra.CanSee(me)
                 && (extra.IsParticipant(me) || !await db.AreBlockedAsync(me, extra.RequesterId, ct))) tasks.Add(extra);
             var visible = tasks.Select(t => t.ToDto(me)).ToList();
-            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools, GoogleClientId: config["Auth:Google:ClientId"] is { Length: > 0 } google ? google : null, MockPayments: payments.Mock));
+            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools, GoogleClientId: config["Auth:Google:ClientId"] is { Length: > 0 } google ? google : null, MockPayments: payments.Mock, TestMode: flow.TestMode));
 
             var blocked = await db.Blocks.Where(b => b.ById == me).OrderBy(b => b.At).Select(b => b.PersonId).ToListAsync(ct);
             var shown = visible.SelectMany(t => new[] { t.RequesterId, t.TaskerId }).Concat(blocked).Append(me).Append(person).OfType<string>().Distinct().ToList();
@@ -58,7 +58,7 @@ public static class UpdateEndpoints
                 await db.Checkouts.AsNoTracking().Where(c => unpaid.Contains(c.TaskId)).OrderBy(c => c.ExpiresAt).ToListAsync(ct),
                 [.. chats.Select(c => new ChatSummary(c.Key, c.Count, c.Unread))],
                 mine.Where(t => t.Place is not null).MaxBy(t => t.CreatedAt)?.Place, testTools,
-                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null, Blocked: blocked, MockPayments: payments.Mock));
+                support.Has(user) ? await SupportEndpoints.CountAsync(db, user.Id, ct) : null, Blocked: blocked, MockPayments: payments.Mock, TestMode: flow.TestMode));
         });
 
         var notices = app.MapGroup("/api/me/notices").RequireAuthorization();

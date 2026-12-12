@@ -20,7 +20,7 @@
             <button type="button" class="g-chip @(on ? "active" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => AreasChanged.InvokeAsync(Toggle(Areas, s.Name))">@s.Name</button>
         }
     </div>
-    <span class="g-hint g-mt-3">Choose nothing to see everything.</span>
+    <span class="g-hint note g-mt-3">Choose nothing to see everything.</span>
 </div>
 
 @code {
