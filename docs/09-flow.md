@@ -56,6 +56,7 @@ stateDiagram-v2
 | New field when posting: **Needed by** (a day) | A task had no deadline, so nobody could be "late" |
 | **Checking** and **On hold** become real steps | Both were hidden inside "In progress" |
 | Photo **or** a short note when done | Tutoring has nothing to photograph |
+| Photos on every step that needs proof (section 8) | Support had only one side's word |
 | "Ask for another Tasker" before paying | The customer could only cancel everything |
 | At most **3 unpaid claims** per Tasker | One person could grab every job |
 | A Tasker who leaves or is replaced can't claim that task again | Endless claim and release |
@@ -201,3 +202,47 @@ Before payment there's no money to hold, so a report only goes to support, and e
   - every step has a clock, except the support case in section 4
   - every paid task ends with the money **either** with the Tasker **or** refunded, never both
 - Each row in section 3 gets its own test.
+
+---
+
+## 8. Photos as proof
+
+| When | Who adds it | What it shows | Needed? | Max |
+|---|---|---|---|---|
+| Posting a task | Customer | The room, the item, the address note ("before") | Optional | 3 |
+| "I'm done" | Tasker | The finished work ("after") | Photo **or** note | 3 |
+| "Ask for a fix" | Customer | What isn't right | Optional, message needed | 3 |
+| "It's fixed" | Tasker | The fix | Photo **or** note | 3 |
+| Reporting a problem | Whoever reports | The evidence | Optional, we ask for it | 3 |
+| Answering a report | The other person | Their side | Optional | 3 |
+| Chat | Both | Anything that needs explaining | Optional | 1 per message |
+| Refund sent by hand | Support | The transfer receipt | **Needed** | 1 |
+
+**Paying needs no photo.** Midtrans confirms it, and a screenshot can be faked.
+
+### How it looks
+
+- The same photo box everywhere: take a photo or choose one, see it, remove it.
+- On the **Check** step, "before" and "after" sit next to each other, above the confirm button.
+- Photos show the time they were sent. Tap one to see it large.
+- Once sent, a photo can't be changed or deleted by either person. It's evidence.
+
+### Who can see them
+
+| Photo | Seen by |
+|---|---|
+| Task photos | Everyone who can see the task. The form says: "Don't show faces, keys or house numbers." |
+| Done, fix and chat photos | The two people on the task, and support when there's a report |
+| Report photos | The person who sent them, and support |
+| Refund receipt | The customer, and support |
+
+### If a photo goes wrong
+
+| What if… | Then |
+|---|---|
+| It's too big | It's made smaller on the phone first |
+| It isn't a photo, or the phone's format can't be read | "Use a JPG or PNG", and they choose another one |
+| The connection drops | Only that photo is retried. The others and the text stay. |
+| The camera isn't allowed | Choose one from the gallery |
+| Photo storage is down | A note is enough. For a refund receipt, support adds it later. |
+| The photo is blurry or wrong | The customer uses "Ask for a fix" |
