@@ -16,7 +16,7 @@ public sealed class AppModeService
     private static readonly string[] TaskerRoutes = ["find-jobs", "jobs/", "my-jobs", "earnings"];
 
     /// <summary>Routes that keep the public landing navbar even when signed in.</summary>
-    private static readonly string[] PublicRoutes = ["", "login", "signup", "onboarding", "privacy", "terms", "not-found"];
+    private static readonly string[] PublicRoutes = ["", "login", "signup", "onboarding", "about", "privacy", "terms", "not-found"];
 
     public AppMode Mode { get; private set; } = AppMode.Requester;
 

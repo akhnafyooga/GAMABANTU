@@ -1,0 +1,54 @@
+@page "/about"
+
+<PageTitle>About · GAMABANTU</PageTitle>
+
+<AppPage Title="About" Subtitle="GAMABANTU is the final project of the Web Application Development course by Ridi Ferdiana.">
+    <section class="g-section">
+        <h2 class="g-h2 g-mb-4">Created by</h2>
+        <div class="g-grid-3">
+            @foreach (var (name, nim, role, tone) in people)
+            {
+                <div class="g-card @tone">
+                    <p class="g-eyebrow">@role</p>
+                    <p class="g-card-title">@name</p>
+                    <p class="g-small">@nim</p>
+                </div>
+            }
+        </div>
+    </section>
+
+    <div class="g-split g-section">
+        <div class="g-stack">
+            <div class="g-card">
+                <h2 class="g-card-title">What GAMABANTU is</h2>
+                <p class="g-body">A fixed-price marketplace for small everyday tasks around Universitas Gadjah Mada: cleaning a kos room, picking up laundry, buying groceries, walking a cat.</p>
+                <p class="g-body g-mt-3">One student posts what they need and what they will pay. Another claims the job and does it. We keep the money until the requester confirms the work.</p>
+            </div>
+            <div class="g-card">
+                <h2 class="g-card-title">What we made</h2>
+                <ul class="g-bullets">
+                    <li>Posting and claiming tasks, with a map and search</li>
+                    <li>Every step of a task, with a way out when something goes wrong</li>
+                    <li>Chat and photos between the two people</li>
+                    <li>A student card check, arrival codes, reports and a support screen</li>
+                    <li>Payments, refunds and earnings. Payments are a test, so no real money moves</li>
+                    <li>A website in Blazor WebAssembly and an API in ASP.NET Core with PostgreSQL</li>
+                </ul>
+            </div>
+        </div>
+        <div class="g-card dark">
+            <h2 class="g-card-title">Try it</h2>
+            <p class="g-small">Post a task, or look for one to do.</p>
+            <a class="g-btn primary block g-mt-4" href="post-task">Post a task</a>
+            <a class="g-btn ghost block g-mt-3" href="find-jobs">Find jobs</a>
+        </div>
+    </div>
+</AppPage>
+
+@code {
+    private static readonly (string Name, string Nim, string Role, string Tone)[] people =
+    [
+        ("Akhnaf Fawzan Yogatrisna", "24/536720/TK/59561", "Backend product manager", "lime"),
+        ("Akmal Rafli Fauzan", "24/533033/TK/59053", "Frontend product owner", "blue"),
+    ];
+}
