@@ -53,4 +53,4 @@ Page / component ──(inherits AppComponent)──► IAccountService, IMarket
 2. Change the registrations in `Program.cs` from `LocalBackend` to the HTTP classes, and drop the `ISandbox` registration (or bind it to a no-op).
 3. Delete `Services/Local/` when the sandbox is no longer needed for demos.
 
-No page or component changes are needed.
+Some pages also need changes for loading, errors and sign-in. See [07, section 7](07-backend-build.md#7-connecting-the-website).

@@ -1,0 +1,241 @@
+# 07 · Backend build: Supabase, API, Midtrans, chat
+
+This replaces the plan in [03](03-backend-handoff.md).
+
+```text
+Browser ──► Netlify ──► Railway ──► Supabase
+ (Blazor)   (files,     (.NET API)   (database, photos)
+            /api proxy)     ▲
+                            │ payment updates
+                         Midtrans
+```
+
+The browser talks only to our API. It never talks to Supabase or holds a secret key.
+
+---
+
+## 1. Decisions
+
+| Question | Choice | Why |
+|---|---|---|
+| How do we use Supabase? | As a PostgreSQL database and private photo storage | The API already has all the rules and the sign-in |
+| Supabase Auth? | No | Google sign-in already works in the API |
+| Chat? | Yes, a small one per task | See section 5 |
+| Live updates? | Ask the API every few seconds | Simple, and works through the Netlify proxy |
+| Real money? | No, Midtrans **sandbox** only | Holding other people's money needs legal approval |
+| Withdrawals? | Simulated | Sending money out is a separate Midtrans product |
+| Platform fee? | None for now | The Tasker gets the full price |
+
+**Please check these three.** They change how the product behaves:
+
+- Unpaid claim reopens after **24 hours**
+- Photos confirm automatically after **3 days**
+- Chat opens **when someone claims**, before payment
+
+---
+
+## 2. Database (Supabase)
+
+### Changes
+
+- Add `Npgsql.EntityFrameworkCore.PostgreSQL`, matching EF Core 10
+- Delete the 3 SQLite migrations and generate one for PostgreSQL
+- Search with `ILike`; save every date as UTC
+- Keep in-memory SQLite for quick tests and for running without setup
+- In CI, run the same tests against PostgreSQL too, because the two behave differently
+
+### Tables
+
+| Table | Status | Change |
+|---|---|---|
+| Users | Have | – |
+| Tasks | Have | Add `ClaimedAt`, `ProofSentAt` |
+| Reviews | Have | – |
+| Notices | Have | – |
+| Payouts | Have | One per task (unique) |
+| Reports | Have | Add who resolved it, when, and the outcome |
+| Checkouts | Have, unused | Add `TaskerId`, `CreatedAt`, `PaidAt`, `NeedsRefund`; only one pending per task |
+| Messages | **New** | Task, Tasker, sender, text, time |
+| MessageReads | **New** | Last message each person has read |
+| DataProtectionKeys | **New** | Keeps people signed in after a deploy |
+
+### Keep it private
+
+- Supabase can publish tables through its own web API. **Turn the Data API off**; we don't use it.
+- Put our tables in their own schema, `app`, not `public`.
+- Proof photos go in a **private** bucket called `proofs`. Only our API reads it.
+
+---
+
+## 3. API list
+
+All paths start with `/api`. ✅ exists, 🔨 to build.
+
+### Account
+
+| | Endpoint | Does |
+|---|---|---|
+| 🔨 | `GET /config` | Google client ID for the sign-in button |
+| ✅ | `POST /auth/ugm` · `POST /auth/logout` | Sign in, sign out |
+| ✅ | `GET /me` · `PUT /me` | Read, change profile |
+| ✅ | `PUT /me/onboarding` · `PUT /me/payout-account` | Set up account, bank |
+| 🔨 | `GET /me/updates` | My tasks, jobs, unread notifications and messages in one call |
+
+### Tasks
+
+| | Endpoint | Does |
+|---|---|---|
+| ✅ | `GET /tasks` · `GET /tasks/{id}` | Feed, one task |
+| 🔨 | same two | Add the other person's name and rating |
+| ✅ | `POST /tasks` · `PUT /tasks/{id}` | Post, edit |
+| ✅ | `POST /tasks/{id}/claim` · `/release` · `/cancel` | Claim, give back, cancel |
+| ✅ | `POST /tasks/{id}/proof` · `GET /tasks/{id}/proof/{file}` | Send, view photos |
+| ✅ | `POST /tasks/{id}/confirm` · `/reviews` · `/reports` | Finish, review, report |
+| ✅ | `GET /tasks/{id}/contact` | WhatsApp number, after payment |
+| ✅ | `GET /me/tasks` · `/me/jobs` · `/me/reviews` · `GET /people/{id}` | Lists, profile |
+
+### Payments
+
+| | Endpoint | Does |
+|---|---|---|
+| 🔨 | `POST /payments/checkout` | Start a payment, or return the pending one |
+| 🔨 | `GET /payments/{ref}` | Is it paid yet? |
+| 🔨 | `POST /payments/webhook` | Midtrans tells us the result |
+
+### Earnings, notifications, chat, support
+
+| | Endpoint | Does |
+|---|---|---|
+| 🔨 | `GET /earnings` · `POST /earnings/withdraw` | Balance and history, withdraw |
+| 🔨 | `GET /notifications` · `POST /notifications/{id}/read` · `POST /notifications/read-all` | Bell |
+| 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
+| 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund or release. Only for emails on the support list |
+
+### Rules for every endpoint
+
+- Error codes: `400` wrong input, `401` not signed in, `403` not allowed, `404` not found, `409` too late
+- Every error has one sentence the user can read
+- Limit how often one person can sign in, post, message and pay
+
+---
+
+## 4. Midtrans sandbox
+
+### How a payment goes
+
+1. Customer presses **Pay** and picks QRIS or a bank.
+2. Our API asks Midtrans for a payment that expires in 15 minutes.
+3. The website shows the QR image or the account number.
+4. Customer pays.
+5. Midtrans calls our webhook. Our API checks it and moves the task to **Paid**.
+6. The website asks "paid yet?" every 3 seconds and moves on by itself.
+
+**The browser never decides that something is paid.**
+
+### Calls
+
+| What | Value |
+|---|---|
+| Base URL | `https://api.sandbox.midtrans.com` |
+| Sign-in | Basic auth: server key as the username, empty password |
+| Start | `POST /v2/charge` |
+| Check | `GET /v2/{order_id}/status` |
+| Stop | `POST /v2/{order_id}/expire` |
+| Refund | `POST /v2/{order_id}/refund` |
+
+| Method | `payment_type` | We show |
+|---|---|---|
+| QRIS | `qris` | QR image from `actions` |
+| BCA, BNI, BRI | `bank_transfer` | `va_numbers[0].va_number` |
+| Mandiri | `echannel` | `biller_code` **and** `bill_key` (two numbers, not one) |
+
+### Webhook rules
+
+- Check the signature: `SHA512(order_id + status_code + gross_amount + signature key)`
+- **Use the Signature Secret Key, not the server key.** Midtrans now lists them as separate keys. Doc 03 had this wrong.
+- Paid means: status `settlement`, code `200`, and fraud status `accept` if it is there
+- The amount and order must match our own record
+- The same message can arrive twice. The second one changes nothing.
+- "Paid" can arrive before "pending". Never go backwards.
+- Answer within 5 seconds. Midtrans gives up at 15.
+
+### When things go wrong
+
+| Case | What we do |
+|---|---|
+| Webhook never arrives | `GET /payments/{ref}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
+| Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. |
+| Money arrives too late | Don't change the task. Mark it `NeedsRefund` for support. |
+| Refund a QRIS payment | Through the Midtrans refund call |
+| Refund a bank transfer | **Midtrans can't do this.** Support sends it back by hand. |
+
+### Testing
+
+Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-sandbox). Don't scan sandbox QR codes with a real e-wallet.
+
+---
+
+## 5. Chat
+
+### Do we need it?
+
+**Yes, but small.** WhatsApp works only after payment. Before that, neither side can ask anything:
+
+- The Tasker can't ask "which day?" after claiming
+- The customer pays without agreeing on a time
+- Support can't see what was agreed when there is a problem
+
+WhatsApp stays as an extra button after payment.
+
+### What it does
+
+- One chat per task and Tasker. Text only, up to 500 characters.
+- Opens at the claim. Read-only after the task is done or cancelled.
+- If a Tasker gives the job back, the next Tasker **can't** see the old messages.
+- New messages count in the bell.
+- Checks for new messages every 5 seconds, only while the chat is open on screen.
+- Phone numbers are hidden before payment, so the deal stays in the app. This catches the obvious cases, not every trick.
+
+### What it doesn't do (for now)
+
+Photos, voice, group chats, "typing…", a separate inbox page.
+
+---
+
+## 6. Timeouts
+
+Railway's free plan sleeps when nobody visits, so a background timer can't be trusted.
+
+- The API checks for expired claims and old photos **when someone opens a list or a task**.
+- The result is the same for users: what they see is always up to date.
+
+---
+
+## 7. Connecting the website
+
+- New folder `Services/Http/`, one class for each interface in `Contracts.cs`
+- Load the account and lists **before** the first page shows
+- Pages that open one task load it first, and only then say "not found"
+- Replace the fixed `"me"` id with the real user id
+- Save errors show as a toast, and the form keeps its text
+- `GET /me/updates` every 15 seconds while the tab is visible
+- The browser demo stays available for local design work only
+
+---
+
+## 8. Build order
+
+Each step is its own branch and pull request, and the app works after every one.
+
+| # | Step | Done when |
+|---|---|---|
+| 1 | PostgreSQL, UTC dates, package updates | Tests pass on SQLite and PostgreSQL |
+| 2 | Photos and login keys in Supabase | A restart loses nothing |
+| 3 | Midtrans payments | A sandbox payment moves a task to Paid |
+| 4 | Earnings, notifications, timeouts, support | No flow has a dead end |
+| 5 | Chat | Two accounts can message each other |
+| 6 | Step guide ([06](06-step-guide.md)) | Every row in its tables is tested |
+| 7 | Connect the website, Google button, remove sandbox parts | Two browsers finish one task together |
+| 8 | Deploy ([08](08-deployment.md)) | The same test passes online |
+
+You can build steps 1–5 without any account: they run locally with Docker, and with a fake Midtrans in the tests. Real Supabase, Midtrans and Google keys are needed to prove steps 2, 3 and 7 for real.
