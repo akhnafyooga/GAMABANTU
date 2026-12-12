@@ -60,7 +60,7 @@ No app can promise that nobody steals or lies. We can make sure that **we know w
 Kept simple on purpose. None of them needs a new page in the menu.
 
 1. **Student card check** for both sides, before the first post or the first claim. Looking around stays free.
-2. **Trust line** under every name: `Student card checked · Teknik 2023 · 12 done · 0 no-shows`. New people get "New here", not an empty space.
+2. **Trust line** under every name: `UGM card checked · Teknik 2023 · 12 tasks done`. New people get "New here", not an empty space. "0 no-shows" joins it when the server has real history to count.
 3. **Arrival code.** The customer sees 4 digits after paying. The Tasker types them in when they meet.
    - It proves the right person came, and when.
    - No code, no problem: for online or drop-off jobs it's skipped.
@@ -70,7 +70,7 @@ Kept simple on purpose. None of them needs a new page in the menu.
 6. **Fair reviews.** Both are shown together.
 7. **A short list of what isn't allowed:** sealed packages, graded assignments, alcohol, medicine, cash handling, anything illegal.
 
-**Fix now, it's a privacy hole:** `GET /people/{id}` works without signing in, so anyone on the internet can read a student's name, faculty and reviews. Visitors should see open tasks without names or photos.
+**Fixed:** `GET /people/{id}` now needs sign-in. In the website, visitors see open jobs without names or photos. The job list in the API still has to hide them too: step 6.
 
 ---
 
@@ -82,7 +82,7 @@ Kept simple on purpose. None of them needs a new page in the menu.
 
 - UGM email runs on Google, so every student already has one.
 - It needs no permission from UGM to start. Try it with one real student account early: the UGM admin **can** block outside apps.
-- **One gap to close:** our API checks the email ending, but not Google's `hd` field. Google says the email ending alone isn't enough. Small fix.
+- The API checks both the email ending and Google's `hd` field. Google says the ending alone isn't enough.
 - UGM email keeps working for up to a year after graduation. So email alone means "has been at UGM", not "is a student now".
 
 **The real UGM SSO (sso.ugm.ac.id): not now.**
@@ -105,7 +105,7 @@ How it goes:
 
 | Shown to others | Only for us |
 |---|---|
-| Name, faculty, year, "Student card checked" | NIM, card photo |
+| Name, faculty, year, "UGM card checked" | NIM, card photo |
 
 The profile picture is the user's own choice, never the photo on the card.
 
@@ -136,23 +136,27 @@ So:
 - Its own private storage, separate from job photos
 - Only support can open it, and every opening is recorded
 - Never shown to other users, never in an email or a log
-- **Deleted 30 days after the check.** We keep the name, NIM and the date it was checked. That's enough to know who someone is if there's a problem.
+- **Deleted as soon as the check is done.** If everything matches, that's right away. If support has to look, it's when they answer. We keep the name, NIM and the date it was checked. That's enough to know who someone is if there's a problem.
 
-**Before building:** collect 3 to 5 real cards from the team, with the numbers covered. The design differs per bank, and we haven't tested how well reading works.
+**Still needed:** collect 3 to 5 real cards from the team, with the numbers covered. The design differs per bank, and reading is only tested with cards we drew ourselves.
 
 ---
 
 ## 5. Onboarding
 
-### Today: not enough
+### Before: not enough
 
-It asks for a WhatsApp number and "Get help / Find work / Both". That's all.
+It asked for a WhatsApp number and "Get help / Find work / Both". That's all.
 
-- Faculty stays "UGM student" for everyone
-- It never asks what you can do or where you are
-- It never explains that money is held, which is the whole point of the app
+- Faculty stayed "UGM student" for everyone
+- It never asked what you can do or where you are
+- It never explained that money is held, which is the whole point of the app
 
 ### New: four short screens
+
+**Built (in the demo):** all four screens, the card check, support's yes and no as test buttons, the gate on posting and claiming, the trust line, and "For you" in the job list. The rules are in `StudentCards.cs`, the reader is in `wwwroot/js/card.js`.
+
+Still to come: the same gate and "one NIM, one account" in the API (step 6), private storage for photos that support has to see (step 8). Start small, Share this job, Block and fair reviews don't have a step in [07](07-backend-build.md) yet.
 
 | # | Screen | We ask | Why |
 |---|---|---|---|

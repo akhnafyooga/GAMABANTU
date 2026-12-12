@@ -11,7 +11,7 @@
         <div class="g-head">
             <div>
                 <h1 class="g-title">@job.Title</h1>
-                <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name@(job.NeededBy is { } day ? $" · Needed by {Fmt.Date(day)}" : "")</p>
+                <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) @(Account.SignedIn ? $" · by {requester.Name}" : "")@(job.NeededBy is { } day ? $" · Needed by {Fmt.Date(day)}" : "")</p>
             </div>
             <span class="g-price lg">@Fmt.Rp(job.Price)</span>
         </div>
@@ -28,7 +28,14 @@
                         else
                         {
                             <div class="guide-buttons">
-                                <button type="button" class="g-btn primary lg" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                                @if (Account.User is { Onboarded: true } me && !StudentCards.CanUse(me))
+                                {
+                                    <a class="g-btn primary lg" href="student-card?returnUrl=jobs/@job.Id"><Icon Name="card" /> @(me.Card.State == CardState.Waiting ? "See your card check" : "Check my card to claim")</a>
+                                }
+                                else
+                                {
+                                    <button type="button" class="g-btn primary lg" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                                }
                             </div>
                         }
                     </StepGuide>
@@ -57,14 +64,21 @@
                 {
                     <div class="g-card"><p class="g-card-title">Photos and notes</p><TaskProof Task="job" /></div>
                 }
-                else if (job.Photos.Count > 0 && !job.ProofSubmitted)
+                else if (Account.SignedIn && job.Photos.Count > 0 && !job.ProofSubmitted)
                 {
                     <div class="g-card"><p class="g-card-title">Photos</p><PhotoGrid Photos="job.Photos" Caption="Before" /></div>
                 }
             </div>
 
             <aside class="g-stack">
-                <PersonCard PersonId="@job.RequesterId" Caption="Posted by" />
+                @if (Account.SignedIn)
+                {
+                    <PersonCard PersonId="@job.RequesterId" Caption="Posted by" />
+                }
+                else
+                {
+                    <div class="g-card tight"><p class="g-small g-muted">Log in to see who posted this.</p></div>
+                }
                 @if (mine && !ChatRules.CanWrite(job) && Chat.Thread(job.Id).Count > 0)
                 {
                     <MessageLink Task="job" />

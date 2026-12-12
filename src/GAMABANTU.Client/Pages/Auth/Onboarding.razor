@@ -1,15 +1,36 @@
 @page "/onboarding"
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
 
-<PageTitle>Finish your account · GAMABANTU</PageTitle>
+<PageTitle>Set up your account · GAMABANTU</PageTitle>
 
-<AuthShell Headline="Choose what you want to do">
-    <div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
-    <p class="g-eyebrow">Step 2 of 2</p>
-    <h2 class="g-title sm">Finish your account</h2>
-
-    <form @onsubmit="Submit" novalidate class="g-mt-6">
-        <fieldset class="g-field g-fieldset">
-            <legend class="g-label g-mb-3">What do you want to do?</legend>
+<AuthShell Headline="@Headline">
+    <div class="progress" aria-hidden="true">
+        @for (var i = 1; i <= 4; i++)
+        {
+            <span class="@(i <= step ? "done" : null)"></span>
+        }
+    </div>
+    <div class="g-swap" @key="step">
+        <p class="g-eyebrow">Step @step of 4</p>
+        @if (step == 2)
+        {
+            <h2 class="g-title sm g-mb-5">Your student card</h2>
+            @if (Account.User?.Card.State is CardState.Waiting or CardState.Checked)
+            {
+                <p class="g-notice green g-mb-5">@(Account.User.Card.State == CardState.Checked ? "Your card is checked." : "Support is checking your card. You can continue.")</p>
+                <button type="button" class="g-btn lg block" @onclick="() => Go(3)">Continue</button>
+            }
+            else
+            {
+                <StudentCardForm Sent="() => Go(3)" />
+                <button type="button" class="g-btn ghost block g-mt-5" @onclick="() => Go(3)">Later</button>
+                <p class="g-hint g-center g-mt-3">You need it before you post or claim.</p>
+            }
+        }
+        else if (step == 3)
+        {
+            <h2 class="g-title sm g-mb-5">What do you want to do?</h2>
             @foreach (var (value, title, text, icon) in modes)
             {
                 <button type="button" class="g-choice @(mode == value ? "selected" : null)" aria-label="@title: @text" aria-pressed="@(mode == value ? "true" : "false")" @onclick="() => mode = value">
@@ -18,10 +39,22 @@
                     <span class="g-radio"></span>
                 </button>
             }
-        </fieldset>
-
-        <button type="submit" class="g-btn lg block g-mt-6">Continue</button>
-    </form>
+            @if (mode != StartMode.Requester)
+            {
+                <div class="g-swap g-mt-6"><JobWishes @bind-Jobs="jobs" @bind-Areas="areas" /></div>
+            }
+            <button type="button" class="g-btn lg block g-mt-6" @onclick="SaveAbout">Continue</button>
+            <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => Go(2)">Back</button>
+        }
+        else
+        {
+            <h2 class="g-title sm g-mb-5">How it works</h2>
+            <HowCards Mode="mode" />
+            <p class="g-notice grey g-mt-5">This is a test version. No real money is used.</p>
+            <button type="button" class="g-btn lg block g-mt-6" @onclick="Finish">Start</button>
+            <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => Go(3)">Back</button>
+        }
+    </div>
 </AuthShell>
 
 @code {
@@ -34,24 +67,48 @@
         (StartMode.Both, "Both", "You can switch at the top of the screen.", "img/icons/menu-guide.svg"),
     ];
 
+    private int step = 2;
     private StartMode mode = StartMode.Both;
+    private List<Category> jobs = [];
+    private List<string> areas = [];
+
+    private string Headline => step switch { 2 => "Show you’re from UGM", 3 => "Get help, find work, or both", _ => "We keep the money until the job is done" };
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        if (!Account.SignedIn)
+        if (Account.User is not { } user)
         {
             Nav.NavigateTo("login", replace: true);
             return;
         }
-        mode = Account.User!.Mode;
+        if (user.Onboarded)
+        {
+            Nav.NavigateTo(Home, replace: true);
+            return;
+        }
+        (step, mode, jobs, areas) = (Math.Clamp(user.SetupStep, 2, 4), user.Mode, user.Jobs, user.Areas);
     }
 
-    private async Task Submit()
+    private async Task Go(int to)
     {
-        await Account.CompleteOnboardingAsync(mode);
+        step = to;
+        await Account.GoToSetupAsync(to);
+        await Js.InvokeVoidAsync("scrollTo", 0, 0);
+    }
+
+    private async Task SaveAbout()
+    {
+        await Account.SaveAboutAsync(mode, jobs, areas);
+        await Go(4);
+    }
+
+    private string Home => Validation.SafeReturnUrl(ReturnUrl) is { } r && r != "dashboard" ? r : Account.User?.Mode == StartMode.Tasker ? "find-jobs" : "dashboard";
+
+    private async Task Finish()
+    {
+        await Account.CompleteOnboardingAsync();
         Toasts.Show("Your account is ready.");
-        var fallback = mode == StartMode.Tasker ? "find-jobs" : "dashboard";
-        Nav.NavigateTo(Validation.SafeReturnUrl(ReturnUrl) is { } r && r != "dashboard" ? r : fallback);
+        Nav.NavigateTo(Home);
     }
 }

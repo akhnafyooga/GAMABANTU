@@ -127,6 +127,4 @@ Tested in the browser at phone (375 × 812) and laptop (1366 × 900) size.
 
 - The build warns about two packages with known security problems: `Microsoft.Extensions.Validation` 10.0.15 and `Microsoft.Bcl.Cryptography` 10.0.2. Update them.
 - Notification settings are saved but ignored when notifications are created.
-- "New jobs nearby" is a setting with nothing behind it. It starts working once onboarding asks for areas ([10](10-trust.md)).
-- Anyone can open `GET /people/{id}` without signing in.
-- Sign-in doesn't check Google's `hd` field.
+- "New jobs nearby" is a setting with nothing behind it. Setup now asks for job types and areas ([10](10-trust.md)), so the API can use them in step 7.

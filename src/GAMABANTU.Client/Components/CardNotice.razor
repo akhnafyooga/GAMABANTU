@@ -1,0 +1,47 @@
+@inherits AppComponent
+
+@* Says what's going on with my student card. Shows nothing when it's checked. *@
+@if (Account.User is { Card.State: not CardState.Checked } user)
+{
+    <section class="g-card g-section card-notice">
+        <div>
+            <h2 class="g-card-title">@Title(user.Card)</h2>
+            <p class="g-small g-muted">@Text(user.Card)</p>
+        </div>
+        @if (user.Card.State == CardState.Waiting)
+        {
+            @if (Sandbox.Enabled)
+            {
+                <div class="g-sandbox"><strong>Test</strong>
+                    @foreach (var move in Sandbox.CardMoves)
+                    {
+                        <button type="button" @onclick="move.Run">@move.Label</button>
+                    }
+                </div>
+            }
+        }
+        else if (Button)
+        {
+            <a class="g-btn" href="student-card?returnUrl=@Uri.EscapeDataString(Nav.ToBaseRelativePath(Nav.Uri))"><Icon Name="card" /> @(user.Card.State == CardState.Refused ? "Try again" : "Check my card")</a>
+        }
+    </section>
+}
+
+@code {
+    /// <summary>Off on the card page itself, where the form is right below.</summary>
+    [Parameter] public bool Button { get; set; } = true;
+
+    private static string Title(StudentCard c) => c.State switch
+    {
+        CardState.Waiting => "Support is checking your card",
+        CardState.Refused => "We couldn’t check your card",
+        _ => "Check your student card to post and claim",
+    };
+
+    private static string Text(StudentCard c) => c.State switch
+    {
+        CardState.Waiting => $"{c.Reason} You get an answer by {Fmt.By(c.SentAt!.Value + StudentCards.SupportTime, DateTime.Now)}. You can look around until then.",
+        CardState.Refused => c.Reason,
+        _ => "It shows people that you’re really from UGM. It takes about a minute.",
+    };
+}

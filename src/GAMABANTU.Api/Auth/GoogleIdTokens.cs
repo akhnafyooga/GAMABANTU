@@ -5,8 +5,8 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace GAMABANTU.Api.Auth;
 
-/// <summary>Claims taken from a verified Google ID token.</summary>
-public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string? Name);
+/// <summary>Claims taken from a verified Google ID token. <paramref name="HostedDomain"/> is Google's own proof that the account belongs to an organisation.</summary>
+public sealed record GoogleIdentity(string Subject, string Email, bool EmailVerified, string? Name, string? HostedDomain);
 
 public interface IGoogleIdTokenValidator
 {
@@ -61,6 +61,6 @@ public sealed class GoogleIdTokenValidator(IConfiguration config, ILogger<Google
             string s => bool.TryParse(s, out var b) && b,
             _ => false,
         };
-        return new GoogleIdentity(sub, email, verified, Claim("name") as string);
+        return new GoogleIdentity(sub, email, verified, Claim("name") as string, Claim("hd") as string);
     }
 }

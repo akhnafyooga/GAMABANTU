@@ -7,17 +7,20 @@ internal static class SeedData
 {
     private const string Me = IMarketplaceService.Me;
 
+    /// <summary>Raka's NIM, so the "already used" case can be tried.</summary>
+    public const string UsedNim = "23/512001/TK/56001";
+
     public static readonly Dictionary<string, Person> People = new[]
     {
-        new Person { Id = "raka", Name = "Raka Aditya", Faculty = "Teknik", TasksDone = 27, JoinedAt = new(2026, 2, 1) },
-        new Person { Id = "salsa", Name = "Salsa Nabila", Faculty = "FEB", TasksDone = 27, JoinedAt = new(2026, 3, 1) },
-        new Person { Id = "bayu", Name = "Bayu Santoso", Faculty = "Peternakan", TasksDone = 19, JoinedAt = new(2026, 4, 1) },
-        new Person { Id = "nadia", Name = "Nadia Putri", Faculty = "Hukum", TasksDone = 23, JoinedAt = new(2026, 1, 1) },
-        new Person { Id = "putri", Name = "Putri Kirana", Faculty = "MIPA", TasksDone = 4, JoinedAt = new(2026, 8, 1) },
-        new Person { Id = "reza", Name = "Reza Hakim", Faculty = "Psikologi", TasksDone = 9, JoinedAt = new(2026, 6, 1) },
-        new Person { Id = "ayu", Name = "Ayu Lestari", Faculty = "Teknik", TasksDone = 12, JoinedAt = new(2026, 5, 1) },
-        new Person { Id = "fajar", Name = "Fajar Nugroho", Faculty = "Geografi", TasksDone = 6, JoinedAt = new(2026, 7, 1) },
-        new Person { Id = "other", Name = "Another Tasker", TasksDone = 31, JoinedAt = new(2026, 1, 1) },
+        new Person { Id = "raka", Name = "Raka Aditya", CardChecked = true, Year = 2023, Faculty = "Teknik", TasksDone = 27, JoinedAt = new(2026, 2, 1) },
+        new Person { Id = "salsa", Name = "Salsa Nabila", CardChecked = true, Year = 2024, Faculty = "FEB", TasksDone = 27, JoinedAt = new(2026, 3, 1) },
+        new Person { Id = "bayu", Name = "Bayu Santoso", CardChecked = true, Year = 2022, Faculty = "Peternakan", TasksDone = 19, JoinedAt = new(2026, 4, 1) },
+        new Person { Id = "nadia", Name = "Nadia Putri", CardChecked = true, Year = 2023, Faculty = "Hukum", TasksDone = 23, JoinedAt = new(2026, 1, 1) },
+        new Person { Id = "putri", Name = "Putri Kirana", CardChecked = true, Year = 2025, Faculty = "MIPA", TasksDone = 4, JoinedAt = new(2026, 8, 1) },
+        new Person { Id = "reza", Name = "Reza Hakim", CardChecked = true, Year = 2024, Faculty = "Psikologi", TasksDone = 9, JoinedAt = new(2026, 6, 1) },
+        new Person { Id = "ayu", Name = "Ayu Lestari", CardChecked = true, Year = 2023, Faculty = "Teknik", TasksDone = 12, JoinedAt = new(2026, 5, 1) },
+        new Person { Id = "fajar", Name = "Fajar Nugroho", CardChecked = true, Year = 2024, Faculty = "Geografi", TasksDone = 6, JoinedAt = new(2026, 7, 1) },
+        new Person { Id = "other", Name = "Another Tasker", CardChecked = true, Year = 2023, TasksDone = 31, JoinedAt = new(2026, 1, 1) },
     }.ToDictionary(p => p.Id);
 
     public static LocalBackend.Snapshot Create()

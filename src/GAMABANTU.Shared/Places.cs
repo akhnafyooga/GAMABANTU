@@ -52,6 +52,12 @@ public static class PlaceRules
     public static string Distance(double metres) =>
         metres < 500 ? "Less than 500 m away" : $"About {(metres / 1000).ToString("0.0", CultureInfo.InvariantCulture)} km away";
 
+    /// <summary>Fits what a Tasker asked for during setup. Empty choices mean everything.</summary>
+    /// <param name="near">The public spot of the job.</param>
+    public static bool ForYou(TaskItem t, GeoPoint? near, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas) =>
+        (jobs.Count == 0 || jobs.Contains(t.Category)) &&
+        (areas.Count == 0 || areas.Contains(t.Location) || near is { } p && Catalog.Spots.Any(s => areas.Contains(s.Name) && Metres(s.Point, p) <= 800));
+
     /// <summary>Area name when the address lookup doesn't give one: the nearest place we know.</summary>
     public static string NearestArea(GeoPoint p)
     {

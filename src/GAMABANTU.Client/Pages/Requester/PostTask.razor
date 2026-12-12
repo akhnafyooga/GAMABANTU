@@ -11,6 +11,12 @@
         {
             <p class="g-notice blue g-mb-5"><Icon Name="refresh" /> Copied from “@source.Title”. You can change it before you post.</p>
         }
+        @if (editing is null && !StudentCards.CanUse(Account.User))
+        {
+            <CardNotice />
+        }
+        else
+        {
         <form class="g-split" @onsubmit="Submit" novalidate>
             <div class="g-card">
                 <div class="g-field">
@@ -105,6 +111,7 @@
                 }
             </div>
         </form>
+        }
     </AppPage>
 }
 
@@ -208,6 +215,7 @@
         else
         {
             var task = await Market.PostTaskAsync(draft);
+            if (task is null) { saving = false; return; } // The card notice shows why.
             Toasts.Show("Task posted. We'll tell you when a Tasker claims it.");
             Nav.NavigateTo($"tasks/{task.Id}");
         }

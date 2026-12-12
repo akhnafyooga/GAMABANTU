@@ -1,0 +1,171 @@
+@inherits AppComponent
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@inject IJSRuntime Js
+
+@* Take a photo of the card, check what the phone read, send it. *@
+@if (kind != CardKind.Student || chooseKind)
+{
+    <div class="g-chips g-mb-5" role="radiogroup" aria-label="What do you have?">
+        @foreach (var (k, label) in kinds)
+        {
+            <button type="button" role="radio" aria-checked="@(kind == k ? "true" : "false")" class="g-chip @(kind == k ? "active" : null)" @onclick="() => Pick(k)">@label</button>
+        }
+    </div>
+}
+
+<div class="g-swap" @key="photo is null">
+@if (photo is null)
+{
+    <div class="frame" aria-hidden="true"><span class="line long"></span><span class="line"></span><span class="line short"></span><Icon Name="card" Size="28" /></div>
+    <p class="g-small g-muted g-mt-4">@(kind == CardKind.Student ? "Lay the card flat in good light. If it shows a bank card number, cover it." : kind == CardKind.Staff ? "Take a clear photo of your UGM staff card." : "Use the letter or page that shows your name and that you’re registered.")</p>
+    <div class="pick g-mt-5">
+        <label class="g-btn lg block only-touch"><Icon Name="camera" /> Take a photo
+            <input @ref="camera" type="file" accept="image/*" capture="environment" aria-label="Take a photo" @onchange="() => Chosen(camera)" />
+        </label>
+        <label class="g-btn ghost lg block"><Icon Name="image" /> Choose a photo
+            <input @ref="files" type="file" accept="image/*" aria-label="Choose a photo" @onchange="() => Chosen(files)" />
+        </label>
+    </div>
+    @if (error is not null)
+    {
+        <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+    }
+    @if (kind == CardKind.Student && !chooseKind)
+    {
+        <button type="button" class="g-link g-mt-5" @onclick="() => chooseKind = true">I don’t have a student card</button>
+    }
+}
+else
+{
+    <div class="shot @(reading ? "reading" : null)"><img src="@photo" alt="Your photo" /></div>
+    @if (reading)
+    {
+        <p class="g-strong g-mt-4" role="status">Reading your card…</p>
+        <p class="g-small g-muted g-mt-2">This happens on your device. The first time can take a while.</p>
+        <button type="button" class="g-btn ghost block g-mt-5" @onclick="TypeIt">Type it myself</button>
+    }
+    else
+    {
+        <form class="g-mt-5" @onsubmit="Send" novalidate>
+            @if (kind == CardKind.Student)
+            {
+                <p class="g-notice grey g-mb-5" role="status">@(readNim is not null ? "Check what we read. Fix it if something is wrong." : "We couldn’t read your NIM. Type it, and support checks the photo.")</p>
+            }
+            <label class="g-field">
+                <span class="g-label">Full name</span>
+                <input class="g-input" autocomplete="name" maxlength="80" @bind="name" @bind:event="oninput" />
+            </label>
+            @if (kind == CardKind.Student)
+            {
+                <label class="g-field">
+                    <span class="g-label">NIM</span>
+                    <input class="g-input" autocomplete="off" autocapitalize="characters" maxlength="24" placeholder="23/512345/TK/56789" @bind="nim" @bind:event="oninput" />
+                    @if (StudentCards.Faculty(nim) is { } faculty)
+                    {
+                        <span class="g-hint">@faculty, started in @StudentCards.Year(nim)</span>
+                    }
+                </label>
+            }
+            <label class="agree">
+                <input type="checkbox" @bind="agreed" />
+                <span>You may use this photo to check who I am. It’s deleted as soon as the check is done.</span>
+            </label>
+            @if (error is not null)
+            {
+                <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p>
+            }
+            <button type="submit" class="g-btn lg block g-mt-5" disabled="@sending">Send</button>
+            <button type="button" class="g-btn ghost block g-mt-3" @onclick="Clear">Use another photo</button>
+        </form>
+    }
+}
+</div>
+
+@code {
+    [Parameter] public EventCallback<CardState> Sent { get; set; }
+
+    private static readonly (CardKind, string)[] kinds = [(CardKind.Student, "Student card"), (CardKind.Registration, "Registration letter"), (CardKind.Staff, "Staff card")];
+
+    private CardKind kind;
+    private bool chooseKind, reading, agreed, sending;
+    private string name = "", nim = "";
+    private string? photo, readNim, error;
+    private ElementReference camera, files;
+    private IJSObjectReference? module;
+    private int turn; // A reading that finishes after the photo changed is ignored.
+
+    private void Pick(CardKind k)
+    {
+        kind = k;
+        Clear();
+    }
+
+    private void Clear()
+    {
+        turn++;
+        (photo, readNim, error, reading, agreed) = (null, null, null, false, false);
+        (name, nim) = ("", "");
+    }
+
+    private async Task Chosen(ElementReference input)
+    {
+        Clear();
+        var mine = turn;
+        try
+        {
+            module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/card.js");
+            photo = await module.InvokeAsync<string?>("open", input);
+        }
+        catch (JSException) { }
+        if (photo is null) { error = "We can’t open that photo. Use a JPG or PNG."; return; }
+        name = Account.User?.Name ?? "";
+        if (kind != CardKind.Student) return;
+
+        reading = true;
+        StateHasChanged();
+        try
+        {
+            var result = await module!.InvokeAsync<Reading>("read");
+            if (mine != turn) return;
+            var found = StudentCards.Read(result.Text, name);
+            photo = result.Photo;
+            (readNim, nim, name) = (found.Nim, found.Nim ?? "", found.Name ?? name);
+        }
+        catch (JSException) { } // Typing it is always possible.
+        if (mine == turn) reading = false;
+    }
+
+    private void TypeIt()
+    {
+        turn++;
+        reading = false;
+    }
+
+    private async Task Send()
+    {
+        var form = new CardForm(kind, name, nim, photo, readNim, agreed);
+        error = StudentCards.Problem(form, DateTime.Now);
+        if (error is not null || sending) return;
+        sending = true;
+        var state = await Account.SendCardAsync(form);
+        sending = false;
+        Toasts.Show(state == CardState.Checked ? "Your card is checked." : "Sent. Support looks at it within 1 day.");
+        await Sent.InvokeAsync(state);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        turn++;
+        Dispose();
+        if (module is null) return;
+        try
+        {
+            await module.InvokeVoidAsync("close");
+            await module.DisposeAsync();
+        }
+        catch (JSException) { }
+    }
+
+    private sealed record Reading(string Text, string Photo);
+}

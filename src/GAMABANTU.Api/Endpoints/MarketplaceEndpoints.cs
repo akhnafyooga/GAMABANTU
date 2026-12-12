@@ -44,6 +44,7 @@ public static class MarketplaceEndpoints
                 ? Results.Ok(t.ToDto())
                 : Results.NotFound());
 
+        // Names, faculties and reviews are for signed-in people only.
         api.MapGet("/people/{id}", async (AppDbContext db, string id) =>
         {
             var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
@@ -58,7 +59,7 @@ public static class MarketplaceEndpoints
             var rating = new RatingSummary(reviews.Count == 0 ? 0 : reviews.Average(r => r.Stars), reviews.Count);
             var views = reviews.Select(r => new ReviewView(r.Stars, r.Comment, r.At, r.FromId, names.GetValueOrDefault(r.FromId, "UGM student"))).ToList();
             return Results.Ok(new PersonProfile(user.ToPerson(tasksDone), rating, views));
-        });
+        }).RequireAuthorization();
 
         return app;
     }

@@ -5,6 +5,7 @@
 <AppPage Title="Help">
     <div class="g-split">
         <div class="g-stack">
+            <HowCards />
             <input class="g-input" type="search" placeholder="Search, e.g. messages" aria-label="Search help" @bind="query" @bind:event="oninput" />
             @if (!Matches.Any())
             {
@@ -52,6 +53,9 @@
 
     private static readonly Faq[] faqs =
     [
+        new("Your account", "Why do I need a student card?", "It shows people you're really from UGM. You need it before you post or claim. You can look around without it."),
+        new("Your account", "What happens to the photo of my card?", "Your device reads the name and NIM. The photo is deleted as soon as the check is done. Other people only see your name, faculty and year, never your NIM or the photo."),
+        new("Your account", "What if my card can't be checked?", "Type your name and NIM, and support looks at the photo within 1 day. No card yet? Use your registration letter or staff card."),
         new("Paying", "When do I pay?", "After a Tasker claims your task. Before that you pay nothing, and you can cancel."),
         new("Paying", "Who gets my money?", "GAMABANTU keeps it first. The Tasker gets it when you confirm the job is done."),
         new("Paying", "How can I pay?", "With QRIS from any e-wallet or banking app, or with a Virtual Account from BCA, BNI, BRI or Mandiri."),

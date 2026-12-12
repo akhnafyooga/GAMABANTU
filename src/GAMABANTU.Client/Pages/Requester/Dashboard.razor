@@ -23,6 +23,7 @@
                     <button type="button" class="g-btn" @onclick="() => accountOpen = true"><Icon Name="bank" /> Add your bank account</button>
                 </section>
             }
+            <CardNotice />
             <YourTurn Tasks="posts.Where(t => t.Status != JobStatus.Cancelled)" />
 
             @if (posts.Any())

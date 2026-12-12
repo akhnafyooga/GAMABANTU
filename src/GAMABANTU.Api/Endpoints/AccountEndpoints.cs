@@ -18,7 +18,7 @@ public static class AccountEndpoints
         {
             var identity = await google.ValidateAsync(body.IdToken, ct);
             if (identity is null) return Results.Problem("Google sign-in failed. Try again.", statusCode: StatusCodes.Status401Unauthorized);
-            if (!identity.EmailVerified || !Validation.IsUgmAddress(identity.Email))
+            if (!identity.EmailVerified || !Validation.IsUgmAddress(identity.Email) || !Validation.UgmDomains.Contains(identity.HostedDomain, StringComparer.OrdinalIgnoreCase))
                 return Results.Problem("Use your UGM Google account (ending in ugm.ac.id).", statusCode: StatusCodes.Status403Forbidden);
 
             var user = await FindOrCreateAsync(db, identity.Email, identity.Name, identity.Subject, ct);
