@@ -1,0 +1,9 @@
+@inherits AppComponent
+
+@* The step guide in one line, for lists. *@
+@{ var guide = Market.GuideFor(Task); }
+<span class="step-line @(guide.YourTurn ? "yours" : null)"><span class="dot" aria-hidden="true"></span>@guide.Line</span>
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+}

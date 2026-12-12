@@ -1,0 +1,40 @@
+.turn { color: var(--gb-on-dark-2); font-size: 13px; font-weight: 500; }
+.turn.yours { color: var(--gb-on-dark); font-weight: 700; }
+h2 { margin-top: var(--gb-sp-2); font-family: var(--gb-font-display); font-size: 28px; font-weight: 600; line-height: 1.15; }
+.text { margin-top: var(--gb-sp-2); font-size: 15px; line-height: 1.5; }
+
+/* Buttons sit side by side on laptops and stack on phones. Small links go under them. */
+.guide ::deep .guide-buttons { display: flex; flex-wrap: wrap; gap: var(--gb-sp-3); margin-top: var(--gb-sp-5); }
+.guide ::deep .guide-links { display: flex; flex-wrap: wrap; gap: var(--gb-sp-2) var(--gb-sp-5); margin-top: var(--gb-sp-4); }
+.guide ::deep .guide-links a, .guide ::deep .guide-links button { text-decoration: underline; text-underline-offset: 3px; color: var(--gb-on-dark-2); }
+.guide ::deep .guide-links a:hover, .guide ::deep .guide-links button:hover { color: var(--gb-on-dark); }
+
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: var(--gb-sp-6) 0 0; padding: 0; list-style: none; }
+.steps li {
+    position: relative; display: flex; flex-direction: column; gap: var(--gb-sp-2);
+    color: var(--gb-on-dark-2); font-size: 12px; transition: color var(--gb-dur-enter) var(--gb-ease);
+}
+.steps li.now { color: var(--gb-on-dark); font-weight: 700; }
+
+/* The line to the next step fills when this step is finished. */
+.steps li:not(:last-child)::before, .steps li:not(:last-child)::after {
+    content: ""; position: absolute; top: 5px; left: 12px; right: 0; height: 2px; background: var(--gb-ink-3);
+}
+.steps li:not(:last-child)::after {
+    background: var(--gb-on-dark); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--gb-ease);
+}
+.steps li.done::after { transform: none; }
+.dot {
+    position: relative; z-index: 1; width: 12px; height: 12px; border: 2px solid var(--gb-ink-3); border-radius: 50%;
+    background: var(--gb-ink); transition: background-color var(--gb-dur-enter) var(--gb-ease), border-color var(--gb-dur-enter) var(--gb-ease);
+}
+.done .dot { border-color: var(--gb-on-dark); background: var(--gb-on-dark); }
+.now .dot { border-color: var(--gb-on-dark); }
+
+.next { margin-top: var(--gb-sp-4); padding-top: var(--gb-sp-4); border-top: 1px solid var(--gb-ink-3); color: var(--gb-on-dark-2); font-size: 14px; }
+.next strong { color: var(--gb-on-dark); }
+
+@media (max-width: 640px) {
+    h2 { font-size: 24px; }
+    .guide ::deep .guide-buttons .g-btn { width: 100%; }
+}

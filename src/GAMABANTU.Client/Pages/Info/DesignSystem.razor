@@ -106,7 +106,7 @@
             <div class="g-row">
                 @foreach (var s in Enum.GetValues<JobStatus>())
                 {
-                    <StatusBadge Status="s" />
+                    <StepLine Task="new() { Status = s, Price = 75_000, TaskerId = IMarketplaceService.Me }" />
                 }
                 <span class="g-badge danger">Problem reported</span>
             </div>

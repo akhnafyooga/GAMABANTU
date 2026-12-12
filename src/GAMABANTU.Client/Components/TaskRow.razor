@@ -6,7 +6,7 @@
         <span class="g-list-main">
             <span class="g-list-title">@Task.Title</span>
             <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @Task.Location@(Meta is null ? null : $" · {Meta}")</span>
-            <StageTrack Status="Task.Status" />
+            <StepLine Task="Task" />
         </span>
     </span>
     <span class="g-ticket-stub">
@@ -15,10 +15,6 @@
         {
             <span class="g-badge danger">Reported</span>
         }
-        else
-        {
-            <StatusBadge Status="Task.Status" TaskerView="TaskerView" />
-        }
     </span>
 </a>
 
@@ -26,5 +22,4 @@
     [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
     [Parameter, EditorRequired] public string Href { get; set; } = "";
     [Parameter] public string? Meta { get; set; }
-    [Parameter] public bool TaskerView { get; set; }
 }

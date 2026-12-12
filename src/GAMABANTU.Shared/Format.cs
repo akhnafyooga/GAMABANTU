@@ -19,13 +19,4 @@ public static class Fmt
     public static string Date(DateTime at) => at.ToString("ddd, d MMM", CultureInfo.InvariantCulture);
 
     public static string Month(DateTime at) => at.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
-
-    public static string StatusLabel(JobStatus s, bool taskerView = false) => s switch
-    {
-        JobStatus.Open => taskerView ? "Open" : "Waiting for a Tasker",
-        JobStatus.AwaitingPayment => "Waiting for payment",
-        JobStatus.InProgress => "In progress",
-        JobStatus.Completed => "Done",
-        _ => "Cancelled",
-    };
 }

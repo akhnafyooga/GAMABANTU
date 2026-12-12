@@ -32,14 +32,13 @@
                     <article class="g-card job">
                         <div class="g-row between top">
                             <CategoryIcon Category="job.Category" Size="40" />
-                            <StatusBadge Status="job.Status" TaskerView="true" />
-                        </div>
-                        <h2 class="g-card-title g-mb-0 g-mt-4"><a href="jobs/@job.Id">@job.Title</a></h2>
-                        <StageTrack Status="job.Status" />
-                        <div class="g-row between g-mt-2 g-mb-3">
-                            <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location · for @Market.PersonOf(job.RequesterId).Name</span>
                             <span class="g-price sm">@Fmt.Rp(job.Price)</span>
                         </div>
+                        <h2 class="g-card-title g-mb-0 g-mt-4"><a href="jobs/@job.Id">@job.Title</a></h2>
+                        <p>
+                            <span class="g-small g-muted"><Icon Name="pin" Size="13" /> @job.Location · for @Market.PersonOf(job.RequesterId).Name</span>
+                        </p>
+                        <StepLine Task="job" />
                         <JobActions Job="job" Compact="true" />
                     </article>
                 }

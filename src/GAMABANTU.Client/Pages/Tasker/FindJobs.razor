@@ -3,6 +3,10 @@
 <PageTitle>Find jobs · GAMABANTU</PageTitle>
 
 <AppPage Title="Find jobs" Subtitle="@Lead">
+    @if (Account.User is { Onboarded: true })
+    {
+        <YourTurn Tasks="Market.MyJobs" />
+    }
     <div class="filters">
         <span class="g-input-group search"><span class="g-prefix" aria-hidden="true"><Icon Name="search" /></span><input class="g-input" type="search" placeholder="Search jobs, e.g. laundry" aria-label="Search jobs" @bind="query" @bind:event="oninput" /></span>
         <div class="g-chips" role="radiogroup" aria-label="Category">

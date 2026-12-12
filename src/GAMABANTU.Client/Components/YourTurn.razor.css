@@ -1,0 +1,9 @@
+ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: var(--gb-sp-4); padding: var(--gb-sp-4) 0; }
+li:last-child { padding-bottom: 0; }
+li + li { border-top: 1px solid var(--gb-ink-3); }
+
+@media (max-width: 640px) {
+    li { flex-wrap: wrap; }
+    li .g-btn { width: 100%; }
+}

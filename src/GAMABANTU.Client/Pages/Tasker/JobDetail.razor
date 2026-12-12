@@ -9,13 +9,10 @@
     <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My jobs" : "Find jobs")">
         <div class="g-head">
             <div>
-                <div class="g-row g-mb-3">
-                    <StatusBadge Status="job.Status" TaskerView="true" />
-                    @if (mine && job.ProblemReported)
-                    {
-                        <span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span>
-                    }
-                </div>
+                @if (mine && job.ProblemReported)
+                {
+                    <p class="g-mb-3"><span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span></p>
+                }
                 <h1 class="g-title">@job.Title</h1>
                 <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name</p>
             </div>
@@ -24,9 +21,32 @@
 
         <div class="g-split">
             <div class="g-stack">
-                @if (mine)
+                @if (mine || job.Status == JobStatus.Open)
                 {
-                    <TaskProgress Status="job.Status" />
+                    <StepGuide Guide="Market.GuideFor(job)">
+                        @if (mine)
+                        {
+                            <JobActions Job="job" />
+                        }
+                        else
+                        {
+                            <div class="guide-buttons">
+                                <button type="button" class="g-btn primary lg" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
+                            </div>
+                        }
+                    </StepGuide>
+                    @if (TaskRules.CanReview(job))
+                    {
+                        <ReviewPanel Task="job" OtherId="@job.RequesterId" />
+                    }
+                }
+                else
+                {
+                    <div class="g-card">
+                        <p class="g-card-title">This job is already claimed</p>
+                        <p class="g-small g-muted">Another Tasker claimed it.</p>
+                        <a class="g-btn g-mt-4" href="find-jobs">Find other jobs</a>
+                    </div>
                 }
                 <div class="g-card">
                     <p class="g-card-title">Details</p>
@@ -41,37 +61,7 @@
                 }
             </div>
 
-            <aside class="g-stack g-aside-first">
-                @if (job.Status == JobStatus.Open)
-                {
-                    <div class="g-card dark">
-                        <p class="g-card-title">Want this job?</p>
-                        <ul class="checks">
-                            <li><Icon Name="check" /> Only claim it if you can really do it.</li>
-                            <li><Icon Name="check" /> Don’t start until the app says @requester.FirstName has paid.</li>
-                            <li><Icon Name="check" /> You get the money when @requester.FirstName confirms the job is done.</li>
-                        </ul>
-                        <button type="button" class="g-btn primary lg block" disabled="@claiming" @onclick="Claim"><Icon Name="hand" /> Claim · @Fmt.Rp(job.Price)</button>
-                        <p class="g-hint g-mt-2 g-center">You can message @requester.FirstName after you claim.</p>
-                    </div>
-                }
-                else if (!mine)
-                {
-                    <div class="g-card">
-                        <p class="g-card-title">This job is already claimed</p>
-                        <p class="g-small g-muted">Another Tasker claimed it.</p>
-                        <a class="g-btn block g-mt-4" href="find-jobs">Find other jobs</a>
-                    </div>
-                }
-                else
-                {
-                    <JobActions Job="job" />
-                    @if (TaskRules.CanReview(job))
-                    {
-                        <ReviewPanel Task="job" OtherId="@job.RequesterId" />
-                    }
-                }
-
+            <aside class="g-stack">
                 <PersonCard PersonId="@job.RequesterId" Caption="Posted by" />
                 @if (mine && !ChatRules.CanWrite(job) && Chat.Thread(job.Id).Count > 0)
                 {

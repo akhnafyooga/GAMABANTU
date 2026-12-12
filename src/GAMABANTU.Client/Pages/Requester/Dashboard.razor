@@ -4,9 +4,6 @@
 
 @if (Account.User is { Onboarded: true } user)
 {
-    var needsPayment = Market.MyRequests.Where(t => t.Status == JobStatus.AwaitingPayment).ToList();
-    var needsConfirm = Market.MyRequests.Where(t => t.Status == JobStatus.InProgress && t.ProofSubmitted).ToList();
-
     var posts = Market.MyRequests;
     var moving = posts.Count(t => t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress);
     var waiting = posts.Count(t => t.Status == JobStatus.Open);
@@ -16,34 +13,7 @@
             <a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a>
         </Actions>
         <ChildContent>
-            @if (needsPayment.Count + needsConfirm.Count > 0)
-            {
-                <section class="g-card dark attention-panel g-section">
-                    <p class="g-card-title">Waiting for you</p>
-                    <ul class="attention">
-                        @foreach (var t in needsPayment)
-                        {
-                            <li>
-                                <span class="g-list-main">
-                                    <strong>@Market.PersonOf(t.TaskerId).FirstName will do “@t.Title”</strong>
-                                    <span class="g-small g-muted">They start after you pay</span>
-                                </span>
-                                <a class="g-btn primary" href="tasks/@t.Id?pay=1">Pay @Fmt.Rp(t.Price)</a>
-                            </li>
-                        }
-                        @foreach (var t in needsConfirm)
-                        {
-                            <li>
-                                <span class="g-list-main">
-                                    <strong>@Market.PersonOf(t.TaskerId).FirstName sent photos for “@t.Title”</strong>
-                                    <span class="g-small g-muted">Look at them, then confirm the job is done</span>
-                                </span>
-                                <a class="g-btn" href="tasks/@t.Id">See photos</a>
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
+            <YourTurn Tasks="posts" />
 
             @if (posts.Any())
             {
