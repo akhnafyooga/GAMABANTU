@@ -5,6 +5,7 @@
 @if (Account.User is { Onboarded: true })
 {
     <AppPage Title="My tasks">
+        <Art><Illustration Name="Illustration.Scene.Custom" Class="hero-art" Tilt="true" /></Art>
         <Actions><a class="g-btn primary" href="post-task"><Icon Name="plus" /> Post a task</a></Actions>
         <ChildContent>
             <div class="g-chips g-mb-5" role="tablist" aria-label="Filter by status">
@@ -20,6 +21,7 @@
             @if (list.Count == 0)
             {
                 <div class="g-empty">
+                    <Illustration Name="Illustration.Scene.Empty" Tone="Illustration.ArtTone.Pale" Class="empty-art" />
                     <p class="g-h2">No tasks here</p>
                     <p class="g-muted">Tasks you post show up on this page.</p>
                     <a class="g-btn g-mt-4" href="post-task">Post a task</a>

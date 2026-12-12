@@ -1,7 +1,7 @@
 @inherits ComponentBase
 
 @* The box on top of every task: which step, whose turn, and the buttons for it. The words come from TaskGuide. *@
-<section class="g-card dark guide" aria-label="What to do now">
+<section class="g-card dark turn guide" aria-label="What to do now">
     <div class="g-swap" @key="Guide.Header">
         <p class="turn @(Guide.YourTurn ? "yours" : null)">@Guide.Header</p>
         <h2>@Guide.Title</h2>

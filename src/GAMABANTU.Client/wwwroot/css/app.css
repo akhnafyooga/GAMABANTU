@@ -7,6 +7,24 @@
     --gb-lime: #deff74;         /* the only accent: primary action, active state */
     --gb-lime-dark: #cdf04f;
 
+    /* Green family around the lime: deep forest for dark panels, softer greens for tiles,
+       tints and the illustrations. Lime stays the button colour. */
+    --gb-green-950: #0e2b1c;
+    --gb-green-900: #163d28;
+    --gb-green-700: #22603c;
+    --gb-green-500: #3f8f56;
+    --gb-green-300: #a3d18c;
+    --gb-green-200: #cbe7b4;
+    --gb-green-100: #e3f2d4;
+    --gb-green-50: #f1f8e9;
+
+    /* Illustration only: skin, hair and a warm sand for clothes and props. */
+    --gb-skin-1: #8d5b3a;
+    --gb-skin-2: #b97b50;
+    --gb-skin-3: #5e3a25;
+    --gb-hair: #1c1c1c;
+    --gb-sand: #ecd3a6;
+
     --gb-paper: #f6f5f1;        /* off-white neutrals */
     --gb-surface: #ffffff;
     --gb-surface-2: #fafaf8;

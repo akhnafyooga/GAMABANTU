@@ -20,20 +20,20 @@ h2 { margin-top: var(--gb-sp-2); font-family: var(--gb-font-display); font-size:
 
 /* The line to the next step fills when this step is finished. */
 .steps li:not(:last-child)::before, .steps li:not(:last-child)::after {
-    content: ""; position: absolute; top: 5px; left: 12px; right: 0; height: 2px; background: var(--gb-ink-3);
+    content: ""; position: absolute; top: 5px; left: 12px; right: 0; height: 2px; background: var(--gb-green-700);
 }
 .steps li:not(:last-child)::after {
     background: var(--gb-on-dark); transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--gb-ease);
 }
 .steps li.done::after { transform: none; }
 .dot {
-    position: relative; z-index: 1; width: 12px; height: 12px; border: 2px solid var(--gb-ink-3); border-radius: 50%;
-    background: var(--gb-ink); transition: background-color var(--gb-dur-enter) var(--gb-ease), border-color var(--gb-dur-enter) var(--gb-ease);
+    position: relative; z-index: 1; width: 12px; height: 12px; border: 2px solid var(--gb-green-700); border-radius: 50%;
+    background: var(--gb-green-900); transition: background-color var(--gb-dur-enter) var(--gb-ease), border-color var(--gb-dur-enter) var(--gb-ease);
 }
 .done .dot { border-color: var(--gb-on-dark); background: var(--gb-on-dark); }
 .now .dot { border-color: var(--gb-on-dark); }
 
-.next { margin-top: var(--gb-sp-4); padding-top: var(--gb-sp-4); border-top: 1px solid var(--gb-ink-3); color: var(--gb-on-dark-2); font-size: 14px; }
+.next { margin-top: var(--gb-sp-4); padding-top: var(--gb-sp-4); border-top: 1px solid var(--gb-green-700); color: var(--gb-on-dark-2); font-size: 14px; }
 .next strong { color: var(--gb-on-dark); }
 
 @media (max-width: 640px) {
