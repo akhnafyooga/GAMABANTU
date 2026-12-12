@@ -44,7 +44,7 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 | Table | Status | Change |
 |---|---|---|
-| Users | Have | Add year, areas, job types, card check status and date, WhatsApp on/off |
+| Users | Have | Add year, areas, job types, card check status and date; remove the WhatsApp number |
 | StudentCards | **New** | NIM (unique), photo, status, consent time, delete-after date |
 | CardViews | **New** | Who in support opened a card, and when |
 | Blocks | **New** | Who blocked whom |
@@ -107,7 +107,7 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | 🔨 | `POST /tasks/{id}/arrive` · `POST /tasks/{id}/nobody-here` | Type the arrival code, or report an empty door |
 | 🔨 | `POST /tasks/{id}/fix-request` | Ask for a fix, once |
 | 🔨 | `POST /tasks/{id}/reports/solved` | The person who reported says it's solved |
-| ✅ | `GET /tasks/{id}/contact` | WhatsApp number, after payment |
+| ❌ | `GET /tasks/{id}/contact` | Remove. Chat replaces it. |
 | ✅ | `GET /me/tasks` · `/me/jobs` · `/me/reviews` · `GET /people/{id}` | Lists, profile |
 
 ### Payments
@@ -203,7 +203,7 @@ Use the [Midtrans simulator](https://docs.midtrans.com/docs/testing-payment-on-s
 - The customer pays without agreeing on a time
 - Support can't see what was agreed when there is a problem
 
-WhatsApp stays as an extra button after payment, if the other person switched it on.
+**Chat replaces WhatsApp.** The site no longer asks for a phone number or shows one. People can still share a number in the chat after payment if they want to.
 
 ### What it does
 
@@ -245,21 +245,30 @@ Railway's free plan sleeps when nobody visits, so a background timer can't be tr
 
 ## 8. Build order
 
-Each step is its own branch and pull request, and the app works after every one.
+One step at a time. Each step is built, tested, shown with screenshots, and then **waits for approval** before the next one starts.
 
-| # | Step | Done when |
-|---|---|---|
-| 1 | PostgreSQL, UTC dates, package updates | Tests pass on SQLite and PostgreSQL |
-| 2 | Photos (section 9) and login keys in Supabase | A restart loses nothing, and strangers can't open a photo |
-| 3 | Midtrans payments and refunds | A sandbox payment moves a task to Working |
-| 4 | The full flow from [09](09-flow.md), earnings, notifications, support | Every row in 09, section 3 has a passing test |
-| 5 | Chat | Two accounts can message each other |
-| 6 | Trust ([10](10-trust.md)): `hd` check, student card, arrival code, limits, reviews | An unchecked account can't post or claim |
-| 7 | Step guide and onboarding ([06](06-step-guide.md)) | Every row in its tables is tested |
-| 8 | Connect the website, Google button, remove sandbox parts | Two browsers finish one task together |
-| 9 | Deploy ([08](08-deployment.md)) | The same test passes online |
+Screens come first, in the browser demo, because they can be seen and changed cheaply. The parts behind them follow.
 
-You can build steps 1–6 without any account: they run locally with Docker, and with a fake Midtrans in the tests. Real Supabase, Midtrans and Google keys are needed to prove steps 2, 3 and 8 for real.
+**Screens**
+
+| # | Step | What you will see | Done when |
+|---|---|---|---|
+| 1 | In-app chat, WhatsApp removed (section 5) | A chat for each task, on phone and laptop | Both sides can send and read messages; no WhatsApp left on the site |
+| 2 | Step guide ([06](06-step-guide.md)) | One box that says whose turn it is | Every row in its tables is tested |
+| 3 | The full flow ([09](09-flow.md)) | Cancel, late, fix and refund screens | Every row in 09, section 3 has a passing test |
+| 4 | Onboarding and student card ([10](10-trust.md)) | The four short screens | An unchecked account can't post or claim |
+
+**Behind the screens**
+
+| # | Step | What you will see | Done when |
+|---|---|---|---|
+| 5 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
+| 6 | Chat, notifications and earnings in the API | Messages between two accounts | Strangers can't read a chat |
+| 7 | Photos and login keys in Supabase (section 9) | Photos still there after a restart | Strangers can't open a photo |
+| 8 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
+| 9 | Deploy ([08](08-deployment.md)) | The site online | The step 5 test passes online |
+
+Steps 1 to 4 need no accounts. Real Google, Supabase and Midtrans keys are needed from step 5 on.
 
 ---
 

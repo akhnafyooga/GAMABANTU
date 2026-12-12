@@ -278,7 +278,6 @@ Write what a thing is or does, in words any student uses. Don't sell and don't t
 |---|---|
 | escrow, held, secured | We keep your money until you confirm the job is done |
 | proof, completion photos | photos of the finished job |
-| unlock | You can use WhatsApp after the payment is in |
 | sandbox, simulate | Test, Pretend |
 | dashboard | Home |
 | SSO | Log in with UGM Google |

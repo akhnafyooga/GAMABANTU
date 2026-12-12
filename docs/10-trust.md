@@ -30,7 +30,7 @@ No app can promise that nobody steals or lies. We can make sure that **we know w
 | I pay and they disappear | Money stuck | Refund, see [09](09-flow.md) |
 | They say it's done, but it isn't | I can confirm without seeing photos | Photos above the confirm button |
 | They steal or break something | Nothing | We know their checked identity, plus photos and chat. **We don't pay for damage**, and say so. |
-| They keep texting me afterwards | They keep my WhatsApp number forever | Chat in the app. WhatsApp only if I switch it on. |
+| They keep texting me afterwards | They keep my WhatsApp number forever | Chat in the app. Nobody sees my number. |
 | Nobody knows they're in my room | Nothing | **Share this job**: sends a friend the name, time and place |
 | Who holds my money? | It says "escrow" | Say clearly that payments are in **test mode** |
 
@@ -161,7 +161,7 @@ It asks for a WhatsApp number and "Get help / Find work / Both". That's all.
 | 3 | **About you** | Get help, find work, or both. Taskers: which jobs, which areas. | Right home page, "For you" jobs, useful notifications |
 | 4 | **How it works** | Nothing. Three cards, different for each role. | So the first task isn't scary |
 
-WhatsApp moves out of onboarding. We ask the first time someone switches it on.
+We no longer ask for a WhatsApp number. People use the chat in the app.
 
 **The three cards**
 
