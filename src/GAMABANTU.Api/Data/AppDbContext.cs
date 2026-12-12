@@ -1,11 +1,12 @@
 using System.Text.Json;
 using GAMABANTU.Shared;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace GAMABANTU.Api.Data;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     /// <summary>Not "public", which Supabase can publish by itself.</summary>
     public const string Schema = "app";
@@ -22,6 +23,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<WithdrawalEntity> Withdrawals => Set<WithdrawalEntity>();
 
     public DbSet<CardViewEntity> CardViews => Set<CardViewEntity>();
+
+    /// <summary>They lock the sign-in cookies. Kept here so nobody is signed out when the API restarts.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     {

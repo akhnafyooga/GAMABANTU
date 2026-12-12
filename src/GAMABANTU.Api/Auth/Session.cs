@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using GAMABANTU.Api.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -11,9 +12,8 @@ public static class Session
 
     public static IServiceCollection AddSessionAuth(this IServiceCollection services, IConfiguration config, IHostEnvironment env)
     {
-        // Session cookies are encrypted with these keys. Keep them on durable storage so restarts don't sign everyone out.
-        var dp = services.AddDataProtection().SetApplicationName("GAMABANTU");
-        if (config["DataProtection:KeysPath"] is { Length: > 0 } keys) dp.PersistKeysToFileSystem(new DirectoryInfo(keys));
+        // Session cookies are encrypted with these keys. They are kept in the database, so restarts don't sign everyone out.
+        services.AddDataProtection().SetApplicationName("GAMABANTU").PersistKeysToDbContext<AppDbContext>();
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>

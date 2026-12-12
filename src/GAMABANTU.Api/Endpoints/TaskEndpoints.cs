@@ -104,10 +104,7 @@ public static class TaskEndpoints
             List<string>[] shared = t.IsParticipant(me) ? [t.Photos, t.ProofPhotos, t.NobodyHerePhotos, t.FixPhotos, t.FixedPhotos] : [t.Photos];
             var allowed = shared.Any(list => list.Contains(link))
                 || t.IsParticipant(me) && await db.Messages.AnyAsync(m => m.TaskId == id && m.TaskerId == t.TaskerId && m.Photo == link, ct);
-            if (!allowed || store.Open(id.ToString(), file) is not { } stream) return Replies.NotFound("We can’t find this photo.");
-            response.Headers.CacheControl = TaskPhotos.AskFirst;
-            response.Headers.XContentTypeOptions = "nosniff";
-            return Results.File(stream, ImageKind.ContentTypeOf(file), entityTag: TaskPhotos.TagOf(file));
+            return allowed ? await TaskPhotos.ShowAsync(store, id.ToString(), file, response, ct) : Replies.NotFound("We can’t find this photo.");
         });
 
         tasks.MapPost("/{id:int}/reviews", async (int id, ReviewRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
