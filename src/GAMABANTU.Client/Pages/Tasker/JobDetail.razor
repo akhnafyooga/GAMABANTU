@@ -81,7 +81,7 @@
                 {
                     <div class="g-card tight"><p class="g-small g-muted">Log in to see who posted this.</p></div>
                 }
-                @if (mine && !ChatRules.CanWrite(job) && Chat.Thread(job.Id).Count > 0)
+                @if (mine && !ChatRules.CanWrite(job) && Chat.CountIn(job.Id) > 0)
                 {
                     <MessageLink Task="job" />
                 }

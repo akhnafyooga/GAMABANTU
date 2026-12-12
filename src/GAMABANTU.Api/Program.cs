@@ -69,6 +69,8 @@ app.MapHealthChecks("/health");
 app.MapMarketplace();
 app.MapUpdates(testTools);
 app.MapTasks(testTools);
+app.MapChat();
+app.MapEarnings();
 app.MapAccount(devSignIn: testTools);
 if (testTools) app.MapTestTools();
 app.MapFallback("/api/{**path}", () => Replies.NotFound("This address doesn’t exist."));

@@ -25,7 +25,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     private readonly SemaphoreSlim gate = new(1);
     private readonly Dictionary<int, TaskItem> tasks = [];
     private Dictionary<string, Person> people = [];
-    private AppState state = new(null, [], [], [], [], [], [], [], null, false);
+    private AppState state = new(null, [], [], [], [], [], [], [], [], null, false);
     private string? lastAnswer;
     private int? watchedTask;
     private string? watchedPerson;
@@ -113,7 +113,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
         foreach (var old in tasks.Values.Where(t => !ids.Contains(t.Id)).ToList())
         {
             tasks.Remove(old.Id);
-            if (old.Status == JobStatus.Open) (old.Status, old.TaskerId) = (JobStatus.AwaitingPayment, ""); // Someone else has it now.
+            (old.Status, old.TaskerId) = (JobStatus.AwaitingPayment, ""); // Someone else has it now.
         }
         foreach (var t in fresh)
         {
@@ -273,13 +273,55 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     public Task<bool> ReviewAsync(int taskId, int stars, string comment) => SaveAsync(HttpMethod.Post, $"api/tasks/{taskId}/reviews", new ReviewRequest(stars, comment));
 
-    // ------------------------------------------------------------------ IChatService: step 7
+    // ------------------------------------------------------------------ IChatService
 
-    public bool Available => false;
-    public IReadOnlyList<ChatMessage> Thread(int taskId) => [];
-    public int UnreadIn(int taskId) => 0;
-    public Task<bool> SendAsync(int taskId, string text) => Task.FromResult(false);
-    public Task MarkThreadReadAsync(int taskId) => Task.CompletedTask;
+    private readonly Dictionary<int, List<ChatMessage>> threads = [];
+
+    /// <summary>Never the messages of an earlier Tasker.</summary>
+    public IReadOnlyList<ChatMessage> Thread(int taskId) =>
+        Find(taskId)?.TaskerId is { } tasker && threads.GetValueOrDefault(taskId) is { } all ? [.. all.Where(m => m.TaskerId == tasker)] : [];
+    public int CountIn(int taskId) => state.Chats.FirstOrDefault(c => c.TaskId == taskId)?.Count ?? 0;
+
+    public int UnreadIn(int taskId) =>
+        Math.Max(state.Chats.FirstOrDefault(c => c.TaskId == taskId)?.Unread ?? 0, Thread(taskId).Count(m => !m.Read && m.SenderId != Me));
+
+    public async Task RefreshAsync(int taskId)
+    {
+        try
+        {
+            if (!await js.InvokeAsync<bool>("gbVisible")) return;
+            var fresh = (await http.GetFromJsonAsync<List<ChatMessage>>($"api/tasks/{taskId}/messages", Json))!;
+            var known = Thread(taskId);
+            if (threads.ContainsKey(taskId) && fresh.Count == known.Count && fresh.LastOrDefault()?.Id == known.LastOrDefault()?.Id) return;
+            threads[taskId] = fresh;
+            Changed?.Invoke();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JSException) { } // The next try is seconds away.
+    }
+
+    public async Task<bool> SendAsync(int taskId, string text)
+    {
+        var no = await SendAsync(HttpMethod.Post, $"api/tasks/{taskId}/messages", new MessageRequest(text), async content =>
+        {
+            var sent = (await content.ReadFromJsonAsync<ChatMessage>(Json))!;
+            var thread = Thread(taskId);
+            if (thread.All(m => m.Id != sent.Id)) threads[taskId] = [.. thread, sent];
+            Changed?.Invoke();
+        });
+        if (no is not null) toasts.Show(no.Text, isError: true);
+        return no is null;
+    }
+
+    public async Task MarkThreadReadAsync(int taskId)
+    {
+        foreach (var m in Thread(taskId)) m.Read = true;
+        var count = Math.Max(CountIn(taskId), Thread(taskId).Count);
+        state.Chats.RemoveAll(c => c.TaskId == taskId);
+        state.Chats.Add(new(taskId, count, 0));
+        foreach (var n in state.Notices.Where(n => n.Href == $"messages/{taskId}")) n.Read = true;
+        Changed?.Invoke();
+        await SendAsync(HttpMethod.Post, $"api/tasks/{taskId}/messages/read");
+    }
 
     // ------------------------------------------------------------------ IPaymentService
 
@@ -332,11 +374,12 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     public int TotalEarned => state.Payouts.Sum(p => p.Amount);
     public int NotWithdrawn => state.Payouts.Where(p => !p.Withdrawn).Sum(p => p.Amount);
 
-    /// <summary>Step 7.</summary>
-    public Task<int> WithdrawAllAsync()
+    public async Task<int> WithdrawAllAsync()
     {
-        toasts.Show("Withdrawing isn’t ready yet. Your money stays in your earnings.", isError: true);
-        return Task.FromResult(0);
+        var amount = 0;
+        var no = await SendAsync(HttpMethod.Post, "api/earnings/withdraw", null, async content => amount = (await content.ReadFromJsonAsync<WithdrawReply>(Json))!.Amount);
+        if (no is not null) toasts.Show(no.Text, isError: true);
+        return amount;
     }
 
     // ------------------------------------------------------------------ ISandbox: only what another real person can't do

@@ -75,9 +75,11 @@ public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore, Nee
 /// <summary>/api/tasks/{id}/messages. One chat per task and Tasker.</summary>
 public interface IChatService
 {
-    /// <summary>False until the API has the chat (step 7). Then nothing links to it.</summary>
-    bool Available { get; }
+    /// <summary>The messages loaded so far. Empty until <see cref="RefreshAsync"/> got them.</summary>
     IReadOnlyList<ChatMessage> Thread(int taskId);
+    /// <summary>Gets the newest messages. The chat page calls this every few seconds while it is open.</summary>
+    Task RefreshAsync(int taskId);
+    int CountIn(int taskId);
     int UnreadIn(int taskId);
     Task<bool> SendAsync(int taskId, string text);
     Task MarkThreadReadAsync(int taskId);

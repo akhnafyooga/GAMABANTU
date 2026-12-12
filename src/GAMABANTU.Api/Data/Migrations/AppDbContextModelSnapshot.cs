@@ -85,6 +85,9 @@ namespace GAMABANTU.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("WithdrawalId")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("Withdrawn")
                         .HasColumnType("boolean");
 
@@ -495,6 +498,79 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.ToTable("Users", "app");
                 });
 
+            modelBuilder.Entity("GAMABANTU.Api.Data.WithdrawalEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Bank")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Withdrawals", "app");
+                });
+
+            modelBuilder.Entity("GAMABANTU.Shared.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Read")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("TaskId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TaskerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId", "TaskerId");
+
+                    b.ToTable("Messages", "app");
+                });
+
             modelBuilder.Entity("GAMABANTU.Shared.CheckoutSession", b =>
                 {
                     b.Property<string>("Id")
@@ -548,6 +624,15 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Navigation("Requester");
 
                     b.Navigation("Tasker");
+                });
+
+            modelBuilder.Entity("GAMABANTU.Shared.ChatMessage", b =>
+                {
+                    b.HasOne("GAMABANTU.Api.Data.TaskEntity", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

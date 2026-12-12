@@ -37,7 +37,7 @@ The Blazor client implements the whole journey in the New Design style: near-bla
 | Tasker | `/find-jobs` (search, category), `/jobs/{id}` (claim), `/my-jobs`, `/my-jobs/{id}/proof`, `/earnings` |
 | Shared | `/notifications`, `/account` |
 
-The website gets its data from the API. Two people on two devices see each other's changes within 15 seconds. Buttons labelled **Test** pretend what a test can't wait for: a payment, a decision from support, or a deadline. Payments are test only, and chat between two accounts comes next (see [docs/07-backend-build.md](docs/07-backend-build.md)).
+The website gets its data from the API. Two people on two devices see each other's changes within 15 seconds. Buttons labelled **Test** pretend what a test can't wait for: a payment, a decision from support, or a deadline. Payments and withdrawals are test only (see [docs/07-backend-build.md](docs/07-backend-build.md)).
 
 ## Project documents
 

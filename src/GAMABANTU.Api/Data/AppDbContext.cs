@@ -18,6 +18,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RefundEntity> Refunds => Set<RefundEntity>();
     public DbSet<ReportEntity> Reports => Set<ReportEntity>();
     public DbSet<CheckoutSession> Checkouts => Set<CheckoutSession>();
+    public DbSet<ChatMessage> Messages => Set<ChatMessage>();
+    public DbSet<WithdrawalEntity> Withdrawals => Set<WithdrawalEntity>();
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
     {
@@ -78,6 +80,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             e.HasIndex(p => p.UserId);
             e.HasIndex(p => p.TaskId).IsUnique(); // A task is paid out once.
+        });
+        b.Entity<WithdrawalEntity>().HasIndex(w => w.UserId);
+        b.Entity<ChatMessage>(e =>
+        {
+            e.ToTable("Messages");
+            e.HasIndex(m => new { m.TaskId, m.TaskerId });
+            e.HasOne<TaskEntity>().WithMany().HasForeignKey(m => m.TaskId);
         });
         b.Entity<RefundEntity>().HasIndex(r => r.UserId);
         b.Entity<ReportEntity>().HasIndex(r => r.TaskId);

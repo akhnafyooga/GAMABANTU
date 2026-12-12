@@ -18,7 +18,11 @@
             @* The outer box is reversed so it always opens at the newest message. *@
             <div class="chat-scroll" tabindex="0">
                 <ol class="chat-log" aria-live="polite">
-                    @if (messages.Count == 0)
+                    @if (messages.Count == 0 && !loaded)
+                    {
+                        <li class="g-small g-muted g-center">Loading messages…</li>
+                    }
+                    else if (messages.Count == 0)
                     {
                         <li class="g-small g-muted g-center">No messages yet</li>
                     }
@@ -42,13 +46,16 @@
                 <form class="chat-form" @onsubmit="Send">
                     <label class="g-sr-only" for="chat-text">Message</label>
                     <input id="chat-text" class="g-input" autocomplete="off" maxlength="@ChatRules.MaxLength" placeholder="Write a message" @bind="text" @bind:event="oninput" />
-                    <button type="submit" class="g-btn primary" disabled="@string.IsNullOrWhiteSpace(text)">Send</button>
+                    <button type="submit" class="g-btn primary" disabled="@(sending || string.IsNullOrWhiteSpace(text))">Send</button>
                 </form>
                 @if (task.Status == JobStatus.AwaitingPayment)
                 {
                     <p class="g-hint chat-note">Phone numbers are hidden until the task is paid.</p>
                 }
-                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateReplyAsync(TaskId)">Pretend @other.FirstName replied</button></div>
+                @if (Sandbox.CanReset)
+                {
+                    <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateReplyAsync(TaskId)">Pretend @other.FirstName replied</button></div>
+                }
             }
             else
             {
@@ -57,13 +64,20 @@
         </section>
     </AppPage>
 }
+else if (Account.SignedIn)
+{
+    <AppPage Narrow="true" BackHref="dashboard" BackLabel="Home"><LoadingPage /></AppPage>
+}
 
 @code {
     [Parameter] public int TaskId { get; set; }
 
     private TaskItem? task;
     private Person? other;
+    private string? taskerId;
     private string text = "";
+    private bool loaded, sending;
+    private Timer? timer;
 
     private IReadOnlyList<ChatMessage> messages => Chat.Thread(TaskId);
     private string TaskHref => task!.RequesterId == Me ? $"tasks/{TaskId}" : $"jobs/{TaskId}";
@@ -77,23 +91,45 @@
     protected override async Task OnParametersSetAsync()
     {
         if (!Account.SignedIn) return;
-        if (!Chat.Available) { Nav.NavigateTo($"tasks/{TaskId}", replace: true); return; }
         await Market.EnsureAsync(task: TaskId);
         task = Market.Find(TaskId);
-        if (task is null || !ChatRules.CanRead(task, Me)) { task = null; Nav.NavigateTo("not-found", replace: true); return; }
+        if (task is null || !ChatRules.CanRead(task, Me)) { task = null; Nav.NavigateTo($"jobs/{TaskId}", replace: true); return; } // An old notification. The job page says what happened.
+        taskerId = task.TaskerId;
         other = Market.PersonOf(task.RequesterId == Me ? task.TaskerId : task.RequesterId);
+        if (timer is not null) return;
+        timer = new Timer(_ => InvokeAsync(() => task is null ? Task.CompletedTask : Chat.RefreshAsync(TaskId)), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        await Chat.RefreshAsync(TaskId);
+        loaded = true;
+    }
+
+    public override void Dispose()
+    {
+        timer?.Dispose();
+        base.Dispose();
     }
 
     // Messages that arrive while the chat is open count as read.
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (task is not null && Chat.UnreadIn(TaskId) > 0) await Chat.MarkThreadReadAsync(TaskId);
+        if (task is null) return;
+        if (task.TaskerId != taskerId)
+        {
+            // Given back or replaced while the chat was open. Don't let anyone write to the wrong person.
+            var href = TaskHref;
+            task = null;
+            Toasts.Show($"{other!.FirstName} is no longer on this task, so the chat is closed.");
+            Nav.NavigateTo(href, replace: true);
+            return;
+        }
+        if (Chat.UnreadIn(TaskId) > 0) await Chat.MarkThreadReadAsync(TaskId);
     }
 
     private async Task Send()
     {
-        if (string.IsNullOrWhiteSpace(text)) return;
-        if (await Chat.SendAsync(TaskId, text)) text = "";
-        else Toasts.Show("Your message wasn’t sent. Try again.", isError: true);
+        if (sending || string.IsNullOrWhiteSpace(text)) return;
+        sending = true;
+        var sent = text;
+        if (await Chat.SendAsync(TaskId, sent) && text == sent) text = ""; // Keeps what was typed while it was on its way.
+        sending = false;
     }
 }
