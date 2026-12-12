@@ -25,8 +25,8 @@ public static class MarketplaceEndpoints
             if (maxPrice is { } max) query = query.Where(t => t.Price <= max);
             if (!string.IsNullOrWhiteSpace(q))
             {
-                var term = $"%{q.Trim()}%";
-                query = query.Where(t => EF.Functions.Like(t.Title, term) || EF.Functions.Like(t.Details, term) || EF.Functions.Like(t.Location, term));
+                var term = q.Trim().ToLowerInvariant();
+                query = query.Where(t => t.Title.ToLower().Contains(term) || t.Details.ToLower().Contains(term) || t.Location.ToLower().Contains(term));
             }
             query = sort switch
             {
@@ -35,14 +35,13 @@ public static class MarketplaceEndpoints
                 _ => query.OrderByDescending(t => t.CreatedAt),
             };
             var list = await query.Take(100).ToListAsync();
-            return list.Select(t => t.ToDto());
+            return list.Select(t => t.ToDto(principal.UserId()));
         });
 
-        // Open tasks are public. Once claimed, only the requester and the Tasker can see one.
         api.MapGet("/tasks/{id:int}", async (ClaimsPrincipal principal, AppDbContext db, int id) =>
-            await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id) is { } t && (t.Status == JobStatus.Open || TaskEndpoints.IsParticipant(t, principal.UserId()))
-                ? Results.Ok(t.ToDto())
-                : Results.NotFound());
+            await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id) is { } t && t.CanSee(principal.UserId())
+                ? Results.Ok(t.ToDto(principal.UserId()))
+                : Replies.NotFound());
 
         // Names, faculties and reviews are for signed-in people only.
         api.MapGet("/people/{id}", async (AppDbContext db, string id) =>

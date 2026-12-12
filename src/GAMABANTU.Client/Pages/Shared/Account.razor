@@ -94,7 +94,7 @@
                         <span class="g-badge awaiting">Tasker</span>
                     </div>
                     <p class="g-small g-muted g-mt-3">Joined @Fmt.Month(user.JoinedAt)</p>
-                    <a class="g-btn ghost sm g-mt-3" href="people/me"><Icon Name="user" Size="16" /> See my profile</a>
+                    <a class="g-btn ghost sm g-mt-3" href="people/@Me"><Icon Name="user" Size="16" /> See my profile</a>
                 </div>
                 @if (error is not null)
                 {
@@ -102,7 +102,10 @@
                 }
                 <button type="submit" class="g-btn lg block">Save changes</button>
                 <button type="button" class="g-btn ghost block g-danger-text" @onclick="SignOut"><Icon Name="logout" /> Log out</button>
-                <div class="g-sandbox"><strong>Test</strong> Your data is saved in this browser. <button type="button" @onclick="Reset">Reset demo data</button></div>
+                @if (Sandbox.CanReset)
+                {
+                    <div class="g-sandbox"><strong>Test</strong> Your data is saved in this browser. <button type="button" @onclick="Reset">Reset demo data</button></div>
+                }
             </aside>
         </form>
     </AppPage>
@@ -142,14 +145,12 @@
     {
         error = name.Trim().Length < 3 ? "Enter your full name." : null;
         if (error is not null) return;
-        await Account.UpdateProfileAsync(name.Trim(), mode, prefs);
-        await Account.SaveAboutAsync(mode, jobs, areas);
-        Toasts.Show("Changes saved.");
+        if (await Account.UpdateProfileAsync(name.Trim(), mode, prefs) && await Account.SaveAboutAsync(mode, jobs, areas)) Toasts.Show("Changes saved.");
     }
 
     private async Task SignOut()
     {
-        await Account.SignOutAsync();
+        if (!await Account.SignOutAsync()) return;
         Toasts.Show("You are logged out.");
         Nav.NavigateTo("");
     }

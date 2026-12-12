@@ -68,7 +68,10 @@
             <p class="g-small" aria-live="polite">Pay within <strong>@Remaining</strong></p>
             <p class="g-xs g-muted">Payment number @Current.Id</p>
         </div>
-        <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+        @if (Sandbox.Enabled)
+        {
+            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+        }
         <button type="button" class="g-btn ghost block g-mt-3" @onclick="Check">I’ve paid, check now</button>
         <button type="button" class="g-link change" @onclick="Restart">Pay another way</button>
     }
@@ -116,7 +119,6 @@
         var session = await Payments.StartCheckoutAsync(Task.Id, method, bank);
         starting = false;
         if (session is not null) { Show(session); return; }
-        Toasts.Show("This task can’t be paid any more. Look at it again.", isError: true);
         await OpenChanged.InvokeAsync(false);
     }
 
@@ -150,7 +152,7 @@
     private async Task Settle()
     {
         if (sessionId is null) return;
-        await Sandbox.SettleCheckoutAsync(sessionId);
+        if (!await Sandbox.SettleCheckoutAsync(sessionId)) return;
         Toasts.Show($"Payment verified. We keep {Fmt.Rp(Task.Price)} until you confirm the job is done.");
         timer?.Dispose();
         await OpenChanged.InvokeAsync(false);

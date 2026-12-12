@@ -93,18 +93,43 @@
     <FlowDialog @ref="dialog" />
 }
 
+else
+{
+    <PageTitle>Job · GAMABANTU</PageTitle>
+    <AppPage BackHref="find-jobs" BackLabel="Find jobs">
+        @if (gone)
+        {
+            <div class="g-card">
+                <h1 class="g-card-title">This job isn’t open</h1>
+                <p class="g-small g-muted">Someone else has it, or it was cancelled.</p>
+                <a class="g-btn g-mt-4" href="find-jobs">Find other jobs</a>
+            </div>
+        }
+        else
+        {
+            <LoadingPage />
+        }
+    </AppPage>
+}
+
 @code {
     [Parameter] public int Id { get; set; }
 
     private TaskItem? job;
     private FlowDialog? dialog;
-    private bool claiming;
+    private bool claiming, gone;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         job = Market.Find(Id);
-        if (job is null) { Nav.NavigateTo("not-found", replace: true); return; }
-        if (job.RequesterId == Me) Nav.NavigateTo($"tasks/{Id}", replace: true);
+        gone = false;
+        if (job is null)
+        {
+            await Market.EnsureAsync(task: Id);
+            job = Market.Find(Id);
+            gone = job is null;
+        }
+        if (job?.RequesterId == Me) Nav.NavigateTo($"tasks/{Id}", replace: true);
     }
 
     private async Task Claim()
@@ -122,6 +147,8 @@
             case ClaimResult.Taken:
                 Toasts.Show("Someone else claimed this job before you.", isError: true);
                 Nav.NavigateTo("find-jobs");
+                break;
+            case ClaimResult.Failed: // The reason is on screen already.
                 break;
             case ClaimResult.TooMany:
                 Toasts.Show($"You already have {TaskFlow.MaxUnpaidClaims} jobs waiting for payment. Wait, or give one back.", isError: true);

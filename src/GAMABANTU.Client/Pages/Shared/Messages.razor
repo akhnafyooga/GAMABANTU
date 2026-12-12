@@ -74,9 +74,11 @@
         RequireSignIn();
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (!Account.SignedIn) return;
+        if (!Chat.Available) { Nav.NavigateTo($"tasks/{TaskId}", replace: true); return; }
+        await Market.EnsureAsync(task: TaskId);
         task = Market.Find(TaskId);
         if (task is null || !ChatRules.CanRead(task, Me)) { task = null; Nav.NavigateTo("not-found", replace: true); return; }
         other = Market.PersonOf(task.RequesterId == Me ? task.TaskerId : task.RequesterId);

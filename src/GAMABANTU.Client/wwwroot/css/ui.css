@@ -697,3 +697,17 @@ a.g-card:active, a.g-ticket:active { transform: scale(0.99); }
 
 /* Confetti canvas from gbConfetti(). */
 .gb-confetti { position: fixed; inset: 0; z-index: 200; width: 100vw; height: 100vh; pointer-events: none; }
+
+/* ---------- connection and loading ---------- */
+.g-offline { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: var(--gb-sp-2); margin: 0; padding: var(--gb-sp-2) var(--gb-sp-4); background: var(--gb-ink); color: #fff; font-size: 13px; line-height: 1.4; animation: g-enter 220ms ease-out; }
+.connecting { display: grid; justify-items: center; align-content: center; gap: var(--gb-sp-4); min-height: 100dvh; padding: var(--gb-sp-6); background: var(--gb-ink); color: #fff; text-align: center; animation: g-enter 220ms ease-out; }
+.connecting .g-title { color: #fff; }
+.connecting .g-muted { color: #c9c8c2; }
+.g-loading { display: grid; gap: var(--gb-sp-4); }
+.g-loading .line, .g-loading .block { display: block; border-radius: 8px; background: var(--gb-sunken); animation: g-wait 1.2s ease-in-out infinite alternate; }
+.g-loading .line { width: 40%; height: 16px; }
+.g-loading .line.title { width: 70%; height: 32px; }
+.g-loading .block { height: 140px; border-radius: 16px; }
+.g-loading .block.tall { height: 260px; }
+@keyframes g-wait { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .g-loading .line, .g-loading .block, .g-offline, .connecting { animation: none; } }

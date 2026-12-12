@@ -32,13 +32,13 @@ The flow, the backup plans and every time limit are in [09 · The flow](09-flow.
 
 ## 2. Database (Supabase)
 
-### Changes
+### Changes (done in step 6)
 
-- Add `Npgsql.EntityFrameworkCore.PostgreSQL`, matching EF Core 10
-- Delete the 3 SQLite migrations and generate one for PostgreSQL
-- Search with `ILike`; save every date as UTC
-- Keep in-memory SQLite for quick tests and for running without setup
-- In CI, run the same tests against PostgreSQL too, because the two behave differently
+- `Npgsql.EntityFrameworkCore.PostgreSQL`, matching EF Core 10, and one new migration
+- Search compares lower-case text, so it works the same on PostgreSQL and SQLite
+- Every date is saved as UTC
+- `Database:InMemory=true` runs on SQLite in memory, without any setup
+- CI runs the tests twice: on SQLite and on PostgreSQL
 
 ### Tables
 
@@ -80,54 +80,48 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 | 🔨 | `GET /config` | Google client ID for the sign-in button |
 | ✅ | `POST /auth/ugm` · `POST /auth/logout` | Sign in, sign out |
 | ✅ | `GET /me` · `PUT /me` | Read, change profile |
-| ✅ | `PUT /me/onboarding` · `PUT /me/payout-account` | Set up account, bank |
-| 🔨 | `POST /me/student-card` · `GET /me/student-card` | Send the card, see the result |
+| ✅ | `PUT /me/setup` · `PUT /me/about` · `PUT /me/payout-account` | Setup steps, jobs and areas, bank |
+| ✅ | `POST /me/student-card` | Send the card, get the result |
+| ✅ | `POST /me/notices/{id}/read` · `POST /me/notices/read` | Bell |
+| ✅ | `GET /people/{id}` | Profile and reviews, only when signed in |
 | 🔨 | `DELETE /me` | Delete my account, when no task is open |
 | 🔨 | `POST /people/{id}/block` · `DELETE /people/{id}/block` | Block, unblock |
-| 🔨 | `GET /people/{id}` | Must need sign-in |
-| 🔨 | `GET /me/updates` | My tasks, jobs, unread notifications and messages in one call |
 
 ### Tasks
 
 | | Endpoint | Does |
 |---|---|---|
-| ✅ | `GET /tasks` · `GET /tasks/{id}` | Feed, one task |
-| 🔨 | same two | Add the other person's name and rating |
+| ✅ | `GET /updates?task=&person=` | Everything the website shows, in one call. `task` and `person` add one that isn't in the lists, such as from a link. |
+| ✅ | `GET /tasks` · `GET /tasks/{id}` | Feed with filters, one task |
 | ✅ | `POST /tasks` · `PUT /tasks/{id}` | Post, edit |
-| ✅ | `POST /tasks/{id}/claim` · `/release` · `/cancel` | Claim, give back, cancel |
-| ✅ | `POST /tasks/{id}/proof` · `GET /tasks/{id}/proof/{file}` | Send, view photos |
-| 🔨 | `POST /tasks/{id}/proof` | Accept a note without photos, and photo ids |
-| 🔨 | `POST /photos` · `GET /photos/{id}` · `DELETE /photos/{id}` | Upload one, view one, remove one that isn't sent yet |
-| 🔨 | `POST /tasks/{id}/reports/answer` | The other person's side, with photos |
-| ✅ | `POST /tasks/{id}/confirm` · `/reviews` · `/reports` | Finish, review, report |
-| 🔨 | `POST /tasks/{id}/change-tasker` | Customer wants another Tasker, before paying |
-| 🔨 | `POST /tasks/{id}/cancel-request` · `/cancel-request/agree` · `/cancel-request/withdraw` | Cancel after paying |
-| 🔨 | `POST /tasks/{id}/give-up` | Tasker can't do it. Refunds the customer. |
-| 🔨 | `POST /tasks/{id}/refund` · `/extend` | The Tasker is late: refund, or give more time |
-| 🔨 | `POST /tasks/{id}/arrive` · `POST /tasks/{id}/nobody-here` | Type the arrival code, or report an empty door |
-| 🔨 | `POST /tasks/{id}/fix-request` | Ask for a fix, once |
-| 🔨 | `POST /tasks/{id}/reports/solved` | The person who reported says it's solved |
-| ❌ | `GET /tasks/{id}/contact` | Remove. Chat replaces it. |
-| ✅ | `GET /me/tasks` · `/me/jobs` · `/me/reviews` · `GET /people/{id}` | Lists, profile |
+| ✅ | `POST /tasks/{id}/claim` | First claim wins |
+| ✅ | `POST /tasks/{id}/actions` | Every other move in the flow: cancel, give back, arrive, done, fix, confirm, report and so on. The table in `TaskFlow.cs` decides who can do what, the same one the website uses. |
+| ✅ | `POST /tasks/{id}/reviews` | Stars |
+| ✅ | `GET /tasks/{id}/photos/{file}` | One photo, only for people who may see it |
+
+Photos are sent inside the action for now. Section 9 changes that in step 8.
 
 ### Payments
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `POST /payments/checkout` | Start a payment, or return the pending one |
-| 🔨 | `GET /payments/{ref}` | Is it paid yet? |
+| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Test payments only. |
 | 🔨 | `POST /payments/webhook` | Midtrans tells us the result |
 
-### Earnings, notifications, chat, support
+### Earnings, chat, support
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `GET /earnings` · `POST /earnings/withdraw` | Balance and history, withdraw |
-| 🔨 | `GET /notifications` · `POST /notifications/{id}/read` · `POST /notifications/read-all` | Bell |
+| ✅ | in `GET /updates` | Earnings, notifications and refunds |
+| 🔨 | `POST /earnings/withdraw` | Withdraw |
 | 🔨 | `GET /tasks/{id}/messages` · `POST /tasks/{id}/messages` | Chat |
 | 🔨 | `GET /support/reports` · `POST /support/reports/{id}/resolve` | Refund, pay or continue. Only for emails on the support list |
 | 🔨 | `GET /support/cards` · `POST /support/cards/{id}/decide` | Student cards that didn't match |
 | 🔨 | `GET /support/refunds` · `POST /support/refunds/{id}/sent` | Bank refunds to send by hand |
+
+### Test tools
+
+With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google) and `/dev/…` (pretend it's paid, support's decisions, clocks). They are never there in Production.
 
 ### Rules for every endpoint
 
@@ -233,13 +227,16 @@ Railway's free plan sleeps when nobody visits, so a background timer can't be tr
 
 ## 7. Connecting the website
 
-- New folder `Services/Http/`, one class for each interface in `Contracts.cs`
-- Load the account and lists **before** the first page shows
+Built in step 6, in `Services/Http/HttpBackend.cs`. It implements every interface in `Contracts.cs`.
+
+- The account and lists load **before** the first page shows
 - Pages that open one task load it first, and only then say "not found"
-- Replace the fixed `"me"` id with the real user id
 - Save errors show as a toast, and the form keeps its text
-- `GET /me/updates` every 15 seconds while the tab is visible
-- The browser demo stays available for local design work only
+- `GET /updates` every 15 seconds while the tab is visible, and every 3 seconds while a payment is open
+- When the API doesn't answer: a bar on top, or a "Starting up" screen on the first load. It keeps trying by itself.
+- The browser demo (`LocalBackend`) runs only on the website's own dev server, for design work
+
+Locally, open the API's address, `http://localhost:5038`. It passes everything outside `/api` on to the website's dev server, so there is one address, like online.
 
 ---
 
@@ -266,12 +263,14 @@ Every step follows the motion rules in [04, section 12](04-frontend-guidelines.m
 | # | Step | What you will see | Done when |
 |---|---|---|---|
 | 6 | PostgreSQL, then connect the website to the API | Two browsers, two accounts, one task | They see each other's changes |
-| 7 | Chat, notifications and earnings in the API; WhatsApp number removed from it | Messages between two accounts | Strangers can't read a chat |
+| 7 | Chat and withdrawing in the API | Messages between two accounts | Strangers can't read a chat |
 | 8 | Photos and login keys in Supabase (section 9), and photos in chat | Photos still there after a restart | Strangers can't open a photo |
 | 9 | Midtrans payments and refunds | A sandbox payment | Paying moves the task to Working |
 | 10 | Deploy ([08](08-deployment.md)) | The site online | The step 6 test passes online |
 
-Steps 1 to 5 need no accounts. Real Google, Supabase and Midtrans keys are needed from step 6 on.
+Steps 1 to 5 need no accounts. Step 6 runs on a local PostgreSQL. Real Google, Supabase and Midtrans keys are needed from step 8 on.
+
+**Not in any step yet:** support's own screens. Until they exist, a card or report that waits for support can only be decided with the test tools, so they are needed before real students use the site.
 
 ---
 
@@ -359,8 +358,10 @@ The API never sends the exact pin to anyone else. Hiding it only on the screen i
 - The circle is the middle of a fixed 400 m square. It doesn't follow the pin, so looking many times doesn't give the pin away.
 - Distances on Find jobs are to that circle, not to the pin.
 
-### Still to do in step 6
+### In the API (step 6)
 
-- Save `Place` in the API and send it only when `PlaceRules.CanSeeExact` says yes. Today the API ignores it, so it can't leak it.
-- The API accepts only names from the fixed list as a location. Change that to the area name.
+- `Place` is saved with the task. The exact pin, address and note are sent only when `PlaceRules.CanSeeExact` says yes.
+
+### Still to do before going online
+
 - Move the address lookup behind the API.

@@ -71,6 +71,11 @@
     </Modal>
 }
 
+else if (task is null)
+{
+    <AppPage BackHref="my-posts" BackLabel="My tasks"><LoadingPage /></AppPage>
+}
+
 @code {
     [Parameter] public int Id { get; set; }
     [SupplyParameterFromQuery(Name = "pay")] public int? Pay { get; set; }
@@ -85,9 +90,15 @@
         RequireSignIn();
     }
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         task = Market.Find(Id);
+        if (!Account.SignedIn) return;
+        if (task is null)
+        {
+            await Market.EnsureAsync(task: Id);
+            task = Market.Find(Id);
+        }
         if (task is null) { Nav.NavigateTo("not-found", replace: true); return; }
         if (task.RequesterId != Me) { Nav.NavigateTo($"jobs/{Id}", replace: true); return; }
         if (Pay == 1 && TaskRules.CanPay(task)) payOpen = true;

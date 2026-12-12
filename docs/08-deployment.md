@@ -76,6 +76,7 @@ Only you can do these, because they need your accounts.
 | `Support__Emails` | Who can resolve reports | No |
 
 - Supabase shows the connection as `postgresql://…`. .NET needs the `Host=…;` form above.
+- Leave `TestTools` and `Database__InMemory` unset. The test tools never run in Production.
 - Railway sets `PORT` by itself.
 - **Never** put these in the repository, in Netlify, or in a chat. On your own computer, use `dotnet user-secrets`.
 

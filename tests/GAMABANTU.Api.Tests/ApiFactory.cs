@@ -12,18 +12,26 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GAMABANTU.Api.Tests;
 
-/// <summary>Runs the real API against a fresh in-memory SQLite database seeded with the demo marketplace.</summary>
+/// <summary>
+/// Runs the real API against a fresh database with the demo marketplace: SQLite in memory, or PostgreSQL when
+/// TEST_POSTGRES holds a connection string. Each test class gets its own database.
+/// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
+    private static readonly string? Postgres = Environment.GetEnvironmentVariable("TEST_POSTGRES") is { Length: > 0 } p ? p : null;
+    private readonly string database = $"gamabantu_test_{Guid.NewGuid():N}";
+    private int students;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("Database:InMemory", "true");
+        if (Postgres is null) builder.UseSetting("Database:InMemory", "true");
+        else builder.UseSetting("ConnectionStrings:Default", $"{Postgres};Database={database}");
         builder.UseSetting("Database:Seed", "true");
-        builder.UseSetting("Auth:DevSignIn", "true");
-        builder.UseSetting("Storage:ProofsPath", ProofsPath);
+        builder.UseSetting("TestTools", "true");
+        builder.UseSetting("Storage:PhotosPath", PhotosPath);
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<IGoogleIdTokenValidator>(Google);
@@ -33,7 +41,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public FakeGoogle Google { get; } = new();
 
-    public string ProofsPath { get; } = Path.Combine(Path.GetTempPath(), $"gamabantu-proofs-{Guid.NewGuid():N}");
+    public string PhotosPath { get; } = Path.Combine(Path.GetTempPath(), $"gamabantu-photos-{Guid.NewGuid():N}");
 
     /// <summary>Signs in a seeded or new user through the dev sign-in and returns a client holding their session cookie.</summary>
     public async Task<HttpClient> SignInAsync(string email, string? name = null)
@@ -44,7 +52,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
-    /// <summary>Direct database access, for state the API can't reach yet (payments).</summary>
+    /// <summary>A new student with a finished account and a checked card.</summary>
+    public async Task<HttpClient> StudentAsync()
+    {
+        var n = Interlocked.Increment(ref students);
+        var client = await SignInAsync($"student{n}@mail.ugm.ac.id", "Test Student");
+        (await client.PutJsonAsync("/api/me/setup", new SetupRequest(4, Done: true))).EnsureSuccessStatusCode();
+        var card = await (await client.PostJsonAsync("/api/me/student-card", Card($"24/{700000 + n}/TK/{70000 + n}"))).ReadAsync<UserAccount>();
+        Assert.Equal(CardState.Checked, card.Card.State);
+        return client;
+    }
+
+    public static CardForm Card(string nim, string name = "Test Student", string? read = null) =>
+        new(CardKind.Student, name, nim, "data:image/jpeg;base64," + Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xE0, 0x00]), read ?? nim, Agreed: true);
+
+    /// <summary>Direct database access, to move time.</summary>
     public async Task WithDbAsync(Func<AppDbContext, Task> action)
     {
         await using var scope = Services.CreateAsyncScope();
@@ -54,7 +76,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        try { if (Directory.Exists(ProofsPath)) Directory.Delete(ProofsPath, recursive: true); } catch (IOException) { }
+        if (disposing && Postgres is not null)
+        {
+            using var connection = new Npgsql.NpgsqlConnection($"{Postgres};Database=postgres;Pooling=false");
+            connection.Open();
+            using var drop = new Npgsql.NpgsqlCommand($"DROP DATABASE IF EXISTS {database} WITH (FORCE)", connection);
+            drop.ExecuteNonQuery();
+        }
+        try { if (Directory.Exists(PhotosPath)) Directory.Delete(PhotosPath, recursive: true); } catch (IOException) { }
     }
 }
 

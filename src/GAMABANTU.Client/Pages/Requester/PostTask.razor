@@ -208,14 +208,14 @@
         var draft = new TaskDraft(title, details, category, place!.Area, price, place, neededBy, photos);
         if (editing is not null)
         {
-            await Market.UpdateTaskAsync(editing.Id, draft);
+            if (!await Market.UpdateTaskAsync(editing.Id, draft)) { saving = false; return; }
             Toasts.Show("Changes saved.");
             Nav.NavigateTo($"tasks/{editing.Id}");
         }
         else
         {
             var task = await Market.PostTaskAsync(draft);
-            if (task is null) { saving = false; return; } // The card notice shows why.
+            if (task is null) { saving = false; return; } // The form keeps everything.
             Toasts.Show("Task posted. We'll tell you when a Tasker claims it.");
             Nav.NavigateTo($"tasks/{task.Id}");
         }

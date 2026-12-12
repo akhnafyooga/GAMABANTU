@@ -47,8 +47,7 @@
 
     private async Task Google()
     {
-        await Account.SignInWithUgmAsync();
-        Continue();
+        if (await Account.SignInWithUgmAsync()) Continue();
     }
 
     private async Task Submit()
@@ -56,8 +55,7 @@
         error = string.IsNullOrWhiteSpace(name) || name.Trim().Length < 3 ? "Enter your full name."
             : Validation.UgmEmail(email) ?? Validation.Password(password);
         if (error is not null) return;
-        await Account.SignInAsync(name.Trim(), email.Trim().ToLowerInvariant());
-        Continue();
+        if (await Account.SignInAsync(name.Trim(), email.Trim().ToLowerInvariant())) Continue();
     }
 
     private void Continue()

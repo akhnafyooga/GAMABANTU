@@ -277,16 +277,27 @@ public static class TaskFlow
         NextClock(t) is { } c && Compare(now, c.At) >= 0 && Do(t, c.Action, Clock, now) is null ? c.Action : null;
 
     /// <summary>True once per step, when it's time to remind the person whose turn it is.</summary>
-    public static bool ReminderDue(TaskItem t, DateTime now)
+    public static bool ReminderDue(TaskItem t, DateTime now) => ReminderAt(t) is { } at && Compare(now, at) >= 0;
+
+    /// <summary>The next moment a clock or a reminder needs this task, so the API knows which tasks to look at.</summary>
+    public static DateTime? NextMoment(TaskItem t) =>
+        (NextClock(t)?.At, ReminderAt(t)) switch
+        {
+            (null, var r) => r,
+            (var c, null) => c,
+            ({ } c, { } r) => Compare(c, r) <= 0 ? c : r,
+        };
+
+    private static DateTime? ReminderAt(TaskItem t)
     {
-        var at = t.Status switch
+        if (t.RemindedAt is not null) return null;
+        return t.Status switch
         {
             JobStatus.AwaitingPayment => t.ClaimedAt + FlowTimes.PayReminder,
             JobStatus.Checking => t.DoneAt + FlowTimes.ConfirmReminder,
             JobStatus.InProgress when !EverDone(t) => EndOf(t.NeededBy),
             _ => null,
         };
-        return t.RemindedAt is null && at is not null && Compare(now, at.Value) >= 0;
     }
 
     /// <summary>The only case that waits for a person: the Tasker said "I'm done" and support hasn't answered in time.</summary>

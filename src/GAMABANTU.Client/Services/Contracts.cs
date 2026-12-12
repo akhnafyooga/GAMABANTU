@@ -2,9 +2,9 @@ using GAMABANTU.Shared;
 
 namespace GAMABANTU.Client.Services;
 
-// Each interface maps to one area of the planned REST API (see docs/02-architecture.md).
-// Reads come from an in-memory cache that the backend keeps current; writes are async
-// so an HTTP implementation can replace the local sandbox without touching pages.
+// Each interface maps to one area of the API. HttpBackend talks to it; LocalBackend is the demo without a server.
+// Reads come from an in-memory cache that the backend keeps current. Writes are async and answer false when nothing
+// was saved; the backend has then already told the person why.
 
 /// <summary>Raised after any data change so components can re-render.</summary>
 public interface IAppEvents
@@ -12,33 +12,46 @@ public interface IAppEvents
     event Action? Changed;
 }
 
+/// <summary>Whether the website can reach its data.</summary>
+public interface IConnection
+{
+    /// <summary>The first load is done.</summary>
+    bool Ready { get; }
+    bool Online { get; }
+    Task RetryAsync();
+}
+
 /// <summary>/api/auth, /api/me</summary>
 public interface IAccountService
 {
     UserAccount? User { get; }
     bool SignedIn { get; }
-    bool Ready { get; }
 
-    Task SignInWithUgmAsync();
-    Task SignInAsync(string name, string email);
+    Task<bool> SignInWithUgmAsync();
+    Task<bool> SignInAsync(string name, string email);
     /// <summary>Remembers the setup screen, so someone who leaves continues there.</summary>
     Task GoToSetupAsync(int step);
-    Task SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas);
-    Task CompleteOnboardingAsync();
+    Task<bool> SaveAboutAsync(StartMode mode, IReadOnlyCollection<Category> jobs, IReadOnlyCollection<string> areas);
+    Task<bool> CompleteOnboardingAsync();
     /// <summary>Checks the card, or hands it to support. The form must have no <see cref="StudentCards.Problem"/>.</summary>
     Task<CardState> SendCardAsync(CardForm form);
-    Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs);
-    Task SavePayoutAccountAsync(PayoutAccount account);
-    Task SignOutAsync();
+    Task<bool> UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs);
+    Task<bool> SavePayoutAccountAsync(PayoutAccount account);
+    Task<bool> SignOutAsync();
 }
 
 /// <summary>/api/tasks, /api/people</summary>
 public interface IMarketplaceService
 {
-    const string Me = "me";
+    /// <summary>My id. Never the id of a task's requester or Tasker when nobody is signed in.</summary>
+    string Me { get; }
+
+    /// <summary>Gets one task or person that isn't in the lists yet, such as from a link. Ask again after it.</summary>
+    Task EnsureAsync(int? task = null, string? person = null);
 
     TaskItem? Find(int id);
     Person PersonOf(string? id);
+    bool Knows(string personId);
     IEnumerable<TaskItem> MyRequests { get; }
     IEnumerable<TaskItem> MyJobs { get; }
     IEnumerable<TaskItem> OpenJobs { get; }
@@ -48,20 +61,22 @@ public interface IMarketplaceService
     /// <summary>The place of my last posted task, offered again for the next one.</summary>
     Place? LastPlace { get; }
 
-    /// <summary>Null when the student card isn't checked yet.</summary>
+    /// <summary>Null when it wasn't posted.</summary>
     Task<TaskItem?> PostTaskAsync(TaskDraft draft);
-    Task UpdateTaskAsync(int id, TaskDraft draft);
+    Task<bool> UpdateTaskAsync(int id, TaskDraft draft);
     Task<ClaimResult> ClaimAsync(int id);
     /// <summary>Every other step of the flow. Null when it worked, or a sentence that says why not.</summary>
     Task<string?> ActAsync(int id, FlowAction action, FlowInput? input = null);
-    Task ReviewAsync(int taskId, int stars, string comment);
+    Task<bool> ReviewAsync(int taskId, int stars, string comment);
 }
 
-public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore, NeedsCard }
+public enum ClaimResult { Claimed, Taken, NotAvailable, TooMany, LeftBefore, NeedsCard, Failed }
 
 /// <summary>/api/tasks/{id}/messages. One chat per task and Tasker.</summary>
 public interface IChatService
 {
+    /// <summary>False until the API has the chat (step 7). Then nothing links to it.</summary>
+    bool Available { get; }
     IReadOnlyList<ChatMessage> Thread(int taskId);
     int UnreadIn(int taskId);
     Task<bool> SendAsync(int taskId, string text);
@@ -100,18 +115,19 @@ public interface IEarningsService
 }
 
 /// <summary>
-/// Plays the other side of the marketplace until the API exists: other students claiming,
-/// paying and confirming, and Midtrans settling a payment. Not part of the production contract.
+/// Plays what a test can't wait for: the payment company, support and the clocks, and in the demo without a server also the
+/// other student. Never on in production.
 /// </summary>
 public interface ISandbox
 {
     bool Enabled { get; }
-    Task SettleCheckoutAsync(string sessionId);
+    Task<bool> SettleCheckoutAsync(string sessionId);
     Task SimulateReplyAsync(int taskId);
     /// <summary>What the other person, support or the clock could do with my task right now.</summary>
     IReadOnlyList<SandboxMove> MovesFor(int taskId);
     /// <summary>What support could decide about my student card.</summary>
     IReadOnlyList<SandboxMove> CardMoves { get; }
+    bool CanReset { get; }
     Task ResetAsync();
 }
 

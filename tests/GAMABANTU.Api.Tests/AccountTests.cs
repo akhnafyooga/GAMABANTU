@@ -87,39 +87,65 @@ public sealed class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Onboarding_validates_and_stores_the_WhatsApp_number()
+    public async Task Setup_continues_where_it_stopped()
     {
         var (client, _) = await SignInAsync("onboard.me@mail.ugm.ac.id");
+        await client.PutJsonAsync("/api/me/setup", new SetupRequest(3));
+        var about = await client.PutJsonAsync("/api/me/about", new AboutRequest(StartMode.Tasker, [Category.Pets, Category.Pets], ["Sekip", "Nowhere"]));
+        Assert.Equal(HttpStatusCode.OK, about.StatusCode);
 
-        var bad = await client.PutJsonAsync("/api/me/onboarding", new OnboardingRequest("12345", StartMode.Tasker));
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-        Assert.False((await client.GetJsonAsync<UserAccount>("/api/me")).Onboarded);
-
-        var ok = await client.PutJsonAsync("/api/me/onboarding", new OnboardingRequest("+62 812-3456-7890", StartMode.Tasker));
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var me = await client.GetJsonAsync<UserAccount>("/api/me");
-        Assert.True(me.Onboarded);
-        Assert.Equal("81234567890", me.WhatsApp);
-        Assert.Equal(StartMode.Tasker, me.Mode);
+        Assert.Equal((false, 3, StartMode.Tasker), (me.Onboarded, me.SetupStep, me.Mode));
+        Assert.Equal([Category.Pets], me.Jobs);
+        Assert.Equal(["Sekip"], me.Areas);
+
+        await client.PutJsonAsync("/api/me/setup", new SetupRequest(4, Done: true));
+        Assert.True((await client.GetJsonAsync<UserAccount>("/api/me")).Onboarded);
     }
 
     [Fact]
-    public async Task Profile_update_saves_name_number_mode_and_notification_prefs()
+    public async Task Profile_update_saves_name_mode_and_notification_prefs()
     {
         var (client, _) = await SignInAsync("profile.edit@mail.ugm.ac.id");
         var prefs = new NotificationPrefs { Payments = false, Claims = true, Payouts = false, NearbyJobs = true };
 
-        var bad = await client.PutJsonAsync("/api/me", new ProfileRequest(" ", "812", StartMode.Both, prefs));
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-
-        var ok = await client.PutJsonAsync("/api/me", new ProfileRequest("  Profile Edit ", "0812 1111 2222", StartMode.Requester, prefs));
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutJsonAsync("/api/me", new ProfileRequest(" ", StartMode.Both, prefs))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.PutJsonAsync("/api/me", new ProfileRequest("  Profile Edit ", StartMode.Requester, prefs))).StatusCode);
         var me = await client.GetJsonAsync<UserAccount>("/api/me");
-        Assert.Equal("Profile Edit", me.Name);
-        Assert.Equal("81211112222", me.WhatsApp);
-        Assert.Equal(StartMode.Requester, me.Mode);
-        Assert.False(me.Prefs.Payments);
-        Assert.True(me.Prefs.NearbyJobs);
+        Assert.Equal(("Profile Edit", StartMode.Requester, false, true), (me.Name, me.Mode, me.Prefs.Payments, me.Prefs.NearbyJobs));
+    }
+
+    [Fact]
+    public async Task A_card_is_checked_and_locks_the_name()
+    {
+        var (client, _) = await SignInAsync("card.ok@mail.ugm.ac.id", "Sinta Dewi");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync("/api/me/student-card", ApiFactory.Card("nonsense", "Sinta Dewi"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostJsonAsync("/api/me/student-card", ApiFactory.Card("24/600001/TK/60001", "Sinta Dewi") with { Agreed = false })).StatusCode);
+
+        var me = await (await client.PostJsonAsync("/api/me/student-card", ApiFactory.Card("24/600001/TK/60001", "Sinta Dewi"))).ReadAsync<UserAccount>();
+        Assert.Equal((CardState.Checked, "Teknik", null), (me.Card.State, me.Faculty, me.Card.Photo));
+        await client.PutJsonAsync("/api/me", new ProfileRequest("Somebody Else", StartMode.Both, null));
+        Assert.Equal("Sinta Dewi", (await client.GetJsonAsync<UserAccount>("/api/me")).Name);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostJsonAsync("/api/me/student-card", ApiFactory.Card("24/600001/TK/60001", "Sinta Dewi"))).StatusCode);
+
+        var person = (await client.GetJsonAsync<AppState>("/api/updates")).People.Single(p => p.Id == me.Id);
+        Assert.Equal((true, 2024), (person.CardChecked, person.Year));
+    }
+
+    [Fact]
+    public async Task One_NIM_belongs_to_one_account()
+    {
+        var (client, _) = await SignInAsync("card.copy@mail.ugm.ac.id", "Raka Aditya");
+        var me = await (await client.PostJsonAsync("/api/me/student-card", ApiFactory.Card("23/512001/TK/56001", "Raka Aditya"))).ReadAsync<UserAccount>();
+        Assert.Equal(CardState.Waiting, me.Card.State);
+        Assert.Contains("already uses this NIM", me.Card.Reason);
+        Assert.Single(Directory.GetFiles(Path.Combine(factory.PhotosPath, "cards")));
+
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostJsonAsync("/api/dev/card", new CardDecision(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostJsonAsync("/api/dev/card", new CardDecision(false))).StatusCode);
+        Assert.Empty(Directory.GetFiles(Path.Combine(factory.PhotosPath, "cards"))); // Deleted as soon as there is an answer.
+
+        Assert.Equal(CardState.Refused, (await client.GetJsonAsync<UserAccount>("/api/me")).Card.State);
     }
 
     [Fact]

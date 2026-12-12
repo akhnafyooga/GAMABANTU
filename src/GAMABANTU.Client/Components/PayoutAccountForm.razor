@@ -51,7 +51,7 @@
         holderError = holder.Trim().Length < 3;
         if (numberError is not null || holderError) return;
         var digits = new string(number.Where(char.IsDigit).ToArray());
-        await Account.SavePayoutAccountAsync(new PayoutAccount { Bank = bank, AccountNumber = digits, AccountName = holder.Trim() });
+        if (!await Account.SavePayoutAccountAsync(new PayoutAccount { Bank = bank, AccountNumber = digits, AccountName = holder.Trim() })) return;
         Toasts.Show($"Bank account saved: {bank} •••• {digits[^4..]}.");
         await Saved.InvokeAsync();
     }

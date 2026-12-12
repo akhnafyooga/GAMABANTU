@@ -12,26 +12,37 @@ public sealed record UgmSignInRequest(string IdToken);
 /// <summary>POST /api/auth/dev. Development only.</summary>
 public sealed record DevSignInRequest(string Name, string Email);
 
-/// <summary>PUT /api/me/onboarding. WhatsApp is the number after +62.</summary>
-public sealed record OnboardingRequest(string WhatsApp, StartMode Mode);
-
 /// <summary>PUT /api/me</summary>
-public sealed record ProfileRequest(string Name, string WhatsApp, StartMode Mode, NotificationPrefs? Prefs);
+public sealed record ProfileRequest(string Name, StartMode Mode, NotificationPrefs? Prefs);
+
+/// <summary>PUT /api/me/about. Empty lists mean everything.</summary>
+public sealed record AboutRequest(StartMode Mode, IReadOnlyList<Category>? Jobs, IReadOnlyList<string>? Areas);
+
+/// <summary>PUT /api/me/setup. The setup screen to continue on, or done.</summary>
+public sealed record SetupRequest(int Step, bool Done = false);
+
+/// <summary>POST /api/dev/card. Test tools only.</summary>
+public sealed record CardDecision(bool Ok);
+
+/// <summary>POST /api/tasks/{id}/actions. Every step of the flow except claiming and paying.</summary>
+public sealed record ActionRequest(FlowAction Action, FlowInput? Input = null);
+
+/// <summary>POST /api/tasks/{id}/checkout</summary>
+public sealed record CheckoutRequest(PayMethod Method, string? Bank);
+
+/// <summary>
+/// GET /api/updates. Everything the website shows to one person, so every page agrees and a check for news is one call.
+/// Visitors get the open tasks without names or photos.
+/// </summary>
+public sealed record AppState(
+    UserAccount? User, List<TaskItem> Tasks, List<Person> People, List<Review> Reviews, List<Notice> Notices,
+    List<Payout> Payouts, List<Refund> Refunds, List<CheckoutSession> Checkouts, Place? LastPlace, bool TestTools);
 
 /// <summary>POST /api/tasks and PUT /api/tasks/{id}.</summary>
 public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price, Place? Place = null, DateOnly? NeededBy = null, IReadOnlyList<string>? Photos = null);
 
-/// <summary>POST /api/tasks/{id}/cancel and /release.</summary>
-public sealed record ReasonRequest(string Reason);
-
 /// <summary>POST /api/tasks/{id}/reviews</summary>
 public sealed record ReviewRequest(int Stars, string? Comment);
-
-/// <summary>POST /api/tasks/{id}/reports</summary>
-public sealed record ReportRequest(string Reason, string Details);
-
-/// <summary>GET /api/tasks/{id}/contact. The other person on the task, once the contact rule allows it.</summary>
-public sealed record ContactView(string PersonId, string Name, string WhatsApp);
 
 /// <summary>Limits the API enforces on task input. The client forms use the same numbers.</summary>
 public static class TaskLimits
@@ -39,11 +50,9 @@ public static class TaskLimits
     public const int TitleMin = 5, TitleMax = 70;
     public const int DetailsMin = 10, DetailsMax = 500;
     public const int ReasonMax = 100;
-    public const int ProofNoteMax = 300;
-    public const int ProofPhotosMax = 2;
     /// <summary>Photos per message in the flow: before, done, fix and report.</summary>
     public const int PhotosMax = 3;
-    public const int ProofPhotoBytesMax = 5 * 1024 * 1024;
+    public const int PhotoBytesMax = 5 * 1024 * 1024;
     public const int ReviewCommentMax = 280;
     public const int ReportDetailsMin = 5, ReportDetailsMax = 500;
 }
