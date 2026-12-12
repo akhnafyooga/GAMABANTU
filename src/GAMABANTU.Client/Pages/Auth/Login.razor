@@ -9,12 +9,12 @@
     {
         <p class="g-notice g-mb-5" role="status">You were logged out. Log in to continue where you were.</p>
     }
-    <p class="g-notice grey g-mb-5">This is a test version. Don’t type your real UGM password.</p>
+    <p class="g-notice grey g-mb-5">This is a test version. @(Account.TestSignIn ? "Don’t type your real UGM password." : "No real money is used.")</p>
 
-    <button type="button" class="g-btn ghost lg block" @onclick="Google">
-        <span class="google" aria-hidden="true">G</span> Log in with UGM Google
-    </button>
+    <GoogleButton SignUp="false" SignedIn="Continue" />
 
+    @if (Account.TestSignIn)
+    {
     <div class="divider"><span>or use your UGM email</span></div>
 
     <form @onsubmit="Submit" novalidate>
@@ -32,6 +32,7 @@
         }
         <button type="submit" class="g-btn lg block g-mt-5">Log in</button>
     </form>
+    }
 
     <p class="g-small g-muted switch">New to GAMABANTU? <a class="g-link" href="@SignupHref">Create an account</a></p>
 </AuthShell>
@@ -46,11 +47,6 @@
     private string? error;
 
     private string SignupHref => string.IsNullOrEmpty(ReturnUrl) ? "signup" : $"signup?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
-
-    private async Task Google()
-    {
-        if (await Account.SignInWithUgmAsync()) Continue();
-    }
 
     private async Task Submit()
     {

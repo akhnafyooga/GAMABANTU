@@ -40,7 +40,7 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     public async Task StartAsync()
     {
-        await SyncAsync();
+        if (!await SyncAsync()) await SyncAsync(); // A sleeping server misses the first call.
         _ = KeepInSyncAsync();
     }
 
@@ -153,14 +153,14 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
 
     private static async Task<ProblemBody?> ReasonAsync(HttpResponseMessage response)
     {
-        if (response.StatusCode == HttpStatusCode.Unauthorized) return new(null, "You were signed out. Log in again.");
         try
         {
             return JsonSerializer.Deserialize<ProblemBody>(await response.Content.ReadAsStringAsync(), Json);
         }
         catch (JsonException)
         {
-            return null;
+            // Without a reason, 401 means the session ended.
+            return response.StatusCode == HttpStatusCode.Unauthorized ? new(null, "You were signed out. Log in again.") : null;
         }
     }
 
@@ -178,13 +178,13 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     public UserAccount? User => state.User;
     public bool SignedIn => state.User is not null;
 
-    public Task<bool> SignInWithUgmAsync()
-    {
-        // The Google button needs a client ID from Google Cloud (docs/08). Until then the test version signs in a demo student.
-        if (state.TestTools) return SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
-        toasts.Show("Google sign-in isn’t ready yet.", isError: true);
-        return Task.FromResult(false);
-    }
+    public string? GoogleClientId => state.GoogleClientId;
+    public bool TestSignIn => state.TestTools;
+
+    public Task<bool> SignInWithGoogleAsync(string idToken) => SaveAsync(HttpMethod.Post, "api/auth/ugm", new UgmSignInRequest(idToken));
+
+    /// <summary>The test version signs in a demo student.</summary>
+    public Task<bool> SignInWithUgmAsync() => SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
 
     public Task<bool> SignInAsync(string name, string email) => SaveAsync(HttpMethod.Post, "api/auth/dev", new DevSignInRequest(name, email));
 

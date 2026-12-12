@@ -43,6 +43,13 @@ public class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>Every client has its own address, so the sign-in limit only counts where a test wants it.</summary>
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add("X-Nf-Client-Connection-Ip", Guid.NewGuid().ToString());
+    }
+
     /// <summary>Null: only the test payment.</summary>
     public virtual FakeMidtrans? Midtrans => null;
 

@@ -92,6 +92,23 @@ public sealed class MarketplaceReadTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task The_website_gets_the_Google_client_id_before_anyone_signs_in()
+    {
+        Assert.Null((await factory.CreateClient().GetJsonAsync<AppState>("/api/updates")).GoogleClientId);
+        await using var online = factory.WithWebHostBuilder(b => b.UseSetting("Auth:Google:ClientId", "test.apps.googleusercontent.com"));
+        Assert.Equal("test.apps.googleusercontent.com", (await online.CreateClient().GetJsonAsync<AppState>("/api/updates")).GoogleClientId);
+    }
+
+    [Fact]
+    public async Task Signing_in_without_end_is_stopped_for_that_address_only()
+    {
+        var busy = factory.CreateClient();
+        for (var i = 0; i < 60; i++) Assert.NotEqual(HttpStatusCode.TooManyRequests, (await busy.PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await busy.PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+        Assert.NotEqual(HttpStatusCode.TooManyRequests, (await factory.CreateClient().PostJsonAsync("/api/auth/ugm", new UgmSignInRequest("nothing"))).StatusCode);
+    }
+
+    [Fact]
     public async Task Production_does_not_start_without_a_lasting_place_for_photos()
     {
         await using var production = factory.WithWebHostBuilder(b => b.UseEnvironment("Production"));

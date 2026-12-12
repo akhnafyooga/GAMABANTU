@@ -1,0 +1,73 @@
+@inherits AppComponent
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* Google's own button. It gives us a signed note that says who this is, and the API checks it. *@
+@if (Account.GoogleClientId is not null)
+{
+    <div class="google-box" @ref="box"></div>
+    @if (failed)
+    {
+        <p class="g-error" role="alert"><Icon Name="alert" Size="14" /> We couldn’t load Google’s button. Check your internet, then reload the page.</p>
+    }
+    <p class="g-small g-muted g-mt-3">Use your UGM account. Other Google accounts don’t work here.</p>
+}
+else if (Account.TestSignIn)
+{
+    <button type="button" class="g-btn ghost lg block" @onclick="Demo">
+        <span class="google" aria-hidden="true">G</span> @(SignUp ? "Sign up" : "Log in") with UGM Google
+    </button>
+}
+else
+{
+    <p class="g-notice" role="status">You can’t log in right now. Try again in a few minutes.</p>
+}
+
+@code {
+    [Parameter] public bool SignUp { get; set; }
+    [Parameter] public EventCallback SignedIn { get; set; }
+
+    private ElementReference box;
+    private IJSObjectReference? module;
+    private DotNetObjectReference<GoogleButton>? self;
+    private bool shown, failed;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The client ID can come later than the page, when the API was asleep.
+        if (shown || Account.GoogleClientId is not { } id) return;
+        shown = true;
+        try
+        {
+            module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/google.js");
+            await module.InvokeVoidAsync("show", box, id, SignUp, self = DotNetObjectReference.Create(this));
+        }
+        catch (JSException)
+        {
+            failed = true;
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public async Task Chosen(string idToken)
+    {
+        if (await Account.SignInWithGoogleAsync(idToken)) await SignedIn.InvokeAsync();
+    }
+
+    private async Task Demo()
+    {
+        if (await Account.SignInWithUgmAsync()) await SignedIn.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        self?.Dispose();
+        try
+        {
+            if (module is not null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

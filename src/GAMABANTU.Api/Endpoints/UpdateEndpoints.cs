@@ -16,7 +16,7 @@ public static class UpdateEndpoints
     public static IEndpointRouteBuilder MapUpdates(this IEndpointRouteBuilder app, bool testTools)
     {
         // "task" and "person" add one the page needs that isn't in the lists.
-        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, SupportTeam support, PaymentWorker payments, HttpResponse response, CancellationToken ct) =>
+        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, SupportTeam support, PaymentWorker payments, IConfiguration config, HttpResponse response, CancellationToken ct) =>
         {
             response.Headers.CacheControl = "no-store";
             await flow.RunDueAsync(ct);
@@ -30,7 +30,7 @@ public static class UpdateEndpoints
             if (me is not null) tasks.AddRange(await db.Tasks.AsNoTracking().Where(t => t.RequesterId == me || t.TaskerId == me).OrderBy(t => t.Id).ToListAsync(ct));
             if (task is not null && tasks.All(t => t.Id != task) && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == task, ct) is { } extra && extra.CanSee(me)) tasks.Add(extra);
             var visible = tasks.Select(t => t.ToDto(me)).ToList();
-            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools));
+            if (user is null) return Results.Ok(new AppState(null, visible, [], [], [], [], [], [], [], null, testTools, GoogleClientId: config["Auth:Google:ClientId"] is { Length: > 0 } google ? google : null));
 
             var shown = visible.SelectMany(t => new[] { t.RequesterId, t.TaskerId }).Append(me).Append(person).OfType<string>().Distinct().ToList();
             var reviews = await db.Reviews.AsNoTracking().Where(r => shown.Contains(r.ToId) || r.FromId == me).OrderByDescending(r => r.At).ThenBy(r => r.Id).ToListAsync(ct);

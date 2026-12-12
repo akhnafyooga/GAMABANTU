@@ -77,7 +77,6 @@ All paths start with `/api`. ✅ exists, 🔨 to build.
 
 | | Endpoint | Does |
 |---|---|---|
-| 🔨 | `GET /config` | Google client ID for the sign-in button |
 | ✅ | `POST /auth/ugm` · `POST /auth/logout` | Sign in, sign out |
 | ✅ | `GET /me` · `PUT /me` | Read, change profile |
 | ✅ | `PUT /me/setup` · `PUT /me/about` · `PUT /me/payout-account` | Setup steps, jobs and areas, bank |

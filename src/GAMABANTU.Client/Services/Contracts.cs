@@ -27,6 +27,11 @@ public interface IAccountService
     UserAccount? User { get; }
     bool SignedIn { get; }
 
+    /// <summary>For Google's own button. Null when Google isn't set up.</summary>
+    string? GoogleClientId { get; }
+    /// <summary>Sign in without Google. Only in the test version.</summary>
+    bool TestSignIn { get; }
+    Task<bool> SignInWithGoogleAsync(string idToken);
     Task<bool> SignInWithUgmAsync();
     Task<bool> SignInAsync(string name, string email);
     /// <summary>Remembers the setup screen, so someone who leaves continues there.</summary>
