@@ -63,10 +63,10 @@ internal static class SeedData
 
         var notices = new List<Notice>
         {
-            new() { Id = ++id, Kind = NoticeKind.Claim, Text = "Raka took “Clean my kos room”. Pay Rp 75.000 so Raka can start.", Href = "tasks/101", At = now - TimeSpan.FromMinutes(2) },
+            new() { Id = ++id, Kind = NoticeKind.Claim, Text = "Raka claimed “Clean my kos room”. Pay Rp 75.000 so Raka can start.", Href = "tasks/101", At = now - TimeSpan.FromMinutes(2) },
             new() { Id = ++id, Kind = NoticeKind.Proof, Text = "Salsa sent photos for “Pick up laundry from Kinanti”. Look at them, then confirm the job is done.", Href = "tasks/102", At = now - TimeSpan.FromMinutes(20) },
-            new() { Id = ++id, Kind = NoticeKind.Payment, Text = "You paid for “Pick up laundry from Kinanti”. You can use WhatsApp now.", Href = "tasks/102", At = now - TimeSpan.FromHours(1), Read = true },
-            new() { Id = ++id, Kind = NoticeKind.Payout, Text = "Bayu got the money for “Bathe & groom my cat”. You can give stars.", Href = "tasks/104", At = now - TimeSpan.FromDays(2), Read = true },
+            new() { Id = ++id, Kind = NoticeKind.Payment, Text = "Payment verified for “Pick up laundry from Kinanti”. You can use WhatsApp now.", Href = "tasks/102", At = now - TimeSpan.FromHours(1), Read = true },
+            new() { Id = ++id, Kind = NoticeKind.Payout, Text = "Payment for “Bathe & groom my cat” was released to Bayu. You can give stars.", Href = "tasks/104", At = now - TimeSpan.FromDays(2), Read = true },
         };
 
         var payouts = new List<Payout>

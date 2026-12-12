@@ -12,7 +12,7 @@ namespace GAMABANTU.Client.Services.Local;
 public sealed class LocalBackend(IJSRuntime js) :
     IAppEvents, IAccountService, IMarketplaceService, IPaymentService, INotificationService, IEarningsService, ISandbox
 {
-    private const string StorageKey = "gamabantu.state.v3";
+    private const string StorageKey = "gamabantu.state.v4";
     private const string Me = IMarketplaceService.Me;
 
     private Snapshot data = SeedData.Create();
@@ -189,7 +189,7 @@ public sealed class LocalBackend(IJSRuntime js) :
             return ClaimResult.Taken;
         }
         t.TaskerId = Me;
-        await NotifyAsync($"You took “{t.Title}”. We’ll tell you when {PersonOf(t.RequesterId).FirstName} has paid.", $"jobs/{t.Id}", NoticeKind.Claim);
+        await NotifyAsync($"You claimed “{t.Title}”. We’ll tell you when {PersonOf(t.RequesterId).FirstName} has paid.", $"jobs/{t.Id}", NoticeKind.Claim);
         return ClaimResult.Claimed;
     }
 
@@ -219,7 +219,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.Status = JobStatus.Completed;
         t.CompletedAt = DateTime.Now;
         t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"{PersonOf(t.TaskerId).FirstName} got the money for “{t.Title}”. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
+        return NotifyAsync($"Payment for “{t.Title}” was released to {PersonOf(t.TaskerId).FirstName}. You can give stars.", $"tasks/{t.Id}", NoticeKind.Payout);
     }
 
     public Task ReviewAsync(int taskId, int stars, string comment)
@@ -316,7 +316,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.TaskerId = "raka";
         t.Status = JobStatus.AwaitingPayment;
         t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"Raka took “{t.Title}”. Pay {Fmt.Rp(t.Price)} so Raka can start.", $"tasks/{t.Id}", NoticeKind.Claim);
+        return NotifyAsync($"Raka claimed “{t.Title}”. Pay {Fmt.Rp(t.Price)} so Raka can start.", $"tasks/{t.Id}", NoticeKind.Claim);
     }
 
     public Task SettleCheckoutAsync(string sessionId)
@@ -327,7 +327,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.PaidAt = DateTime.Now;
         t.PaidWith = s.Method;
         t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"You paid for “{t.Title}”. You can use WhatsApp now.", $"tasks/{t.Id}", NoticeKind.Payment);
+        return NotifyAsync($"Payment verified for “{t.Title}”. You can use WhatsApp now.", $"tasks/{t.Id}", NoticeKind.Payment);
     }
 
     public Task SimulateProofAsync(int taskId)

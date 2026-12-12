@@ -14,7 +14,7 @@
             <button type="button" class="g-link danger g-mt-3" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
             <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Paid">Pretend @requester.FirstName paid</button></div>
         </div>
-        <Modal @bind-Open="releaseOpen" Title="Give this job back?" Subtitle="Other Taskers can take it then.">
+        <Modal @bind-Open="releaseOpen" Title="Give this job back?" Subtitle="Other Taskers can claim it then.">
             <label class="g-field">
                 <span class="g-label">Reason</span>
                 <select class="g-input" @bind="releaseReason">
@@ -50,7 +50,7 @@
             </div>
         </div>
         <WhatsAppModal Contact="requester" @bind-Open="chatOpen"
-                       DefaultMessage="@($"Hi {requester.FirstName}, it's {Account.User?.FirstName} from GAMABANTU. I took your job “{Job.Title}”. When should I come?")" />
+                       DefaultMessage="@($"Hi {requester.FirstName}, it's {Account.User?.FirstName} from GAMABANTU. I claimed your job “{Job.Title}”. When should I come?")" />
         break;
 
     case JobStatus.Completed:
@@ -68,7 +68,7 @@
     [Parameter, EditorRequired] public TaskItem Job { get; set; } = default!;
     [Parameter] public bool Compact { get; set; }
 
-    private static readonly string[] releaseReasons = ["My schedule changed", "The job is different from the description", "I can't reach the customer", "Other"];
+    private static readonly string[] releaseReasons = ["My schedule changed", "The job is different from the description", "I can't reach the requester", "Other"];
     private bool chatOpen, releaseOpen;
     private string releaseReason = releaseReasons[0];
 
@@ -88,6 +88,6 @@
     {
         await Market.ReleaseAsync(Job.Id, releaseReason);
         releaseOpen = false;
-        Toasts.Show("You gave the job back. Other Taskers can take it now.");
+        Toasts.Show("You gave the job back. Other Taskers can claim it now.");
     }
 }

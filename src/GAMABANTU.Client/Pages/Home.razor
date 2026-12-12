@@ -1,6 +1,6 @@
 @page "/"
 
-<PageTitle>GAMABANTU · Small paid jobs around UGM</PageTitle>
+<PageTitle>GAMABANTU · Help around campus, paid safely</PageTitle>
 
 <div class="landing">
     @* Hero ---------------------------------------------------------------- *@
@@ -12,9 +12,9 @@
                 <span class="badge-icon"><img src="img/icons/check.svg" width="13" height="13" alt="" /></span>
                 For UGM students and staff
             </p>
-            <h1 id="hero-title">Small paid <br class="br-wide" />jobs around <br class="br-wide" />UGM</h1>
+            <h1 id="hero-title">Help around <br class="br-wide" />campus, paid <br class="br-wide" />safely.</h1>
             <p class="hero-lede">
-                <span class="lede-wide">Write what you need and what you will pay. A student takes the job. We keep your money until you say the job is done.</span>
+                <span class="lede-wide">Write what you need and what you will pay. A student claims the job. We keep your money until you say the job is done.</span>
                 <span class="lede-compact">Post a task, or do one and get paid.</span>
             </p>
             <div class="hero-actions">
@@ -43,7 +43,7 @@
         <header class="section-head centered">
             <p class="label-pill">How it works</p>
             <h2 id="how-title">The four steps of a task</h2>
-            <p class="section-lede">The customer posts and pays. The Tasker does the job and gets the money.</p>
+            <p class="section-lede">The requester posts and pays. The Tasker does the job and gets the money.</p>
         </header>
 
         <div class="steps">
@@ -82,8 +82,8 @@
             @* Step 2 *@
             <article class="step step-blue">
                 <div class="step-copy wide">
-                    <h3>A Tasker takes it</h3>
-                    <p>A Tasker is the student who does the job. The first one to take it gets it.</p>
+                    <h3>A Tasker claims it</h3>
+                    <p>A Tasker is the student who does the job. The first one to claim it gets it.</p>
                 </div>
                 <a class="step-btn btn-white" href="find-jobs">See open jobs</a>
                 <div class="mock mock-job" aria-hidden="true">
@@ -104,18 +104,18 @@
             <article class="step step-dark">
                 <div class="step-copy wide">
                     <h3>You pay</h3>
-                    <p>Pay with QRIS or bank transfer. We keep the money until you say the job is done.</p>
+                    <p>Pay with QRIS or Virtual Account. We keep the money until you say the job is done.</p>
                 </div>
                 <a class="step-btn btn-lime" href="how-payments-work">How paying works</a>
                 <div class="mock mock-checkout" aria-hidden="true">
                     <div class="mock-row">
                         <span class="mock-title small">Pay for this task</span>
-                        <span class="badge-status verified"><img src="img/icons/check-circle-green.svg" width="13" height="13" alt="" />Paid</span>
+                        <span class="badge-status verified"><img src="img/icons/check-circle-green.svg" width="13" height="13" alt="" />Payment verified</span>
                     </div>
                     <span class="amount">Rp 50.000</span>
                     <div class="options">
                         <span class="option selected"><img src="img/icons/qris.svg" width="16" height="16" alt="" />QRIS</span>
-                        <span class="option"><img src="img/icons/bank.svg" width="16" height="16" alt="" />Bank transfer</span>
+                        <span class="option"><img src="img/icons/bank.svg" width="16" height="16" alt="" />Virtual Account</span>
                     </div>
                 </div>
             </article>
@@ -209,7 +209,7 @@
         <div class="cta cta-requester">
             <div class="cta-copy">
                 <h2>Need help with something?</h2>
-                <p>Post a task for free. You pay after a Tasker takes it.</p>
+                <p>Post a task for free. You pay after a Tasker claims it.</p>
             </div>
             <a class="btn btn-lime" href="post-task">
                 Post a task <img src="img/icons/arrow-right-dark.svg" width="18" height="18" alt="" />
@@ -219,7 +219,7 @@
         <div class="cta cta-tasker">
             <div class="cta-copy">
                 <h2>Want to earn money?</h2>
-                <p>Take a job around UGM. You get the money when the customer confirms it is done.</p>
+                <p>Claim a job around UGM. You get the money when the requester confirms it is done.</p>
             </div>
             <a class="btn btn-ink" href="find-jobs">Find jobs</a>
             <div class="mock mock-earnings" aria-hidden="true">
@@ -238,7 +238,7 @@
 </div>
 
 @code {
-    private static readonly string[] toastMessages = ["Task posted.", "Raka took your task.", "Task done."];
+    private static readonly string[] toastMessages = ["Task posted.", "Raka claimed your task.", "Task done."];
 
     private sealed record Category(string Name, string Text, string Price, string Icon);
 
@@ -254,9 +254,9 @@
     private static readonly (string Pill, string Text)[] trustPoints =
     [
         ("Payment", "Goes through Midtrans, a payment company"),
-        ("QRIS or bank", "Two ways to pay"),
-        ("One account", "Post tasks and take jobs"),
-        ("One Tasker", "First to take it gets it"),
+        ("QRIS · VA", "Pay by QR code or Virtual Account"),
+        ("One account", "Post tasks and claim jobs"),
+        ("One Tasker", "First to claim it gets it"),
         ("UGM account", "You log in with your UGM email"),
     ];
 

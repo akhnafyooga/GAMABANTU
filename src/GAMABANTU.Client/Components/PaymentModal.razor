@@ -1,7 +1,7 @@
 @inherits AppComponent
 @inject IJSRuntime JS
 
-@* Payment (Midtrans in production): choose QRIS or bank transfer → pending → paid or expired. *@
+@* Payment (Midtrans in production): choose QRIS or Virtual Account → pending → paid or expired. *@
 <Modal Open="Open" OpenChanged="OpenChanged" Title="Pay for this task" Subtitle="Test version. No real money is used.">
     <dl class="g-kv-list boxed">
         <div class="g-kv"><dt>Task</dt><dd>@Task.Title</dd></div>
@@ -19,7 +19,7 @@
         </button>
         <button type="button" class="g-choice @(method == PayMethod.VirtualAccount ? "selected" : null)" aria-pressed="@(method == PayMethod.VirtualAccount ? "true" : "false")" @onclick="() => method = PayMethod.VirtualAccount">
             <span class="g-icon-tile"><Icon Name="bank" /></span>
-            <span class="g-choice-body"><span class="g-choice-title">Bank transfer</span><span class="g-hint">Use your banking app or an ATM</span></span>
+            <span class="g-choice-body"><span class="g-choice-title">Virtual Account</span><span class="g-hint">Transfer from an ATM or banking app</span></span>
             <span class="g-radio"></span>
         </button>
         @if (method == PayMethod.VirtualAccount)
@@ -126,7 +126,7 @@
     {
         if (sessionId is null) return;
         await Sandbox.SettleCheckoutAsync(sessionId);
-        Toasts.Show($"You paid {Fmt.Rp(Task.Price)}. We keep it until you confirm the job is done.");
+        Toasts.Show($"Payment verified. We keep {Fmt.Rp(Task.Price)} until you confirm the job is done.");
         Stop();
         await OpenChanged.InvokeAsync(false);
     }

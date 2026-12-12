@@ -5,7 +5,7 @@
 @if (Account.User is { Onboarded: true })
 {
     <AppPage Title="@(editing is null ? "Post a task" : "Edit task")"
-             Subtitle="@(editing is null ? null : "You can change it until someone takes it.")"
+             Subtitle="@(editing is null ? null : "You can change it until someone claims it.")"
              BackHref="@(editing is null ? "dashboard" : $"tasks/{editing.Id}")" BackLabel="@(editing is null ? "Home" : "Back to task")">
         @if (source is not null)
         {
@@ -72,7 +72,7 @@
                         <div class="g-kv"><dt>Where</dt><dd>@(location ?? "Not chosen yet")</dd></div>
                         <div class="g-kv"><dt>You pay</dt><dd>@Fmt.Rp(price)</dd></div>
                     </dl>
-                    <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay after someone takes it.</p>
+                    <p class="g-notice green g-mt-3"><Icon Name="shield" /> You pay after someone claims it.</p>
                 </div>
 
                 @if (errors.Count > 0)
@@ -133,7 +133,7 @@
             editing = Market.Find(e);
             if (editing is null || editing.RequesterId != Me || !TaskRules.CanEdit(editing))
             {
-                Toasts.Show("This task can’t be edited anymore. A Tasker already took it.", isError: true);
+                Toasts.Show("This task can’t be edited anymore. A Tasker already claimed it.", isError: true);
                 Nav.NavigateTo(editing is null ? "my-posts" : $"tasks/{e}", replace: true);
                 return;
             }
@@ -191,7 +191,7 @@
         else
         {
             var task = await Market.PostTaskAsync(draft);
-            Toasts.Show("Task posted. We'll tell you when a Tasker takes it.");
+            Toasts.Show("Task posted. We'll tell you when a Tasker claims it.");
             Nav.NavigateTo($"tasks/{task.Id}");
         }
     }

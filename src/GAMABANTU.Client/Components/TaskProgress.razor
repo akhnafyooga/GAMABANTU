@@ -29,9 +29,9 @@
     private static readonly (string Name, string Note)[] steps =
     [
         ("Posted", "Waiting for a Tasker"),
-        ("Taken", "Waiting for payment"),
+        ("Claimed", "Waiting for payment"),
         ("Paid", "The job is being done"),
-        ("Done", "The Tasker has the money"),
+        ("Done", "Payment released"),
     ];
 
     private int Current => Status switch

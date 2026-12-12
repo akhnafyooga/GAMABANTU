@@ -23,7 +23,7 @@ public static class SiteMap
         new("tasker", "Find jobs", "Find work",
         [
             new("Find jobs", "See jobs around UGM.", "find-jobs", "img/icons/menu-search.svg"),
-            new("My jobs", "See the jobs you took.", "my-jobs", "img/icons/menu-jobs.svg"),
+            new("My jobs", "See the jobs you claimed.", "my-jobs", "img/icons/menu-jobs.svg"),
             new("Earnings", "See the money you earned.", "earnings", "img/icons/menu-earn.svg"),
         ]),
         new("guide", "Help", "Help",
