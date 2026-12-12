@@ -78,7 +78,7 @@ public class ApiFactory : WebApplicationFactory<Program>
     }
 
     public static CardForm Card(string nim, string name = "Test Student", string? read = null) =>
-        new(CardKind.Student, name, nim, "data:image/jpeg;base64," + Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xE0, 0x00]), read ?? nim, Agreed: true);
+        new(CardKind.Student, name, nim, "data:image/jpeg;base64," + Convert.ToBase64String([0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02, 0x01, 0xFF, 0xD9]), read ?? nim, Agreed: true);
 
     /// <summary>Direct database access, to move time.</summary>
     public async Task WithDbAsync(Func<AppDbContext, Task> action)

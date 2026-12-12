@@ -34,6 +34,9 @@ builder.Services.AddHttpClient<MidtransClient>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddSingleton<PaymentWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<PaymentWorker>());
+builder.Services.AddScoped<OldPhotos>();
+builder.Services.AddSingleton<OldPhotosWorker>();
+builder.Services.AddHostedService(s => s.GetRequiredService<OldPhotosWorker>());
 builder.Services.AddMemoryCache();
 
 // One person can't post, claim or send cards without end. Signing in is limited by address. Netlify tells us the address; someone who

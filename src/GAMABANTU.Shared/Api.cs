@@ -62,6 +62,8 @@ public static class TaskLimits
     public const int ReasonMax = 100;
     /// <summary>Photos per message in the flow: before, done, fix and report.</summary>
     public const int PhotosMax = 3;
+    /// <summary>How long photos stay after the task ends.</summary>
+    public static readonly TimeSpan PhotosKept = TimeSpan.FromDays(90);
     public const int PhotoBytesMax = 5 * 1024 * 1024;
     public const int ReviewCommentMax = 280;
     public const int ReportDetailsMin = 5, ReportDetailsMax = 500;

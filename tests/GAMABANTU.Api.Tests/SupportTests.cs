@@ -6,7 +6,7 @@ namespace GAMABANTU.Api.Tests;
 
 public sealed class SupportTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private const string Photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+    private const string Photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
     private const string Why = "The photos show the room is clean.";
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

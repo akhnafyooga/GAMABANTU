@@ -122,7 +122,7 @@ public sealed class ChatAndEarningsTests(ApiFactory factory) : IClassFixture<Api
         Assert.Equal(1, Assert.Single((await StateAsync(requester)).Chats).Count);
     }
 
-    private const string Photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
+    private const string Photo = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
     private static Task<HttpResponseMessage> ShowAsync(HttpClient client, int id, string photo, string text = "") => client.PostJsonAsync(Url(id), new MessageRequest(text, photo));
 
     [Fact]

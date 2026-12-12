@@ -339,6 +339,9 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Property<DateTime?>("DueAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int?>("EndedWith")
                         .HasColumnType("integer");
 
@@ -407,6 +410,9 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.PrimitiveCollection<List<string>>("Photos")
                         .IsRequired()
                         .HasColumnType("text[]");
+
+                    b.Property<DateTime?>("PhotosDeletedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Place")
                         .HasColumnType("text");

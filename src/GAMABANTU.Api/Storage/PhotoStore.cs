@@ -16,7 +16,8 @@ public interface IPhotoStore
     /// <summary>Null when the file doesn't exist or the name isn't one this store created.</summary>
     Task<Stream?> OpenAsync(string folder, string fileName, CancellationToken ct);
 
-    Task DeleteAsync(string folder, string fileName, CancellationToken ct);
+    /// <summary>True when the file is gone, also when it already was.</summary>
+    Task<bool> DeleteAsync(string folder, string fileName, CancellationToken ct);
 }
 
 public static partial class PhotoNames
@@ -44,10 +45,10 @@ public sealed class FilePhotoStore(IConfiguration config, IHostEnvironment env) 
     public Task<Stream?> OpenAsync(string folder, string fileName, CancellationToken ct) =>
         Task.FromResult<Stream?>(PathOf(folder, fileName) is { } path && File.Exists(path) ? File.OpenRead(path) : null);
 
-    public Task DeleteAsync(string folder, string fileName, CancellationToken ct)
+    public Task<bool> DeleteAsync(string folder, string fileName, CancellationToken ct)
     {
         if (PathOf(folder, fileName) is { } path && File.Exists(path)) File.Delete(path);
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     private string? PathOf(string folder, string fileName) => PhotoNames.IsOurs(fileName) ? Path.Combine(root, folder, fileName) : null;
@@ -78,6 +79,7 @@ public static partial class TaskPhotos
     }
 
     public static string LinkTo(int taskId, string file) => $"/api/tasks/{taskId}/photos/{file}";
+    public static string FileOf(string link) => link[(link.LastIndexOf('/') + 1)..];
 
     /// <summary>Saves new photos and keeps the ones the person already had on this or another task of theirs.</summary>
     public static async Task<(List<string> Links, string? Problem)> SaveAsync(IPhotoStore store, AppDbContext db, int taskId, string userId, IReadOnlyList<string>? photos, CancellationToken ct)
@@ -112,13 +114,14 @@ public static partial class TaskPhotos
         return (links, null);
     }
 
+    /// <summary>The photo without anything hidden in it. Null when it isn't one.</summary>
     public static (byte[] Bytes, string Extension)? Read(string? photo)
     {
         var comma = photo?.IndexOf(";base64,", StringComparison.Ordinal) ?? -1;
         if (comma < 0 || !photo!.StartsWith("data:image/") || photo.Length > TaskLimits.PhotoBytesMax / 3 * 4 + 100) return null;
         var bytes = new byte[photo.Length];
         if (!Convert.TryFromBase64String(photo[(comma + 8)..], bytes, out var length)) return null;
-        return ImageKind.Detect(bytes.AsSpan(0, length)) is { } extension ? (bytes[..length], extension) : null;
+        return ImageKind.Detect(bytes.AsSpan(0, length)) is { } extension && PhotoCleaner.Clean(bytes[..length], extension) is { } clean ? (clean, extension) : null;
     }
 
     [GeneratedRegex(@"^/api/tasks/(\d+)/photos/([0-9a-f]{32}\.\w+)\z")]

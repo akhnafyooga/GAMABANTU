@@ -11,7 +11,7 @@ namespace GAMABANTU.Api.Endpoints;
 /// <summary>For the people in <see cref="SupportTeam"/>. Everyone else gets "not found". Nobody decides about their own task, card or refund.</summary>
 public static class SupportEndpoints
 {
-    private const string Receipts = "receipts";
+    public const string Receipts = "receipts";
     private const string Gone = "This isn’t waiting any more. Someone may have handled it already.";
 
     // ------------------------------------------------------------------ what is waiting

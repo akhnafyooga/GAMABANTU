@@ -312,11 +312,15 @@ This way a failed photo is retried alone, and the form never loses its text.
 - When Supabase doesn't answer, the person reads that photos don't work right now and nothing is saved.
 - The login keys are in the database, so a restart doesn't sign people out.
 
+### Built later
+
+- The API takes the GPS location, phone model, dates and hidden thumbnails out of every photo. It refuses broken files.
+- Photos are deleted 90 days after the task ends, but not while a report or refund is open. A refund receipt is deleted 90 days after the money was sent. The API looks when it starts and then every 12 hours.
+- Photos taken off an open task are deleted right away. A student card is deleted right after support decides.
+
 ### Not built yet
 
 - Sending photos one at a time before the action (`POST /photos`).
-- The API's own clean copy. The website already makes a new, smaller JPEG without the GPS location, but the API doesn't check that.
-- Deleting evidence after 90 days. A student card is deleted right after support decides.
 
 ---
 

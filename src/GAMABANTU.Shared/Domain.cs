@@ -96,6 +96,7 @@ public class TaskItem
     public DateTime? UpdatedAt { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime? CompletedAt { get; set; }
+    public DateTime? PhotosDeletedAt { get; set; }
 
     public string RequesterId { get; set; } = "";
     public string? TaskerId { get; set; }
