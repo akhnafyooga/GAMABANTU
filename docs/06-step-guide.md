@@ -14,7 +14,7 @@ Customer, photos have arrived:
 
 ```text
 ┌──────────────────────────────────────┐
-│ STEP 4 OF 5 · YOUR TURN              │
+│ STEP 5 OF 5 · YOUR TURN              │
 │                                      │
 │ Check Salsa's photos                 │
 │ Happy with the work? Confirm it.     │
@@ -24,8 +24,8 @@ Customer, photos have arrived:
 │ [        It's done, confirm        ] │
 │ [          Message Salsa           ] │
 │                                      │
-│ ●────●────●────◉────○                │
-│ Post Claim Pay  Work Confirm         │
+│ ●────●────●────●────◉                │
+│ Post Claim Pay  Work Check           │
 │                                      │
 │ Next: Rp 25.000 goes to Salsa        │
 └──────────────────────────────────────┘
@@ -35,15 +35,15 @@ Tasker, same moment:
 
 ```text
 ┌──────────────────────────────────────┐
-│ STEP 4 OF 5 · WAITING FOR DIMAS      │
+│ STEP 5 OF 5 · WAITING FOR DIMAS      │
 │                                      │
 │ Photos sent                          │
 │ Dimas is checking your work.         │
 │                                      │
 │ [          Message Dimas           ] │
 │                                      │
-│ ●────●────●────◉────○                │
-│ Post Claim Pay  Work Confirm         │
+│ ●────●────●────●────◉                │
+│ Post Claim Pay  Work Check           │
 │                                      │
 │ Next: you get Rp 25.000              │
 └──────────────────────────────────────┘
@@ -83,50 +83,55 @@ Calculus 1 study session          Rp 120.000
 | 1 | Post | The task is in the feed |
 | 2 | Claim | A Tasker takes it |
 | 3 | Pay | Midtrans says the money arrived |
-| 4 | Work | The Tasker sends photos and the customer has checked them |
-| 5 | Confirm | The money goes to the Tasker |
-
-The customer's confirm button finishes steps 4 and 5 together.
+| 4 | Work | The Tasker presses "I'm done", with a photo or a note |
+| 5 | Check | The customer confirms. The Tasker gets paid. |
 
 ---
 
 ## What each person sees
 
+Backup plans and clocks are in [09 · The flow](09-flow.md). This is only what the box says.
+
 ### Customer
 
-| Situation | Header | Title | Main button | Next |
+| Situation | Header | Title | Main button | Small links |
 |---|---|---|---|---|
-| Open | Step 2 · Waiting for a Tasker | Looking for a Tasker | – | You pay after someone claims it |
-| Claimed | Step 3 · **Your turn** | Pay to start the job | Pay Rp 75.000 | Raka starts the work |
-| Paid | Step 4 · Waiting for Raka | Raka is on it | Message Raka | Raka sends photos |
-| Photos sent | Step 4 · **Your turn** | Check Raka's photos | It's done, confirm | The money goes to Raka |
-| Done | Done | All finished | Leave a review | – |
+| Open | Step 2 · Waiting for a Tasker | Looking for a Tasker | – | Edit, Cancel |
+| Claimed | Step 3 · **Your turn** | Pay to start the job | Pay Rp 75.000 | Another Tasker, Cancel |
+| Working | Step 4 · Waiting for Raka | Raka is on it | Message Raka | It's already done, Ask to cancel, Report |
+| Cancel requested | Step 4 · Waiting for Raka | You asked to cancel | Message Raka | Keep the task |
+| Late | Step 4 · **Your turn** | Raka is late | Refund me | Give more time, Report |
+| Fix requested | Step 4 · Waiting for Raka | Raka is fixing it | Message Raka | It's done now, Report |
+| Checking | Step 5 · **Your turn** | Check Raka's work | It's done, confirm | Ask for a fix, Report |
+| Done | Done | All finished | Leave a review | Post again |
 
 ### Tasker
 
-| Situation | Header | Title | Main button | Next |
+| Situation | Header | Title | Main button | Small links |
 |---|---|---|---|---|
-| Open | Step 2 · Open to everyone | Want this job? | Claim · Rp 85.000 | Putri pays |
-| Claimed | Step 3 · Waiting for Putri | Don't start yet | Message Putri | You start after the payment |
-| Paid | Step 4 · **Your turn** | Do the job, then send photos | Send photos | Putri checks them |
-| Photos sent | Step 4 · Waiting for Putri | Photos sent | Message Putri | You get Rp 85.000 |
-| Done | Done | Rp 85.000 is yours | View earnings | – |
+| Open | Step 2 · Open to everyone | Want this job? | Claim · Rp 85.000 | – |
+| Claimed | Step 3 · Waiting for Putri | Don't start yet | Message Putri | Give the job back |
+| Working | Step 4 · **Your turn** | Do the job | I'm done | Message, I can't do this, Report |
+| Fix requested | Step 4 · **Your turn** | Putri asked for a fix | It's fixed | Message, I can't do this, Report |
+| Cancel requested | Step 4 · **Your turn** | Putri wants to cancel | Agree to cancel | I'm already done |
+| Checking | Step 5 · Waiting for Putri | Putri is checking your work | Message Putri | Report |
+| Done | Done | Rp 85.000 is yours | View earnings | Leave a review |
 
 ### Both
 
-| Situation | Header | Title |
-|---|---|---|
-| Problem reported | On hold | Support is checking this. The money is safe. |
-| Cancelled | Cancelled | This task was cancelled, with the reason |
+| Situation | Header | Title | Main button |
+|---|---|---|---|
+| On hold | On hold · Waiting for support | Support is checking this. The money is safe. | It's solved (only the person who reported) |
+| Cancelled, no money | Cancelled | What happened and why | Post again / Find other jobs |
+| Cancelled, refund | Refund on its way, or Refunded | Rp 75.000 goes back to you | Add bank account, if needed |
 
-If a job is finished but the Tasker can't send photos, the customer can still confirm from a small text link: "It's already done".
+### Show the clock
 
-### Deadlines
+One line under the title, only when a clock is running:
 
-Show the time left where a timeout exists:
-
-- Claimed: "Pay within 24 hours or the task reopens"
-- Photos sent: "Confirms by itself in 3 days"
+- Claimed: "Pay within 24 hours, or the task is cancelled"
+- Checking: "Confirms by itself on Tuesday"
+- Cancel requested: "Refunds by itself tomorrow"
 
 ---
 
@@ -135,6 +140,7 @@ Show the time left where a timeout exists:
 - **One function decides everything:** `TaskGuide.For(task, isCustomer, otherName)` in `GAMABANTU.Shared`. It returns the step, whose turn, title, text and next line.
 - `StepGuide.razor` shows the full version. `StepLine.razor` shows the one-line version.
 - Pages don't write their own status text any more.
+- Buttons and links come from the `TaskFlow` table ([09, section 7](09-flow.md#7-how-we-prove-there-are-no-holes)), so the box can't offer something the API refuses.
 - Add one unit test for every row in the tables above.
 
 **Done when** someone new can open any task and say whose turn it is within five seconds.
