@@ -41,7 +41,7 @@
     private static readonly (string Key, string Label, Func<TaskItem, bool> Match)[] filters =
     [
         ("all", "All", _ => true),
-        ("active", "Active", t => t.Status is JobStatus.Open or JobStatus.AwaitingPayment or JobStatus.InProgress),
+        ("active", "Active", t => t.Status is not (JobStatus.Completed or JobStatus.Cancelled)),
         ("done", "Done", t => t.Status is JobStatus.Completed or JobStatus.Cancelled),
     ];
 

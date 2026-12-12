@@ -137,9 +137,7 @@ One line under the title, only when a clock is running:
 
 ## Built so far
 
-Step 2 built the rows for Open, Claimed, Working, Checking, Done and Cancelled (no money).
-
-These come in step 4, because the task can't be in them yet: Late, Fix requested, Cancel requested, On hold, refunds and all the clock lines. So do "Another Tasker", "Ask for a fix" and "I can't do this" after payment.
+Every row above works in the demo, with its clock line. The test panel in the box lets you play the other person, support and the clock.
 
 ---
 

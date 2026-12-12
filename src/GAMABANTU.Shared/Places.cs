@@ -36,7 +36,7 @@ public static class PlaceRules
 
     /// <summary>The requester always sees it. The Tasker sees it only between payment and done.</summary>
     public static bool CanSeeExact(TaskItem t, string personId) =>
-        personId.Length > 0 && (t.RequesterId == personId || t.TaskerId == personId && t.Status == JobStatus.InProgress);
+        personId.Length > 0 && (t.RequesterId == personId || t.TaskerId == personId && t.Status is (JobStatus.InProgress or JobStatus.Checking));
 
     public static bool InRange(GeoPoint p) => Metres(p, Campus) <= MaxFromCampusMetres;
 

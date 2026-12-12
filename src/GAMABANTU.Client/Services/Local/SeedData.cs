@@ -59,9 +59,13 @@ internal static class SeedData
 
         var laundry = tasks.First(t => t.Id == 102);
         laundry.ProofSubmitted = true;
+        laundry.Photos = [DemoPhoto("Laundry receipt")];
+        laundry.ProofPhotos = [DemoPhoto("Bags at the door"), DemoPhoto("Receipt in the bag")];
         laundry.ProofNote = "Both bags are at your door. The receipt is inside the first bag.";
-        tasks.First(t => t.Id == 104).ProofSubmitted = true;
+        var cat = tasks.First(t => t.Id == 104);
+        (cat.ProofSubmitted, cat.ProofPhotos, cat.ProofNote) = (true, [DemoPhoto("Clean cat")], "She was very calm.");
         tasks.First(t => t.Id == 111).LosesClaimRace = true;
+        tasks.ForEach(AddFlow);
 
         var messages = new List<ChatMessage>();
         void M(int taskId, string from, string text, int minutesAgo, bool read = true) =>
@@ -109,6 +113,26 @@ internal static class SeedData
         R("salsa", Me, 4, "Great tutoring session, ran 10 minutes over.", 14);
 
         return new LocalBackend.Snapshot { Tasks = tasks, Messages = messages, Notices = notices, Payouts = payouts, Reviews = reviews, LastId = id };
+    }
+
+    /// <summary>Fills in what the flow needs. Also moves data that was saved before the flow existed.</summary>
+    internal static void AddFlow(TaskItem t)
+    {
+        if (t.NeededBy is not null) return;
+        var now = DateTime.Now;
+        t.NeededBy = TaskFlow.Today(now).AddDays(1 + t.Id % 3);
+        if (t.TaskerId is not null) t.ClaimedAt = now;
+        if (t.Status == JobStatus.InProgress && t.ProofSubmitted) t.Status = JobStatus.Checking;
+        if (t.Status is JobStatus.Checking or JobStatus.Completed) t.DoneAt = now;
+        t.Money = t.Status switch { JobStatus.InProgress or JobStatus.Checking => Money.Held, JobStatus.Completed => Money.Paid, _ => Money.None };
+        if (t.Money == Money.Held) t.ArrivalCode = $"{4000 + t.Id * 7}";
+    }
+
+    /// <summary>A drawn stand-in for a photo, clearly marked as one.</summary>
+    internal static string DemoPhoto(string label)
+    {
+        var svg = $"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='#d9d7cf'/><path d='M0 300 140 150 230 235 290 180 400 300z' fill='#b9b6ab'/><circle cx='310' cy='80' r='28' fill='#efeee8'/><text x='200' y='282' font-family='sans-serif' font-size='20' text-anchor='middle' fill='#333'>Demo: {label}</text></svg>";
+        return "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg));
     }
 
     /// <summary>Gives a demo task an exact place near its area, so the map has something to show.</summary>

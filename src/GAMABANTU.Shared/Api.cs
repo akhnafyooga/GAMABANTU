@@ -19,7 +19,7 @@ public sealed record OnboardingRequest(string WhatsApp, StartMode Mode);
 public sealed record ProfileRequest(string Name, string WhatsApp, StartMode Mode, NotificationPrefs? Prefs);
 
 /// <summary>POST /api/tasks and PUT /api/tasks/{id}.</summary>
-public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price, Place? Place = null);
+public sealed record TaskDraft(string Title, string Details, Category Category, string Location, int Price, Place? Place = null, DateOnly? NeededBy = null, IReadOnlyList<string>? Photos = null);
 
 /// <summary>POST /api/tasks/{id}/cancel and /release.</summary>
 public sealed record ReasonRequest(string Reason);
@@ -41,6 +41,8 @@ public static class TaskLimits
     public const int ReasonMax = 100;
     public const int ProofNoteMax = 300;
     public const int ProofPhotosMax = 2;
+    /// <summary>Photos per message in the flow: before, done, fix and report.</summary>
+    public const int PhotosMax = 3;
     public const int ProofPhotoBytesMax = 5 * 1024 * 1024;
     public const int ReviewCommentMax = 280;
     public const int ReportDetailsMin = 5, ReportDetailsMax = 500;

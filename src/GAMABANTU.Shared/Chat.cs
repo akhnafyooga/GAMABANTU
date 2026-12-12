@@ -20,7 +20,7 @@ public static partial class ChatRules
     public const string HiddenNumber = "(phone number hidden)";
 
     /// <summary>People can write from the claim until the job is done or cancelled.</summary>
-    public static bool CanWrite(TaskItem t) => t.TaskerId is not null && t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress;
+    public static bool CanWrite(TaskItem t) => t.TaskerId is not null && t.Status is JobStatus.AwaitingPayment or JobStatus.InProgress or JobStatus.Checking or JobStatus.OnHold;
 
     /// <summary>Only the requester and the current Tasker can open the chat.</summary>
     public static bool CanRead(TaskItem t, string personId) => t.TaskerId is not null && (t.RequesterId == personId || t.TaskerId == personId);

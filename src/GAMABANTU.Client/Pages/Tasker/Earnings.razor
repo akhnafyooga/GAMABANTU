@@ -108,6 +108,7 @@
     {
         var amount = await Earnings.WithdrawAllAsync();
         withdrawOpen = false;
+        if (amount == 0) return; // Pressed twice.
         Toasts.Show($"{Fmt.Rp(amount)} withdrawn to your bank.");
     }
 }

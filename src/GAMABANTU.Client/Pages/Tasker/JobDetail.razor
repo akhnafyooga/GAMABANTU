@@ -4,29 +4,26 @@
 {
     var requester = Market.PersonOf(job.RequesterId);
     var mine = job.TaskerId == Me;
+    var left = job.PastTaskers.Contains(Me) && !mine;
     <PageTitle>@job.Title · GAMABANTU</PageTitle>
 
     <AppPage BackHref="@(mine ? "my-jobs" : "find-jobs")" BackLabel="@(mine ? "My jobs" : "Find jobs")">
         <div class="g-head">
             <div>
-                @if (mine && job.ProblemReported)
-                {
-                    <p class="g-mb-3"><span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span></p>
-                }
                 <h1 class="g-title">@job.Title</h1>
-                <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name</p>
+                <p class="g-small g-muted g-mt-2"><Icon Name="pin" Size="14" /> @job.Location · Posted @Fmt.Ago(job.CreatedAt) · by @requester.Name@(job.NeededBy is { } day ? $" · Needed by {Fmt.Date(day)}" : "")</p>
             </div>
             <span class="g-price lg">@Fmt.Rp(job.Price)</span>
         </div>
 
         <div class="g-split">
             <div class="g-stack">
-                @if (mine || job.Status == JobStatus.Open)
+                @if (mine || (job.Status == JobStatus.Open && !left))
                 {
                     <StepGuide Guide="Market.GuideFor(job)">
                         @if (mine)
                         {
-                            <JobActions Job="job" />
+                            <FlowPanel Task="job" OnPick="a => dialog!.OpenAsync(job, a)" />
                         }
                         else
                         {
@@ -43,8 +40,8 @@
                 else
                 {
                     <div class="g-card">
-                        <p class="g-card-title">This job is already claimed</p>
-                        <p class="g-small g-muted">Another Tasker claimed it.</p>
+                        <p class="g-card-title">@(job.Status == JobStatus.Cancelled ? "This job is cancelled" : left ? "You can’t claim this job again" : "This job is taken")</p>
+                        <p class="g-small g-muted">@(job.Status == JobStatus.Cancelled ? "Nobody can claim it any more." : left ? "You gave it back, or the requester asked for another Tasker." : "Someone was faster.")</p>
                         <a class="g-btn g-mt-4" href="find-jobs">Find other jobs</a>
                     </div>
                 }
@@ -56,12 +53,13 @@
                 {
                     <PlaceCard Task="job" />
                 }
-                @if (mine && job.ProofSubmitted)
+                @if (mine && job.ProofSubmitted && job.FixAskedAt is null && job.Status != JobStatus.OnHold)
                 {
-                    <div class="g-card">
-                        <p class="g-card-title">Your photos</p>
-                        <ProofGallery Task="job" />
-                    </div>
+                    <div class="g-card"><p class="g-card-title">Photos and notes</p><TaskProof Task="job" /></div>
+                }
+                else if (job.Photos.Count > 0 && !job.ProofSubmitted)
+                {
+                    <div class="g-card"><p class="g-card-title">Photos</p><PhotoGrid Photos="job.Photos" Caption="Before" /></div>
                 }
             </div>
 
@@ -72,34 +70,24 @@
                     <MessageLink Task="job" />
                 }
 
-                @if (mine && TaskRules.CanReport(job))
-                {
-                    <button type="button" class="g-link danger g-self-center" @onclick="() => reportOpen = true"><Icon Name="flag" Size="14" /> Report a problem</button>
-                }
-                else if (mine && job.ProblemReported)
-                {
-                    <p class="g-notice red"><Icon Name="flag" /> You reported a problem.</p>
-                }
             </aside>
         </div>
     </AppPage>
 
-    @if (mine)
-    {
-        <ReportProblemModal Task="job" @bind-Open="reportOpen" />
-    }
+    <FlowDialog @ref="dialog" />
 }
 
 @code {
     [Parameter] public int Id { get; set; }
 
     private TaskItem? job;
-    private bool claiming, reportOpen;
+    private FlowDialog? dialog;
+    private bool claiming;
 
     protected override void OnParametersSet()
     {
         job = Market.Find(Id);
-        if (job is null || job.Status == JobStatus.Cancelled) { Nav.NavigateTo("not-found", replace: true); return; }
+        if (job is null) { Nav.NavigateTo("not-found", replace: true); return; }
         if (job.RequesterId == Me) Nav.NavigateTo($"tasks/{Id}", replace: true);
     }
 
@@ -117,6 +105,9 @@
             case ClaimResult.Taken:
                 Toasts.Show("Someone else claimed this job before you.", isError: true);
                 Nav.NavigateTo("find-jobs");
+                break;
+            case ClaimResult.TooMany:
+                Toasts.Show($"You already have {TaskFlow.MaxUnpaidClaims} jobs waiting for payment. Wait, or give one back.", isError: true);
                 break;
             default:
                 Toasts.Show("You can’t claim this job anymore.", isError: true);

@@ -1,0 +1,147 @@
+@inherits AppComponent
+
+@* The buttons for a task, for the person who is signed in. TaskFlow decides which ones exist, so none can fail. *@
+@{
+    var main = Main();
+    var size = Compact ? "sm" : "lg";
+}
+@if (!Compact)
+{
+    @if (IsRequester && Task.Status == JobStatus.InProgress && Task.DoneAt is null)
+    {
+        @if (Task.ArrivedAt is { } arrived)
+        {
+            <p class="arrived"><Icon Name="check-circle" Size="16" /> @OtherName typed the right arrival code @Fmt.Ago(arrived).</p>
+        }
+        else
+        {
+            <div class="code">
+                <span><strong>Arrival code</strong> Tell it to @OtherName when you meet. Don’t let anyone else in.</span>
+                <span class="digits">@Task.ArrivalCode</span>
+            </div>
+        }
+    }
+    @if (Task.CancelAskedAt is not null && Task.Status == JobStatus.InProgress && !string.IsNullOrEmpty(Task.CancelReason))
+    {
+        <p class="quote">Reason: @Task.CancelReason</p>
+    }
+    @if (IsRequester && Task.NobodyHereAt is not null)
+    {
+        <div class="g-mt-4"><PhotoGrid Photos="Task.NobodyHerePhotos" Caption="@($"Photo from {OtherName}")" /></div>
+    }
+    @if (ShowsProof)
+    {
+        <div class="g-mt-4"><TaskProof Task="Task" /></div>
+    }
+}
+
+<div class="guide-buttons">
+    @if (Task.Status == JobStatus.AwaitingPayment && IsRequester)
+    {
+        <button type="button" class="g-btn primary @size" @onclick="OnPay"><Icon Name="card" /> Pay @Fmt.Rp(Task.Price)</button>
+    }
+    @if (main is { } m)
+    {
+        <button type="button" class="g-btn @(Compact ? null : "primary") @size" @onclick="() => Pick(m.Action)">@m.Label</button>
+    }
+    @if (Task.Refund == RefundState.NeedsAccount && IsRequester)
+    {
+        <button type="button" class="g-btn primary @size" @onclick="OnAccount"><Icon Name="bank" /> Add your bank account</button>
+    }
+    @if (ChatRules.CanWrite(Task))
+    {
+        <MessageLink Task="Task" Class="@($"ghost {size}")" />
+    }
+    @if (Task.Status is JobStatus.Completed or JobStatus.Cancelled)
+    {
+        @if (IsRequester)
+        {
+            <a class="g-btn ghost @size" href="post-task?from=@Task.Id"><Icon Name="refresh" /> Post this again</a>
+        }
+        else if (Task.Status == JobStatus.Completed)
+        {
+            <a class="g-btn @(Compact ? "ghost" : "primary") @size" href="earnings">View earnings</a>
+        }
+        else
+        {
+            <a class="g-btn ghost @size" href="find-jobs">Find other jobs</a>
+        }
+    }
+</div>
+
+@if (!Compact)
+{
+    <div class="guide-links">
+        @if (IsRequester && TaskRules.CanEdit(Task))
+        {
+            <a class="g-link" href="post-task?edit=@Task.Id">Edit task</a>
+        }
+        @foreach (var (action, label) in Links().Where(l => l.Action != main?.Action))
+        {
+            <button type="button" class="g-link" @onclick="() => Pick(action)">@label</button>
+        }
+    </div>
+
+    @if (Sandbox.Enabled && Sandbox.MovesFor(Task.Id) is { Count: > 0 } moves)
+    {
+        <details class="g-sandbox">
+            <summary><strong>Test</strong> Pretend something happens</summary>
+            <div class="moves">
+                @foreach (var move in moves)
+                {
+                    <button type="button" @onclick="move.Run">@move.Label</button>
+                }
+            </div>
+        </details>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public TaskItem Task { get; set; } = default!;
+    /// <summary>For cards in a list: only the main button and the chat.</summary>
+    [Parameter] public bool Compact { get; set; }
+    [Parameter, EditorRequired] public EventCallback<FlowAction> OnPick { get; set; }
+    [Parameter] public EventCallback OnPay { get; set; }
+    [Parameter] public EventCallback OnAccount { get; set; }
+
+    private bool IsRequester => Task.RequesterId == Me;
+    private string OtherName => Market.PersonOf(IsRequester ? Task.TaskerId : Task.RequesterId).FirstName;
+
+    /// <summary>The work is part of the decision: check it, fix it, or argue about it.</summary>
+    private bool ShowsProof => Task.FixAskedAt is not null || (Task.Status == JobStatus.OnHold && Task.ProofSubmitted) || (IsRequester && Task.Status == JobStatus.Checking);
+
+    private System.Threading.Tasks.Task Pick(FlowAction action) => OnPick.InvokeAsync(action);
+
+    private bool Can(FlowAction action) => TaskFlow.Can(Task, action, Me, DateTime.Now);
+
+    /// <summary>The one thing to do now, if there is one.</summary>
+    private (FlowAction Action, string Label)? Main()
+    {
+        List<(FlowAction Action, string Label)> options = IsRequester
+            ? [(FlowAction.ImHere, "I’m coming"), (FlowAction.RefundLate, "Refund me")]
+            : [(FlowAction.AgreeCancel, "Agree to cancel")];
+        if (IsRequester && Task.Status == JobStatus.Checking) options.Add((FlowAction.Confirm, "It’s done, confirm"));
+        if (!IsRequester && Task.NobodyHereAt is null) options.Add((FlowAction.Done, Task.FixAskedAt is null ? "I’m done" : "It’s fixed"));
+        options.Add((FlowAction.Solved, "It’s solved"));
+        options.Add((FlowAction.Answer, "Tell your side"));
+        foreach (var o in options) if (Can(o.Action)) return o;
+        return null;
+    }
+
+    private IEnumerable<(FlowAction Action, string Label)> Links() => new (FlowAction Action, string Label)[]
+    {
+        (FlowAction.AskFix, "Ask for a fix"),
+        (FlowAction.MoreTime, "Give more time"),
+        (FlowAction.KeepTask, "Keep the task"),
+        (FlowAction.Confirm, Task.FixAskedAt is null ? "It’s already done" : "It’s done now"),
+        (FlowAction.AskOther, "Ask for another Tasker"),
+        (FlowAction.AskCancel, "Ask to cancel"),
+        (FlowAction.Cancel, "Cancel task"),
+        (FlowAction.Arrive, "Type the arrival code"),
+        (FlowAction.NobodyHere, "Nobody is here"),
+        (FlowAction.Done, "I’m already done"),
+        (FlowAction.GiveBack, "Give the job back"),
+        (FlowAction.GiveUp, "I can’t do this"),
+        (FlowAction.Report, "Report a problem"),
+    }.Where(l => Can(l.Action));
+}

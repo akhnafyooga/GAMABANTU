@@ -40,7 +40,7 @@
             <p class="g-h2">Time is up</p>
             <p class="g-small g-muted">You didn’t pay within 15 minutes. No money was taken.</p>
         </div>
-        <button type="button" class="g-btn lg block" @onclick="Restart"><Icon Name="refresh" /> Try again</button>
+        <button type="button" class="g-btn lg block" @onclick="Restart"><Icon Name="refresh" /> Get a new code</button>
     }
     else
     {
@@ -69,6 +69,7 @@
             <p class="g-xs g-muted">Payment number @Current.Id</p>
         </div>
         <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Settle">Pretend it’s paid</button></div>
+        <button type="button" class="g-btn ghost block g-mt-3" @onclick="Check">I’ve paid, check now</button>
         <button type="button" class="g-link change" @onclick="Restart">Pay another way</button>
     }
 </Modal>
@@ -99,8 +100,12 @@
 
     protected override void OnParametersSet()
     {
-        // Keep what is on screen while the dialog closes; start fresh when it opens.
-        if (Open && !wasOpen) Stop();
+        // Keep what is on screen while the dialog closes. Opening it again shows the same code.
+        if (Open && !wasOpen)
+        {
+            Stop();
+            if (Payments.OpenSession(Task.Id) is { } running) Show(running);
+        }
         if (!Open) timer?.Dispose();
         wasOpen = Open;
     }
@@ -109,14 +114,31 @@
     {
         starting = true;
         var session = await Payments.StartCheckoutAsync(Task.Id, method, bank);
+        starting = false;
+        if (session is not null) { Show(session); return; }
+        Toasts.Show("This task can’t be paid any more. Look at it again.", isError: true);
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    private void Show(CheckoutSession session)
+    {
         sessionId = session.Id;
         qrCells = BuildQr(Task.Id);
         timer?.Dispose();
         timer = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
-        starting = false;
     }
 
-    private void Restart() => Stop();
+    private async Task Restart()
+    {
+        if (sessionId is not null) await Payments.StopCheckoutAsync(sessionId);
+        Stop();
+    }
+
+    private async Task Check()
+    {
+        if (Current?.Status == CheckoutStatus.Paid) await OpenChanged.InvokeAsync(false);
+        else Toasts.Show("We don’t see your payment yet. It can take a minute.");
+    }
 
     private void Stop()
     {

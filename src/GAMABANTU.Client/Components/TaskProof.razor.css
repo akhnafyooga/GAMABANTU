@@ -1,0 +1,3 @@
+.proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--gb-sp-4); }
+.label { margin-bottom: var(--gb-sp-2); font-size: 13px; font-weight: 600; }
+.note { margin-top: var(--gb-sp-2); font-size: 14px; line-height: 1.45; }

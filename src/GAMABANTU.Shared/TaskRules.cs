@@ -2,7 +2,7 @@ namespace GAMABANTU.Shared;
 
 /// <summary>
 /// Lifecycle rules in one place, so the client hides actions the API would reject.
-/// The API enforces the same rules server-side.
+/// The API enforces the same rules server-side. <see cref="TaskFlow"/> has the full set; the API moves to it in step 6 of docs/07.
 /// </summary>
 public static class TaskRules
 {
@@ -22,7 +22,7 @@ public static class TaskRules
 
     public static bool CanSubmitProof(TaskItem t) => t.Status == JobStatus.InProgress && !t.ProofSubmitted;
 
-    public static bool CanConfirm(TaskItem t) => t.Status == JobStatus.InProgress;
+    public static bool CanConfirm(TaskItem t) => t.Status is JobStatus.InProgress or JobStatus.Checking;
 
     public static bool CanReview(TaskItem t) => t.Status == JobStatus.Completed;
 
