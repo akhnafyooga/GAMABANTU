@@ -1,0 +1,29 @@
+@inherits AppComponent
+
+@* Tasks that wait for this person. Shown on both home pages; nothing is shown when the list is empty. *@
+@{ var list = Tasks.Select(t => (Task: t, Guide: Market.GuideFor(t))).Where(x => x.Guide.YourTurn).ToList(); }
+@if (list.Count > 0)
+{
+    <section class="g-card dark g-section">
+        <h2 class="g-card-title">Your turn</h2>
+        <ul>
+            @foreach (var (t, guide) in list)
+            {
+                <li @key="t.Id">
+                    <span class="g-list-main">
+                        <strong>@t.Title</strong>
+                        <span class="g-small g-muted">@guide.Title</span>
+                    </span>
+                    <a class="g-btn @(t.Status == JobStatus.AwaitingPayment ? "primary" : null)" href="@Href(t)">@(t.TaskerId == Me ? "See the job" : guide.Action)</a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IEnumerable<TaskItem> Tasks { get; set; } = [];
+
+    private static string Href(TaskItem t) =>
+        t.TaskerId == Me ? $"jobs/{t.Id}" : t.Status == JobStatus.AwaitingPayment ? $"tasks/{t.Id}?pay=1" : $"tasks/{t.Id}";
+}

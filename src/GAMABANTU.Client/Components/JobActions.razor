@@ -1,20 +1,13 @@
 @inherits AppComponent
 
-@* Next step for a job I claimed: wait for payment (or release it) → chat and send proof → wait for confirmation → paid. *@
-@{ var requester = Market.PersonOf(Job.RequesterId); }
+@* The buttons for a job I claimed. The words around them come from TaskGuide (StepGuide or StepLine). *@
+@{ var requester = Market.PersonOf(Job.RequesterId); var size = Compact ? "sm" : "lg"; }
 @switch (Job.Status)
 {
     case JobStatus.AwaitingPayment:
-        <div class="g-card @(Compact ? "tight" : "dark")">
-            @if (!Compact)
-            {
-                <p class="g-card-title">Waiting for payment</p>
-            }
-            <p class="g-small"><Icon Name="clock" Size="15" /> Don’t start yet. @requester.FirstName hasn’t paid.</p>
-            <div class="g-row g-mt-3"><MessageLink Task="Job" Class="@(Compact ? "sm" : "ghost sm")" /></div>
-            <button type="button" class="g-link danger g-mt-3" @onclick="() => releaseOpen = true">I can’t do this job anymore</button>
-            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Paid">Pretend @requester.FirstName paid</button></div>
-        </div>
+        <div class="guide-buttons"><MessageLink Task="Job" Class="@size" /></div>
+        <div class="guide-links"><button type="button" class="g-link" @onclick="() => releaseOpen = true">Give the job back</button></div>
+        <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Paid">Pretend @requester.FirstName paid</button></div>
         <Modal @bind-Open="releaseOpen" Title="Give this job back?" Subtitle="Other Taskers can claim it then.">
             <label class="g-field">
                 <span class="g-label">Reason</span>
@@ -31,35 +24,21 @@
         break;
 
     case JobStatus.InProgress:
-        <div class="g-card @(Compact ? "tight" : "dark")">
-            @if (!Compact)
+        <div class="guide-buttons">
+            @if (TaskRules.CanSubmitProof(Job))
             {
-                <p class="g-card-title">@requester.FirstName has paid. You can start.</p>
-                <p class="g-small g-muted g-mb-4">You get @Fmt.Rp(Job.Price) when @requester.FirstName confirms the job is done.</p>
+                <a class="g-btn @(Compact ? null : "primary") @size" href="my-jobs/@Job.Id/proof"><Icon Name="check" Size="16" /> I’m done</a>
             }
-            @if (Job.ProofSubmitted)
-            {
-                <p class="g-notice green"><Icon Name="check-circle" /> Photos sent. Waiting for @requester.FirstName to confirm.</p>
-                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Confirmed">Pretend @requester.FirstName confirmed</button></div>
-            }
-            <div class="g-row g-mt-3">
-                <MessageLink Task="Job" Class="@(Compact ? "sm" : "ghost sm")" />
-                @if (TaskRules.CanSubmitProof(Job))
-                {
-                    <a class="g-btn ghost sm" href="my-jobs/@Job.Id/proof"><Icon Name="camera" Size="16" /> Send photos</a>
-                }
-            </div>
+            <MessageLink Task="Job" Class="@($"{(Job.ProofSubmitted ? null : "ghost")} {size}")" />
         </div>
+        @if (Job.ProofSubmitted)
+        {
+            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="Confirmed">Pretend @requester.FirstName confirmed</button></div>
+        }
         break;
 
     case JobStatus.Completed:
-        <div class="g-card @(Compact ? "tight" : "dark")">
-            <p class="g-small g-strong"><Icon Name="wallet" Size="15" /> @Fmt.Rp(Job.Price) added to your earnings</p>
-            @if (!Compact)
-            {
-                <a class="g-btn primary block g-mt-4" href="earnings">View earnings</a>
-            }
-        </div>
+        <div class="guide-buttons"><a class="g-btn @(Compact ? "ghost sm" : "primary lg")" href="earnings">View earnings</a></div>
         break;
 }
 

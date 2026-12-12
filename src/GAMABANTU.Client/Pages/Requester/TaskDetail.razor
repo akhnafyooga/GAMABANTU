@@ -8,37 +8,78 @@
     <AppPage BackHref="my-posts" BackLabel="My tasks">
         <div class="g-head">
             <div>
-                <div class="g-row g-mb-3">
-                    <StatusBadge Status="task.Status" />
-                    @if (task.ProblemReported)
-                    {
-                        <span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span>
-                    }
-                </div>
+                @if (task.ProblemReported)
+                {
+                    <p class="g-mb-3"><span class="g-badge danger"><Icon Name="flag" Size="12" /> Problem reported</span></p>
+                }
                 <h1 class="g-title">@task.Title</h1>
                 <p class="g-small g-muted g-mt-2">
                     <Icon Name="pin" Size="14" /> @task.Location · Posted @Fmt.Ago(task.CreatedAt)@(task.UpdatedAt is { } u && task.Status == JobStatus.Open ? $" · edited {Fmt.Ago(u)}" : "")
                 </p>
             </div>
-            <div class="g-stack tight end">
-                <span class="g-price lg">@Fmt.Rp(task.Price)</span>
-                @if (TaskRules.CanEdit(task))
-                {
-                    <a class="g-btn ghost sm" href="post-task?edit=@task.Id"><Icon Name="edit" Size="16" /> Edit task</a>
-                }
-            </div>
+            <span class="g-price lg">@Fmt.Rp(task.Price)</span>
         </div>
 
         <div class="g-split">
             <div class="g-stack">
-                <TaskProgress Status="task.Status" Reason="@task.CancelReason" />
+                <StepGuide Guide="Market.GuideFor(task)">
+                    @switch (task.Status)
+                    {
+                        case JobStatus.Open:
+                            <div class="guide-links">
+                                <a class="g-link" href="post-task?edit=@task.Id">Edit task</a>
+                                <button type="button" class="g-link" @onclick="() => cancelOpen = true">Cancel task</button>
+                            </div>
+                            <div class="g-sandbox"><strong>Test</strong> Someone claims it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
+                            break;
+
+                        case JobStatus.AwaitingPayment:
+                            <div class="guide-buttons">
+                                <button type="button" class="g-btn primary lg" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
+                                <MessageLink Task="task" Class="ghost lg" />
+                            </div>
+                            <div class="guide-links">
+                                <button type="button" class="g-link" @onclick="() => cancelOpen = true">Cancel task</button>
+                            </div>
+                            break;
+
+                        case JobStatus.InProgress when task.ProofSubmitted:
+                            <div class="g-mt-4"><ProofGallery Task="task" /></div>
+                            @if (!string.IsNullOrEmpty(task.ProofNote))
+                            {
+                                <p class="g-notice grey g-quote g-mt-3">“@task.ProofNote”</p>
+                            }
+                            <div class="guide-buttons">
+                                <button type="button" class="g-btn primary lg" @onclick="() => confirmOpen = true"><Icon Name="check" /> It’s done, confirm</button>
+                                <MessageLink Task="task" Class="ghost lg" />
+                            </div>
+                            break;
+
+                        case JobStatus.InProgress:
+                            <div class="guide-buttons"><MessageLink Task="task" Class="lg" /></div>
+                            <div class="guide-links">
+                                <button type="button" class="g-link" @onclick="() => confirmOpen = true">It’s already done</button>
+                            </div>
+                            <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">Pretend @tasker.FirstName sent photos</button></div>
+                            break;
+
+                        default:
+                            <div class="guide-buttons"><a class="g-btn ghost" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post this again</a></div>
+                            break;
+                    }
+                </StepGuide>
+
+                @if (task.Status == JobStatus.Completed)
+                {
+                    <ReviewPanel Task="task" OtherId="@task.TaskerId" />
+                }
 
                 <div class="g-card">
                     <p class="g-card-title">Details</p>
                     <p class="g-body">@task.Details</p>
                 </div>
 
-                @if (task.ProofSubmitted && task.Status is JobStatus.InProgress or JobStatus.Completed)
+                @if (task.ProofSubmitted && task.Status == JobStatus.Completed)
                 {
                     <div class="g-card">
                         <p class="g-card-title">Photos from @tasker.FirstName</p>
@@ -51,61 +92,7 @@
                 }
             </div>
 
-            <aside class="g-stack g-aside-first">
-                @switch (task.Status)
-                {
-                    case JobStatus.Open:
-                        <div class="g-card dark">
-                            <p class="g-card-title">Waiting for a Tasker</p>
-                            <p class="g-small g-muted">You don’t pay anything yet. We’ll tell you when someone claims it.</p>
-                            <button type="button" class="g-btn ghost block g-mt-4" @onclick="() => cancelOpen = true">Cancel task</button>
-                            <div class="g-sandbox"><strong>Test</strong> Someone claims it in a few seconds. <button type="button" @onclick="() => Sandbox.SimulateClaimAsync(task.Id)">Do it now</button></div>
-                        </div>
-                        break;
-
-                    case JobStatus.AwaitingPayment:
-                        <div class="g-card dark">
-                            <p class="g-card-title">@tasker.FirstName will do this</p>
-                            <p class="g-small g-muted"><Icon Name="shield" Size="14" /> After you pay, we keep the money. @tasker.FirstName gets it when you confirm the job is done.</p>
-                            <button type="button" class="g-btn primary lg block g-mt-4" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
-                            <MessageLink Task="task" Class="ghost block g-mt-3" />
-                            <button type="button" class="g-link g-block g-mt-4 g-mx-auto" @onclick="() => cancelOpen = true">Cancel task</button>
-                        </div>
-                        break;
-
-                    case JobStatus.InProgress:
-                        <div class="g-card dark">
-                            <p class="g-card-title">@(task.ProofSubmitted ? $"{tasker.FirstName} sent photos" : $"{tasker.FirstName} can start")</p>
-                            <p class="g-small g-muted">@(task.ProofSubmitted ? "Look at the photos on this page. If the job is done, confirm it." : $"You paid {Fmt.Rp(task.Price)}. We keep it until you confirm the job is done.")</p>
-                            <button type="button" class="g-btn primary block g-mt-4" @onclick="() => confirmOpen = true"><Icon Name="check" /> Yes, the job is done</button>
-                            <MessageLink Task="task" Class="ghost block g-mt-3" />
-                            @if (!task.ProofSubmitted)
-                            {
-                                <p class="g-hint g-mt-3">No photos from @tasker.FirstName yet.</p>
-                                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateProofAsync(task.Id)">Pretend @tasker.FirstName sent photos</button></div>
-                            }
-                        </div>
-                        break;
-
-                    case JobStatus.Completed:
-                        <div class="g-card done-card">
-                            <span class="big-check"><Icon Name="check" Size="30" /></span>
-                            <StatusBadge Status="task.Status" />
-                            <p class="g-small g-muted g-mt-3">Payment released: @Fmt.Rp(task.Price) to @tasker.Name@(task.CompletedAt is { } c ? $" on {Fmt.Date(c)}" : "").</p>
-                            <a class="g-btn ghost block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post this again</a>
-                        </div>
-                        <ReviewPanel Task="task" OtherId="@task.TaskerId" />
-                        break;
-
-                    default:
-                        <div class="g-card">
-                            <p class="g-card-title">Task cancelled</p>
-                            <p class="g-small g-muted">You didn’t pay anything.</p>
-                            <a class="g-btn block g-mt-4" href="post-task?from=@task.Id"><Icon Name="refresh" /> Post again</a>
-                        </div>
-                        break;
-                }
-
+            <aside class="g-stack">
                 @if (task.TaskerId is not null && task.Status != JobStatus.Cancelled)
                 {
                     <PersonCard PersonId="@task.TaskerId" Caption="Your Tasker" />

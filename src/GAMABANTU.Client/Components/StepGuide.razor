@@ -1,0 +1,29 @@
+@inherits ComponentBase
+
+@* The box on top of every task: which step, whose turn, and the buttons for it. The words come from TaskGuide. *@
+<section class="g-card dark guide" aria-label="What to do now">
+    <div class="g-swap" @key="Guide.Header">
+        <p class="turn @(Guide.YourTurn ? "yours" : null)">@Guide.Header</p>
+        <h2>@Guide.Title</h2>
+        <p class="g-muted text">@Guide.Text</p>
+        @ChildContent
+    </div>
+
+    @if (Guide.Running)
+    {
+        <ol class="steps">
+            @for (var i = 1; i <= TaskGuide.Steps.Count; i++)
+            {
+                <li class="@(i < Guide.Step ? "done" : i == Guide.Step ? "now" : null)" aria-current="@(i == Guide.Step ? "step" : null)">
+                    <span class="dot"></span>@TaskGuide.Steps[i - 1]
+                </li>
+            }
+        </ol>
+        <p class="next"><strong>Next:</strong> @Guide.Next</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public TaskGuide Guide { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

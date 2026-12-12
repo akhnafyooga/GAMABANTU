@@ -1,0 +1,4 @@
+.step-line { display: inline-flex; align-items: center; gap: var(--gb-sp-2); margin-top: var(--gb-sp-1); color: var(--gb-text-3); font-size: 13px; font-weight: 500; }
+.step-line.yours { color: var(--gb-text); font-weight: 700; }
+.dot { flex-shrink: 0; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.yours .dot { background: currentColor; }

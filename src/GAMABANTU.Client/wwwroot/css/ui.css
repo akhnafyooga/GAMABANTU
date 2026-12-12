@@ -48,7 +48,6 @@
 
 @media (max-width: 960px) {
     .g-split { grid-template-columns: minmax(0, 1fr); gap: var(--gb-sp-5); }
-    .g-split > .g-aside-first { order: -1; }
 }
 
 @media (max-width: 640px) {
@@ -434,10 +433,6 @@ a.g-list-row:hover { border-color: var(--gb-ink); }
 a.g-ticket:hover .g-ticket-stub::before, a.g-ticket:hover .g-ticket-stub::after { border-color: var(--gb-ink); }
 
 /* Lifecycle strip (Components/StageTrack): posted, claimed, paid, done. */
-.g-track { display: inline-flex; gap: 3px; margin-top: var(--gb-sp-2); }
-.g-track > span { width: 22px; height: 4px; border-radius: 2px; background: var(--gb-line); }
-.g-track > span.done { background: var(--gb-ink); }
-.g-track > span.now { background: repeating-linear-gradient(90deg, var(--gb-ink) 0 3px, transparent 3px 5px); }
 
 /* Page background: soft colour washes instead of flat paper. A lime glow (the brand accent)
    sits behind the top right of the header, a warm sand tint at the top left, and a faint
@@ -470,12 +465,10 @@ a.g-ticket:hover .g-ticket-stub::before, a.g-ticket:hover .g-ticket-stub::after 
 .g-container > :nth-child(2) { animation-delay: 0.04s; }
 .g-container > :nth-child(n + 3) { animation-delay: 0.08s; }
 
-/* The action panel when a task moves to its next step, and lists after a filter. */
-.g-aside-first > .g-card, .g-swap { animation: g-enter var(--gb-dur-enter) var(--gb-ease) backwards; }
-.big-check { animation: g-pop var(--gb-dur-enter) var(--gb-ease) 0.1s backwards; }
+/* The step guide when a task moves on, and lists after a filter. */
+.g-swap { animation: g-enter var(--gb-dur-enter) var(--gb-ease) backwards; }
 
 a.g-card:active, a.g-ticket:active { transform: scale(0.99); }
-.g-track span { transition: background-color var(--gb-dur-enter) var(--gb-ease); }
 
 /* Phone tab bar: the marker slides to the open tab. */
 .bottom-nav::before {

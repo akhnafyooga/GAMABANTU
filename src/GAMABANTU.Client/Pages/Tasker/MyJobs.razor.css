@@ -4,10 +4,8 @@
     gap: var(--gb-sp-4);
 }
 
-.job ::deep .g-card {
-    padding: 0;
-    border: 0;
-}
+.job ::deep .guide-buttons, .job ::deep .guide-links { display: flex; flex-wrap: wrap; gap: var(--gb-sp-2); margin-top: var(--gb-sp-4); }
+.job ::deep .guide-links { margin-top: var(--gb-sp-3); }
 
 /* The title link gets a taller hit area without moving the text. */
 .job h2 a { display: block; padding-block: var(--gb-sp-3); margin-block: calc(-1 * var(--gb-sp-3)); }

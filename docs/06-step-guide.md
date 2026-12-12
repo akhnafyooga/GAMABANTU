@@ -135,6 +135,14 @@ One line under the title, only when a clock is running:
 
 ---
 
+## Built so far
+
+Step 2 built the rows for Open, Claimed, Working, Checking, Done and Cancelled (no money).
+
+These come in step 4, because the task can't be in them yet: Late, Fix requested, Cancel requested, On hold, refunds and all the clock lines. So do "Another Tasker", "Ask for a fix" and "I can't do this" after payment.
+
+---
+
 ## How to build it
 
 - **Photos:** one `PhotoPicker` (add) and one `PhotoGrid` (view), used everywhere in [09, section 8](09-flow.md#8-photos-as-proof).
