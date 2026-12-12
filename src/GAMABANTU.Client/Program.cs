@@ -16,6 +16,7 @@ builder.Services.AddSingleton<LocalBackend>();
 builder.Services.AddSingleton<IAppEvents>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<IAccountService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<IMarketplaceService>(sp => sp.GetRequiredService<LocalBackend>());
+builder.Services.AddSingleton<IChatService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<IPaymentService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<INotificationService>(sp => sp.GetRequiredService<LocalBackend>());
 builder.Services.AddSingleton<IEarningsService>(sp => sp.GetRequiredService<LocalBackend>());

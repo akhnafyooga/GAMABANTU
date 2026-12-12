@@ -18,11 +18,6 @@
                         <input class="g-input" value="@user.Email" readonly />
                         
                     </label>
-                    <label class="g-field">
-                        <span class="g-label">WhatsApp number</span>
-                        <span class="g-input-group"><span class="g-prefix">+62</span><input class="g-input" type="tel" inputmode="tel" @bind="phone" /></span>
-                        <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
-                    </label>
                     <div class="g-field">
                         <span class="g-label">Start in</span>
                         <div class="g-chips">
@@ -99,7 +94,6 @@
     ];
 
     private string name = "";
-    private string phone = "";
     private StartMode mode;
     private NotificationPrefs prefs = new();
     private string? error;
@@ -110,7 +104,6 @@
         if (RequireSignIn()) return;
         var u = Account.User!;
         name = u.Name;
-        phone = Validation.FormatPhone(u.WhatsApp);
         mode = u.Mode;
         prefs = new NotificationPrefs { Payments = u.Prefs.Payments, Claims = u.Prefs.Claims, Payouts = u.Prefs.Payouts, NearbyJobs = u.Prefs.NearbyJobs };
     }
@@ -119,9 +112,9 @@
 
     private async Task Save()
     {
-        error = name.Trim().Length < 3 ? "Enter your full name." : Validation.WhatsApp(phone);
+        error = name.Trim().Length < 3 ? "Enter your full name." : null;
         if (error is not null) return;
-        await Account.UpdateProfileAsync(name.Trim(), Validation.NormalizePhone(phone), mode, prefs);
+        await Account.UpdateProfileAsync(name.Trim(), mode, prefs);
         Toasts.Show("Changes saved.");
     }
 

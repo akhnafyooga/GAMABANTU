@@ -68,6 +68,7 @@
                             <p class="g-card-title">@tasker.FirstName will do this</p>
                             <p class="g-small g-muted"><Icon Name="shield" Size="14" /> After you pay, we keep the money. @tasker.FirstName gets it when you confirm the job is done.</p>
                             <button type="button" class="g-btn primary lg block g-mt-4" @onclick="() => payOpen = true"><Icon Name="card" /> Pay @Fmt.Rp(task.Price)</button>
+                            <MessageLink Task="task" Class="ghost block g-mt-3" />
                             <button type="button" class="g-link g-block g-mt-4 g-mx-auto" @onclick="() => cancelOpen = true">Cancel task</button>
                         </div>
                         break;
@@ -77,7 +78,7 @@
                             <p class="g-card-title">@(task.ProofSubmitted ? $"{tasker.FirstName} sent photos" : $"{tasker.FirstName} can start")</p>
                             <p class="g-small g-muted">@(task.ProofSubmitted ? "Look at the photos on this page. If the job is done, confirm it." : $"You paid {Fmt.Rp(task.Price)}. We keep it until you confirm the job is done.")</p>
                             <button type="button" class="g-btn primary block g-mt-4" @onclick="() => confirmOpen = true"><Icon Name="check" /> Yes, the job is done</button>
-                            <button type="button" class="g-btn ghost block g-mt-3" @onclick="() => chatOpen = true"><Icon Name="chat" /> Chat on WhatsApp</button>
+                            <MessageLink Task="task" Class="ghost block g-mt-3" />
                             @if (!task.ProofSubmitted)
                             {
                                 <p class="g-hint g-mt-3">No photos from @tasker.FirstName yet.</p>
@@ -108,6 +109,10 @@
                 @if (task.TaskerId is not null && task.Status != JobStatus.Cancelled)
                 {
                     <PersonCard PersonId="@task.TaskerId" Caption="Your Tasker" />
+                    @if (!ChatRules.CanWrite(task) && Chat.Thread(task.Id).Count > 0)
+                    {
+                        <MessageLink Task="task" />
+                    }
                 }
 
                 @if (TaskRules.CanReport(task))
@@ -125,12 +130,6 @@
     @if (TaskRules.CanPay(task))
     {
         <PaymentModal Task="task" @bind-Open="payOpen" />
-    }
-
-    @if (TaskRules.ContactUnlocked(task))
-    {
-        <WhatsAppModal Contact="tasker" @bind-Open="chatOpen"
-                       DefaultMessage="@($"Hi {tasker.FirstName}, it's {Account.User.FirstName} from GAMABANTU about “{task.Title}”. When can you do it?")" />
     }
 
     <ReportProblemModal Task="task" @bind-Open="reportOpen" />
@@ -170,7 +169,7 @@
     private static readonly string[] reasons = ["I don't need it anymore", "I found help elsewhere", "I posted the wrong details", "Other"];
 
     private TaskItem? task;
-    private bool payOpen, chatOpen, confirmOpen, cancelOpen, reportOpen;
+    private bool payOpen, confirmOpen, cancelOpen, reportOpen;
     private string cancelReason = reasons[0];
 
     protected override void OnInitialized()

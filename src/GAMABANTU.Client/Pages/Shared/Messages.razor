@@ -1,0 +1,97 @@
+@page "/messages/{TaskId:int}"
+@inherits AppComponent
+
+@if (task is not null && other is not null)
+{
+    <PageTitle>Messages with @other.FirstName · GAMABANTU</PageTitle>
+
+    <AppPage Narrow="true" BackHref="@TaskHref" BackLabel="Back to task">
+        <section class="chat" aria-label="Messages with @other.FirstName">
+            <header class="chat-head">
+                <span class="g-avatar sm">@other.Initials</span>
+                <div>
+                    <h1 class="g-h3">@other.Name</h1>
+                    <p class="g-small g-muted">@task.Title</p>
+                </div>
+            </header>
+
+            @* The outer box is reversed so it always opens at the newest message. *@
+            <div class="chat-scroll" tabindex="0">
+                <ol class="chat-log" aria-live="polite">
+                    @if (messages.Count == 0)
+                    {
+                        <li class="g-small g-muted g-center">No messages yet</li>
+                    }
+                    @foreach (var day in messages.GroupBy(m => m.At.Date))
+                    {
+                        <li class="chat-day g-xs g-muted">@Fmt.Date(day.Key)</li>
+                        @foreach (var m in day)
+                        {
+                            <li class="chat-msg @(m.SenderId == Me ? "mine" : null)">
+                                <span class="g-sr-only">@(m.SenderId == Me ? "You" : other.FirstName):</span>
+                                <span class="chat-text">@m.Text</span>
+                                <span class="g-xs g-muted">@m.At.ToString("HH.mm")</span>
+                            </li>
+                        }
+                    }
+                </ol>
+            </div>
+
+            @if (ChatRules.CanWrite(task))
+            {
+                <form class="chat-form" @onsubmit="Send">
+                    <label class="g-sr-only" for="chat-text">Message</label>
+                    <input id="chat-text" class="g-input" autocomplete="off" maxlength="@ChatRules.MaxLength" placeholder="Write a message" @bind="text" @bind:event="oninput" />
+                    <button type="submit" class="g-btn primary" disabled="@string.IsNullOrWhiteSpace(text)">Send</button>
+                </form>
+                @if (task.Status == JobStatus.AwaitingPayment)
+                {
+                    <p class="g-hint chat-note">Phone numbers are hidden until the task is paid.</p>
+                }
+                <div class="g-sandbox"><strong>Test</strong> <button type="button" @onclick="() => Sandbox.SimulateReplyAsync(TaskId)">Pretend @other.FirstName replied</button></div>
+            }
+            else
+            {
+                <p class="g-hint chat-note">This task is @(task.Status == JobStatus.Cancelled ? "cancelled" : "done"), so you can’t send new messages.</p>
+            }
+        </section>
+    </AppPage>
+}
+
+@code {
+    [Parameter] public int TaskId { get; set; }
+
+    private TaskItem? task;
+    private Person? other;
+    private string text = "";
+
+    private IReadOnlyList<ChatMessage> messages => Chat.Thread(TaskId);
+    private string TaskHref => task!.RequesterId == Me ? $"tasks/{TaskId}" : $"jobs/{TaskId}";
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        RequireSignIn();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!Account.SignedIn) return;
+        task = Market.Find(TaskId);
+        if (task is null || !ChatRules.CanRead(task, Me)) { task = null; Nav.NavigateTo("not-found", replace: true); return; }
+        other = Market.PersonOf(task.RequesterId == Me ? task.TaskerId : task.RequesterId);
+    }
+
+    // Messages that arrive while the chat is open count as read.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (task is not null && Chat.UnreadIn(TaskId) > 0) await Chat.MarkThreadReadAsync(TaskId);
+    }
+
+    private async Task Send()
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (await Chat.SendAsync(TaskId, text)) text = "";
+        else Toasts.Show("Your message wasn’t sent. Try again.", isError: true);
+    }
+}

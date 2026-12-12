@@ -27,7 +27,7 @@ Page / component ──(inherits AppComponent)──► IAccountService, IMarket
        ▲                                       INotificationService, IEarningsService, ISandbox
        │ re-render on IAppEvents.Changed              │
        └──────────────────────────────────────────────┘
-                                         LocalBackend (today)  ──►  localStorage "gamabantu.state.v4"
+                                         LocalBackend (today)  ──►  localStorage "gamabantu.state.v5"
                                          Http*Service (later)  ──►  GAMABANTU.Api
 ```
 

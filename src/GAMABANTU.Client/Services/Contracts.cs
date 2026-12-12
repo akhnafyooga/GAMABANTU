@@ -21,8 +21,8 @@ public interface IAccountService
 
     Task SignInWithUgmAsync();
     Task SignInAsync(string name, string email);
-    Task CompleteOnboardingAsync(string whatsApp, StartMode mode);
-    Task UpdateProfileAsync(string name, string whatsApp, StartMode mode, NotificationPrefs prefs);
+    Task CompleteOnboardingAsync(StartMode mode);
+    Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs);
     Task SavePayoutAccountAsync(PayoutAccount account);
     Task SignOutAsync();
 }
@@ -54,6 +54,15 @@ public interface IMarketplaceService
 }
 
 public enum ClaimResult { Claimed, Taken, NotAvailable }
+
+/// <summary>/api/tasks/{id}/messages. One chat per task and Tasker.</summary>
+public interface IChatService
+{
+    IReadOnlyList<ChatMessage> Thread(int taskId);
+    int UnreadIn(int taskId);
+    Task<bool> SendAsync(int taskId, string text);
+    Task MarkThreadReadAsync(int taskId);
+}
 
 /// <summary>/api/payments (Midtrans). The webhook moves the task to In progress.</summary>
 public interface IPaymentService
@@ -90,6 +99,7 @@ public interface ISandbox
     Task SimulateClaimAsync(int taskId);
     Task SettleCheckoutAsync(string sessionId);
     Task SimulateProofAsync(int taskId);
+    Task SimulateReplyAsync(int taskId);
     Task SimulateRequesterPaidAsync(int taskId);
     Task SimulateRequesterConfirmedAsync(int taskId);
     Task ResetAsync();

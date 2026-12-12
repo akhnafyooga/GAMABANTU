@@ -9,14 +9,14 @@ internal static class SeedData
 
     public static readonly Dictionary<string, Person> People = new[]
     {
-        new Person { Id = "raka", Name = "Raka Aditya", Faculty = "Teknik", TasksDone = 27, WhatsApp = "81234560001", JoinedAt = new(2026, 2, 1) },
-        new Person { Id = "salsa", Name = "Salsa Nabila", Faculty = "FEB", TasksDone = 27, WhatsApp = "81234564471", JoinedAt = new(2026, 3, 1) },
-        new Person { Id = "bayu", Name = "Bayu Santoso", Faculty = "Peternakan", TasksDone = 19, WhatsApp = "81234560003", JoinedAt = new(2026, 4, 1) },
-        new Person { Id = "nadia", Name = "Nadia Putri", Faculty = "Hukum", TasksDone = 23, WhatsApp = "81234560004", JoinedAt = new(2026, 1, 1) },
-        new Person { Id = "putri", Name = "Putri Kirana", Faculty = "MIPA", TasksDone = 4, WhatsApp = "81234560005", JoinedAt = new(2026, 8, 1) },
-        new Person { Id = "reza", Name = "Reza Hakim", Faculty = "Psikologi", TasksDone = 9, WhatsApp = "81234560006", JoinedAt = new(2026, 6, 1) },
-        new Person { Id = "ayu", Name = "Ayu Lestari", Faculty = "Teknik", TasksDone = 12, WhatsApp = "81234560007", JoinedAt = new(2026, 5, 1) },
-        new Person { Id = "fajar", Name = "Fajar Nugroho", Faculty = "Geografi", TasksDone = 6, WhatsApp = "81234560008", JoinedAt = new(2026, 7, 1) },
+        new Person { Id = "raka", Name = "Raka Aditya", Faculty = "Teknik", TasksDone = 27, JoinedAt = new(2026, 2, 1) },
+        new Person { Id = "salsa", Name = "Salsa Nabila", Faculty = "FEB", TasksDone = 27, JoinedAt = new(2026, 3, 1) },
+        new Person { Id = "bayu", Name = "Bayu Santoso", Faculty = "Peternakan", TasksDone = 19, JoinedAt = new(2026, 4, 1) },
+        new Person { Id = "nadia", Name = "Nadia Putri", Faculty = "Hukum", TasksDone = 23, JoinedAt = new(2026, 1, 1) },
+        new Person { Id = "putri", Name = "Putri Kirana", Faculty = "MIPA", TasksDone = 4, JoinedAt = new(2026, 8, 1) },
+        new Person { Id = "reza", Name = "Reza Hakim", Faculty = "Psikologi", TasksDone = 9, JoinedAt = new(2026, 6, 1) },
+        new Person { Id = "ayu", Name = "Ayu Lestari", Faculty = "Teknik", TasksDone = 12, JoinedAt = new(2026, 5, 1) },
+        new Person { Id = "fajar", Name = "Fajar Nugroho", Faculty = "Geografi", TasksDone = 6, JoinedAt = new(2026, 7, 1) },
         new Person { Id = "other", Name = "Another Tasker", TasksDone = 31, JoinedAt = new(2026, 1, 1) },
     }.ToDictionary(p => p.Id);
 
@@ -61,11 +61,22 @@ internal static class SeedData
         tasks.First(t => t.Id == 104).ProofSubmitted = true;
         tasks.First(t => t.Id == 111).LosesClaimRace = true;
 
+        var messages = new List<ChatMessage>();
+        void M(int taskId, string from, string text, int minutesAgo, bool read = true) =>
+            messages.Add(new ChatMessage { Id = ++id, TaskId = taskId, TaskerId = tasks.First(t => t.Id == taskId).TaskerId!, SenderId = from, Text = text, At = now - TimeSpan.FromMinutes(minutesAgo), Read = read });
+        M(101, "raka", "Hi, I can clean it tomorrow at 9. Is that OK?", 1, read: false);
+        M(102, Me, "The laundry place closes at 4.", 250);
+        M(102, "salsa", "OK, I'll be there at 3.", 245);
+        M(102, "salsa", "Both bags are at your door.", 21);
+        M(113, "reza", "The list is: eggs, rice 5 kg and cooking oil.", 100);
+        M(113, Me, "Got it. Should I ask for the receipt?", 98);
+        M(113, "reza", "Yes please.", 95, read: false);
+
         var notices = new List<Notice>
         {
             new() { Id = ++id, Kind = NoticeKind.Claim, Text = "Raka claimed “Clean my kos room”. Pay Rp 75.000 so Raka can start.", Href = "tasks/101", At = now - TimeSpan.FromMinutes(2) },
             new() { Id = ++id, Kind = NoticeKind.Proof, Text = "Salsa sent photos for “Pick up laundry from Kinanti”. Look at them, then confirm the job is done.", Href = "tasks/102", At = now - TimeSpan.FromMinutes(20) },
-            new() { Id = ++id, Kind = NoticeKind.Payment, Text = "Payment verified for “Pick up laundry from Kinanti”. You can use WhatsApp now.", Href = "tasks/102", At = now - TimeSpan.FromHours(1), Read = true },
+            new() { Id = ++id, Kind = NoticeKind.Payment, Text = "Payment verified for “Pick up laundry from Kinanti”. Salsa can start.", Href = "tasks/102", At = now - TimeSpan.FromHours(1), Read = true },
             new() { Id = ++id, Kind = NoticeKind.Payout, Text = "Payment for “Bathe & groom my cat” was released to Bayu. You can give stars.", Href = "tasks/104", At = now - TimeSpan.FromDays(2), Read = true },
         };
 
@@ -95,6 +106,6 @@ internal static class SeedData
         R("reza", Me, 5, "Reliable and quick with the groceries.", 8);
         R("salsa", Me, 4, "Great tutoring session, ran 10 minutes over.", 14);
 
-        return new LocalBackend.Snapshot { Tasks = tasks, Notices = notices, Payouts = payouts, Reviews = reviews, LastId = id };
+        return new LocalBackend.Snapshot { Tasks = tasks, Messages = messages, Notices = notices, Payouts = payouts, Reviews = reviews, LastId = id };
     }
 }

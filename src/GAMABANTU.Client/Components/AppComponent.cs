@@ -9,6 +9,7 @@ public abstract class AppComponent : ComponentBase, IDisposable
     [Inject] protected IAppEvents Events { get; set; } = default!;
     [Inject] protected IAccountService Account { get; set; } = default!;
     [Inject] protected IMarketplaceService Market { get; set; } = default!;
+    [Inject] protected IChatService Chat { get; set; } = default!;
     [Inject] protected IPaymentService Payments { get; set; } = default!;
     [Inject] protected INotificationService Notifications { get; set; } = default!;
     [Inject] protected IEarningsService Earnings { get; set; } = default!;

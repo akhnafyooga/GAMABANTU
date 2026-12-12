@@ -2,22 +2,13 @@
 
 <PageTitle>Finish your account · GAMABANTU</PageTitle>
 
-<AuthShell Headline="Your number, and what you want to do">
+<AuthShell Headline="Choose what you want to do">
     <div class="progress" aria-hidden="true"><span class="done"></span><span class="done"></span></div>
     <p class="g-eyebrow">Step 2 of 2</p>
     <h2 class="g-title sm">Finish your account</h2>
 
     <form @onsubmit="Submit" novalidate class="g-mt-6">
-        <label class="g-field">
-            <span class="g-label">WhatsApp number</span>
-            <span class="g-input-group">
-                <span class="g-prefix">+62</span>
-                <input class="g-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="812-3456-7890" @bind="phone" />
-            </span>
-            <span class="g-hint"><Icon Name="lock" Size="13" /> Shared only after a payment is verified.</span>
-        </label>
-
-        <fieldset class="g-field g-fieldset g-mt-6">
+        <fieldset class="g-field g-fieldset">
             <legend class="g-label g-mb-3">What do you want to do?</legend>
             @foreach (var (value, title, text, icon) in modes)
             {
@@ -29,10 +20,6 @@
             }
         </fieldset>
 
-        @if (error is not null)
-        {
-            <p class="g-error g-mt-3" role="alert"><Icon Name="alert" Size="14" /> @error</p>
-        }
         <button type="submit" class="g-btn lg block g-mt-6">Continue</button>
     </form>
 </AuthShell>
@@ -47,9 +34,7 @@
         (StartMode.Both, "Both", "You can switch at the top of the screen.", "img/icons/menu-guide.svg"),
     ];
 
-    private string phone = "";
     private StartMode mode = StartMode.Both;
-    private string? error;
 
     protected override void OnInitialized()
     {
@@ -59,15 +44,12 @@
             Nav.NavigateTo("login", replace: true);
             return;
         }
-        phone = Validation.FormatPhone(Account.User!.WhatsApp);
-        mode = Account.User.Mode;
+        mode = Account.User!.Mode;
     }
 
     private async Task Submit()
     {
-        error = Validation.WhatsApp(phone);
-        if (error is not null) return;
-        await Account.CompleteOnboardingAsync(Validation.NormalizePhone(phone), mode);
+        await Account.CompleteOnboardingAsync(mode);
         Toasts.Show("Your account is ready.");
         var fallback = mode == StartMode.Tasker ? "find-jobs" : "dashboard";
         Nav.NavigateTo(Validation.SafeReturnUrl(ReturnUrl) is { } r && r != "dashboard" ? r : fallback);

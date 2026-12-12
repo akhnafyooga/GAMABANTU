@@ -10,9 +10,9 @@ namespace GAMABANTU.Client.Services.Local;
 /// Replace with HTTP implementations of the same interfaces once the API exists.
 /// </summary>
 public sealed class LocalBackend(IJSRuntime js) :
-    IAppEvents, IAccountService, IMarketplaceService, IPaymentService, INotificationService, IEarningsService, ISandbox
+    IAppEvents, IAccountService, IMarketplaceService, IChatService, IPaymentService, INotificationService, IEarningsService, ISandbox
 {
-    private const string StorageKey = "gamabantu.state.v4";
+    private const string StorageKey = "gamabantu.state.v5";
     private const string Me = IMarketplaceService.Me;
 
     private Snapshot data = SeedData.Create();
@@ -75,20 +75,18 @@ public sealed class LocalBackend(IJSRuntime js) :
         return CommitAsync();
     }
 
-    public Task CompleteOnboardingAsync(string whatsApp, StartMode mode)
+    public Task CompleteOnboardingAsync(StartMode mode)
     {
         if (data.User is null) return Task.CompletedTask;
-        data.User.WhatsApp = whatsApp;
         data.User.Mode = mode;
         data.User.Onboarded = true;
         return CommitAsync();
     }
 
-    public Task UpdateProfileAsync(string name, string whatsApp, StartMode mode, NotificationPrefs prefs)
+    public Task UpdateProfileAsync(string name, StartMode mode, NotificationPrefs prefs)
     {
         if (data.User is null) return Task.CompletedTask;
         data.User.Name = name;
-        data.User.WhatsApp = whatsApp;
         data.User.Mode = mode;
         data.User.Prefs = prefs;
         return CommitAsync();
@@ -118,7 +116,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         {
             return new Person
             {
-                Id = Me, Name = data.User?.Name ?? "You", WhatsApp = data.User?.WhatsApp ?? "", Faculty = data.User?.Faculty ?? "UGM student",
+                Id = Me, Name = data.User?.Name ?? "You", Faculty = data.User?.Faculty ?? "UGM student",
                 JoinedAt = data.User?.JoinedAt ?? DateTime.Today, TasksDone = data.Tasks.Count(t => t.TaskerId == Me && t.Status == JobStatus.Completed),
             };
         }
@@ -240,6 +238,28 @@ public sealed class LocalBackend(IJSRuntime js) :
         return NotifyAsync($"We saved your report about “{t.Title}”.", href, NoticeKind.Support);
     }
 
+    // ------------------------------------------------------------------ IChatService
+
+    public IReadOnlyList<ChatMessage> Thread(int taskId) =>
+        Find(taskId) is { } t && ChatRules.CanRead(t, Me) ? [.. data.Messages.Where(m => m.TaskId == taskId && m.TaskerId == t.TaskerId).OrderBy(m => m.At)] : [];
+
+    public int UnreadIn(int taskId) => Thread(taskId).Count(m => !m.Read && m.SenderId != Me);
+
+    public async Task<bool> SendAsync(int taskId, string text)
+    {
+        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t) || ChatRules.Clean(text, t.Status) is not { } clean) return false;
+        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = Me, Text = clean, At = DateTime.Now });
+        await CommitAsync();
+        return true;
+    }
+
+    public Task MarkThreadReadAsync(int taskId)
+    {
+        foreach (var m in Thread(taskId).Where(m => m.SenderId != Me)) m.Read = true;
+        foreach (var n in data.Notices.Where(n => n.Href == $"messages/{taskId}")) n.Read = true;
+        return CommitAsync();
+    }
+
     // ------------------------------------------------------------------ IPaymentService
 
     public Task<CheckoutSession> StartCheckoutAsync(int taskId, PayMethod method, string? bank)
@@ -327,7 +347,7 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.PaidAt = DateTime.Now;
         t.PaidWith = s.Method;
         t.UpdatedAt = DateTime.Now;
-        return NotifyAsync($"Payment verified for “{t.Title}”. You can use WhatsApp now.", $"tasks/{t.Id}", NoticeKind.Payment);
+        return NotifyAsync($"Payment verified for “{t.Title}”. {PersonOf(t.TaskerId).FirstName} can start.", $"tasks/{t.Id}", NoticeKind.Payment);
     }
 
     public Task SimulateProofAsync(int taskId)
@@ -336,6 +356,14 @@ public sealed class LocalBackend(IJSRuntime js) :
         t.ProofSubmitted = true;
         t.ProofNote = "It’s done. Please check the photos.";
         return NotifyAsync($"{PersonOf(t.TaskerId).FirstName} sent photos for “{t.Title}”. Look at them, then confirm the job is done.", $"tasks/{t.Id}", NoticeKind.Proof);
+    }
+
+    public Task SimulateReplyAsync(int taskId)
+    {
+        if (Find(taskId) is not { } t || !ChatRules.CanRead(t, Me) || !ChatRules.CanWrite(t)) return Task.CompletedTask;
+        var sender = t.RequesterId == Me ? t.TaskerId! : t.RequesterId;
+        data.Messages.Add(new ChatMessage { Id = NextId(), TaskId = taskId, TaskerId = t.TaskerId!, SenderId = sender, Text = "OK, thank you.", At = DateTime.Now });
+        return NotifyAsync($"New message from {PersonOf(sender).FirstName} about “{t.Title}”.", $"messages/{taskId}", NoticeKind.Info);
     }
 
     public Task SimulateRequesterPaidAsync(int taskId)
@@ -373,6 +401,7 @@ public sealed class LocalBackend(IJSRuntime js) :
     {
         public UserAccount? User { get; set; }
         public List<TaskItem> Tasks { get; set; } = [];
+        public List<ChatMessage> Messages { get; set; } = [];
         public List<Notice> Notices { get; set; } = [];
         public List<Payout> Payouts { get; set; } = [];
         public List<Review> Reviews { get; set; } = [];
