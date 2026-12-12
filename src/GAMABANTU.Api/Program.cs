@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Configuration["PORT"] is { Length: > 0 } port) builder.WebHost.UseUrls($"http://*:{port}"); // Railway picks the port.
 
 builder.Services.AddHealthChecks();
 builder.Services.AddSessionAuth(builder.Configuration, builder.Environment);
@@ -35,13 +36,17 @@ builder.Services.AddSingleton<PaymentWorker>();
 builder.Services.AddHostedService(s => s.GetRequiredService<PaymentWorker>());
 builder.Services.AddMemoryCache();
 
-// One person can't post, claim or send cards without end. Sign-in gets its own limit at deploy, when the real addresses are known.
+// One person can't post, claim or send cards without end. Signing in is limited by address. Netlify tells us the address; someone who
+// calls the API directly can make one up, but there is no password here to guess.
 builder.Services.AddRateLimiter(o =>
 {
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
-        HttpMethods.IsGet(http.Request.Method) || http.User.UserId() is not { } user
-            ? RateLimitPartition.GetNoLimiter("")
-            : RateLimitPartition.GetFixedWindowLimiter(user, _ => new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) }));
+    {
+        if (HttpMethods.IsGet(http.Request.Method)) return RateLimitPartition.GetNoLimiter("");
+        var who = http.User.UserId();
+        if (who is null && http.Request.Path.StartsWithSegments("/api/auth")) who = $"address {http.Request.Headers["X-Nf-Client-Connection-Ip"].FirstOrDefault() ?? http.Connection.RemoteIpAddress?.ToString()}";
+        return who is null ? RateLimitPartition.GetNoLimiter("") : RateLimitPartition.GetFixedWindowLimiter(who, _ => new() { PermitLimit = 60, Window = TimeSpan.FromMinutes(1) });
+    });
     o.OnRejected = (c, _) => new(Results.Problem("That’s a lot at once. Wait a minute and try again.", statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(c.HttpContext));
 });
 

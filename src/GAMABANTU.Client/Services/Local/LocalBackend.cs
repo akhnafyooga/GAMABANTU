@@ -178,6 +178,9 @@ public sealed class LocalBackend(IJSRuntime js) :
     public UserAccount? User => data.User;
     public bool SignedIn => data.User is not null;
 
+    public string? GoogleClientId => null;
+    public bool TestSignIn => true;
+    public Task<bool> SignInWithGoogleAsync(string idToken) => Task.FromResult(false);
     public Task<bool> SignInWithUgmAsync() => SignInAsync("Dimas Pratama", "dimas.pratama@mail.ugm.ac.id");
 
     public Task<bool> SignInAsync(string name, string email)

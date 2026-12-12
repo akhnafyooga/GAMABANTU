@@ -34,6 +34,19 @@ jobs:
         run: dotnet test --solution GAMABANTU.slnx --configuration Release --no-build
         env:
           TEST_POSTGRES: Host=127.0.0.1;Port=5432;Username=postgres
+      - name: Build the website like Netlify
+        run: |
+          bash scripts/netlify-build.sh
+          grep "https://api.example.com/api/:splat" dist/wwwroot/_redirects
+        env:
+          API_URL: https://api.example.com/
+      - name: Run the API like Railway
+        run: |
+          docker build -t gamabantu-api .
+          docker run -d --name api --network host -e PORT=8099 \
+            -e "ConnectionStrings__Default=Host=127.0.0.1;Port=5432;Database=online;Username=postgres" \
+            -e Supabase__Url=https://example.supabase.co -e Supabase__ServiceKey=test-key gamabantu-api
+          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8099/health || (docker logs api; exit 1)
       - name: Publish API
         run: dotnet publish src/GAMABANTU.Api --configuration Release --no-build
       - name: Publish client

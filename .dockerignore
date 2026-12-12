@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/proofs
+**/*.db
+.git
+.github
+.claude
+TestResults
+docs
+tests
