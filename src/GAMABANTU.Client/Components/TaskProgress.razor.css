@@ -20,10 +20,15 @@ li {
     background: var(--gb-line);
 }
 
-.done .bar { background: var(--gb-ink); }
-.current .bar { background: var(--gb-ink); }
+/* The bar fills from the left when the task moves on. */
+.bar::after {
+    content: ""; display: block; height: 100%; border-radius: inherit; background: var(--gb-ink);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--gb-ease);
+}
+.done .bar::after, .current .bar::after { transform: none; }
 
 .name {
+    transition: color var(--gb-dur-enter) var(--gb-ease);
     font-size: 13px;
     font-weight: 600;
 }

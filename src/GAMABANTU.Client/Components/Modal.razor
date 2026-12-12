@@ -1,9 +1,9 @@
 @inherits ComponentBase
 
-@if (Open)
+@if (shown)
 {
-    <div class="backdrop" @onclick="Close"></div>
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" @onkeydown="OnKey" tabindex="-1" @ref="dialog">
+    <div class="backdrop @(closing ? "closing" : null)" @onclick="Close"></div>
+    <div class="modal @(closing ? "closing" : null)" role="dialog" aria-modal="true" aria-labelledby="modal-title" @onkeydown="OnKey" tabindex="-1" @ref="dialog">
         <header>
             <div>
                 <h2 id="modal-title">@Title</h2>
@@ -26,9 +26,30 @@
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private ElementReference dialog;
-    private bool focusPending;
+    private bool focusPending, wasOpen, shown, closing;
 
-    protected override void OnParametersSet() => focusPending = Open;
+    protected override void OnParametersSet()
+    {
+        if (Open && !wasOpen)
+        {
+            (shown, closing) = (true, false);
+            focusPending = true; // Only when it opens, or typing in the dialog would lose focus.
+        }
+        else if (!Open && wasOpen)
+        {
+            closing = true;
+            _ = HideAfterAnimationAsync();
+        }
+        wasOpen = Open;
+    }
+
+    private async Task HideAfterAnimationAsync()
+    {
+        await Task.Delay(160);
+        if (!closing) return;
+        (shown, closing) = (false, false);
+        StateHasChanged();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

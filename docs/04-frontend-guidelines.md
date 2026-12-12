@@ -281,3 +281,16 @@ Write what a thing is or does, in words any student uses. Don't sell and don't t
 | sandbox, simulate | Test, Pretend |
 | dashboard | Home |
 | SSO | Log in with UGM Google |
+
+## 12. Motion
+
+The app should feel smooth and quick, like an installed app. Motion shows what changed; it never makes people wait.
+
+- Every new screen and part enters and leaves with motion. Nothing pops in or vanishes.
+- Tokens only: `--gb-dur` (press, hover, close), `--gb-dur-enter` (appear, slide), `--gb-ease`.
+- Move only `opacity` and `transform`. CSS only, no animation library.
+- Pages enter by themselves through `AppPage`. Add `g-swap` with a `@key` to a list that changes with a filter.
+- Dialogs slide up from the bottom on phones and scale in on laptops. Use `Modal`, which also animates closing.
+- A change of state moves in place: the role pill slides, the step bar fills, a message grows from the sender's side.
+- While data loads, show the shape of the page (skeleton), not a blank screen. A button that is working shows it and can't be pressed twice.
+- No endless loops, bounce or parallax. People who turned motion off in their phone see none.

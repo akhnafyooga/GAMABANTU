@@ -24,7 +24,7 @@
     font-weight: 500;
     box-shadow: 0 12px 24px rgba(17, 17, 17, 0.25);
     pointer-events: auto;
-    animation: rise 0.2s ease-out;
+    animation: rise var(--gb-dur-enter) var(--gb-ease);
 }
 
 .toast.error { background: var(--gb-red); }
@@ -37,4 +37,12 @@ button {
     cursor: pointer;
 }
 
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.toast.leaving { animation: leave var(--gb-dur) var(--gb-ease) forwards; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+@keyframes leave { to { opacity: 0; transform: translateY(8px); } }
+
+/* Above the phone tab bar, so it never covers the buttons. */
+@media (max-width: 1000px) {
+    .toasts { bottom: calc(100px + env(safe-area-inset-bottom)); }
+}

@@ -127,7 +127,7 @@
         </div>
     </AppPage>
 
-    @if (TaskRules.CanPay(task))
+    @if (task.TaskerId is not null)
     {
         <PaymentModal Task="task" @bind-Open="payOpen" />
     }

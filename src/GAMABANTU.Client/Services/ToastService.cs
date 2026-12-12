@@ -1,6 +1,6 @@
 namespace GAMABANTU.Client.Services;
 
-public sealed record Toast(int Id, string Text, bool IsError);
+public sealed record Toast(int Id, string Text, bool IsError, bool Leaving = false);
 
 /// <summary>Short confirmations shown at the bottom of the screen (e.g. "Payment released to Bayu.").</summary>
 public sealed class ToastService
@@ -21,6 +21,16 @@ public sealed class ToastService
 
     public void Dismiss(int id)
     {
+        var i = toasts.FindIndex(t => t.Id == id);
+        if (i < 0 || toasts[i].Leaving) return;
+        toasts[i] = toasts[i] with { Leaving = true };
+        Changed?.Invoke();
+        _ = RemoveAfterAnimation(id);
+    }
+
+    private async Task RemoveAfterAnimation(int id)
+    {
+        await Task.Delay(160);
         toasts.RemoveAll(t => t.Id == id);
         Changed?.Invoke();
     }

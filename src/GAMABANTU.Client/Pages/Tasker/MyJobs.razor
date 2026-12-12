@@ -26,7 +26,7 @@
                     <a class="g-btn g-mt-4" href="find-jobs">Find jobs</a>
                 </div>
             }
-            <div class="jobs">
+            <div class="jobs g-swap" @key="filter">
                 @foreach (var job in list)
                 {
                     <article class="g-card job">
