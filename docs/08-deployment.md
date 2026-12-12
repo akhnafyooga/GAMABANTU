@@ -59,6 +59,14 @@ Restart the API after saving. Without this file, photos go to a folder on your c
 2. **Settings → Access Keys**: copy the **Server Key** and the **Signature Secret Key**.
 3. Set the payment notification URL to `https://YOUR-API.up.railway.app/api/payments/webhook`.
 
+To test on your own computer, add the keys to `secrets.json` next to the Supabase ones, then restart the API:
+
+```json
+"Midtrans": { "ServerKey": "...", "SignatureKey": "..." }
+```
+
+Midtrans can't reach your computer, so the API asks them instead. Without keys, only the test payment works. The API refuses any address other than the sandbox.
+
 ### Google Cloud
 
 1. Create an OAuth client of type **Web application**.

@@ -95,7 +95,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.HasIndex(m => new { m.TaskId, m.TaskerId });
             e.HasOne<TaskEntity>().WithMany().HasForeignKey(m => m.TaskId);
         });
-        b.Entity<RefundEntity>().HasIndex(r => r.UserId);
+        b.Entity<RefundEntity>(e =>
+        {
+            e.HasIndex(r => r.UserId);
+            e.HasIndex(r => r.CheckoutId).IsUnique();
+            e.Property(r => r.CheckoutId).HasMaxLength(64);
+            e.Property(r => r.State).IsConcurrencyToken();
+            e.Property(r => r.Tries).IsConcurrencyToken();
+        });
         b.Entity<ReportEntity>().HasIndex(r => r.TaskId);
         b.Entity<CardViewEntity>().HasIndex(v => v.UserId);
         b.Entity<CheckoutSession>(e =>
@@ -103,6 +110,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.ToTable("Checkouts");
             e.Property(c => c.Id).HasMaxLength(64);
             e.HasIndex(c => c.TaskId);
+            e.Property(c => c.Status).IsConcurrencyToken(); // Two messages about one payment: only the first counts.
         });
     }
 }

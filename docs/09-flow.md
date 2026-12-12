@@ -12,7 +12,7 @@ Three rules keep it free of dead ends:
 
 **Built so far:** the table in `TaskFlow.cs`, all screens and all clocks, in the API with the same table, and what happens when the API can't be reached. Still to come:
 
-- Real payments, automatic refunds, and what happens when Midtrans is down or a refund fails: step 9.
+- A payment in the real Midtrans sandbox. Payments and refunds are built and tested with a stand-in.
 - Support works at `/support`. The test panel can still play support, so one person can try the whole flow.
 
 ---
@@ -91,7 +91,7 @@ stateDiagram-v2
 | Paid, but the page doesn't move | It checks by itself. There's also an "I've paid, check now" button. |
 | The Midtrans message never arrives | We ask Midtrans directly |
 | Midtrans is down | "Payments are down, try again soon". The task stays claimed. |
-| A payment is running when the task would close | We wait for it to finish first, 15 minutes at most |
+| A payment is running when the task would close | We wait for it to finish first, 15 minutes at most. If Midtrans doesn't answer, up to an hour longer. |
 | Cancel and pay at the same moment | Whichever our API records first wins. Money that comes in after a cancel is refunded. |
 | The same payment is reported twice | The second one is ignored |
 
@@ -120,7 +120,7 @@ stateDiagram-v2
 | Paid by QRIS | Refunded through Midtrans automatically |
 | Paid by bank transfer | Midtrans can't refund these. We ask for a bank account and support sends it. |
 | The customer doesn't give an account | "Add your bank account" stays at the top of their home page. The money is never lost. |
-| The refund fails | It goes on the support list. The customer sees "Refund on its way". |
+| The refund fails | We try again. After 3 refusals we ask for a bank account, and it goes on the support list. |
 | The Tasker has no bank account saved | Withdraw asks for it first |
 | Withdraw is pressed twice | Only the first one counts |
 

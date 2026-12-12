@@ -187,7 +187,15 @@ public sealed class CheckoutSession
     public string? TaskerId { get; set; }
     public PayMethod Method { get; set; }
     public string? Bank { get; set; }
+    /// <summary>The number to pay to. For Mandiri this is the bill number, and they also ask for <see cref="BillerCode"/>.</summary>
     public string? VaNumber { get; set; }
+    public string? BillerCode { get; set; }
+    /// <summary>Image of the QRIS code, when the payment is at Midtrans.</summary>
+    public string? QrUrl { get; set; }
+    /// <summary>False for the test payment that needs no Midtrans.</summary>
+    public bool ByMidtrans { get; set; }
+    /// <summary>When we last asked Midtrans about it.</summary>
+    public DateTime? CheckedAt { get; set; }
     public int Amount { get; set; }
     public DateTime ExpiresAt { get; set; }
     public CheckoutStatus Status { get; set; }

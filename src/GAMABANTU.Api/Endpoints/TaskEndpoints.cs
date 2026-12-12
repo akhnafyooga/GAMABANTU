@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Flow;
+using GAMABANTU.Api.Payments;
 using GAMABANTU.Api.Storage;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ public static class TaskEndpoints
 {
     private const int ArrivalTries = 5;
 
-    public static IEndpointRouteBuilder MapTasks(this IEndpointRouteBuilder app, bool testTools)
+    public static IEndpointRouteBuilder MapTasks(this IEndpointRouteBuilder app)
     {
         var tasks = app.MapGroup("/api/tasks").RequireAuthorization();
 
@@ -72,10 +73,23 @@ public static class TaskEndpoints
         });
 
         // Every other step that a person can do.
-        tasks.MapPost("/{id:int}/actions", async (int id, ActionRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, IPhotoStore store, IMemoryCache cache, CancellationToken ct) =>
+        tasks.MapPost("/{id:int}/actions", async (int id, ActionRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, PaymentService payments, IPhotoStore store, IMemoryCache cache, CancellationToken ct) =>
         {
             var me = principal.UserId()!;
             await flow.RunDueAsync(ct);
+            if (body.Action is FlowAction.Cancel or FlowAction.AskOther or FlowAction.GiveBack
+                && await db.Tasks.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id && t.Status == JobStatus.AwaitingPayment, ct) is { } unpaid && TaskFlow.Can(unpaid, body.Action, me, DateTime.UtcNow))
+            {
+                // Nobody should pay for a task that is about to close. If it was already paid, that counts.
+                try
+                {
+                    if (!await payments.StopAsync(id, ct)) return Replies.Conflict(PaymentEndpoints.JustPaid);
+                }
+                catch (PaymentsDownException)
+                {
+                    // Go on. Money that still comes in goes back.
+                }
+            }
             if (await flow.FindAsync(id, ct) is not { } t || !t.CanSee(me)) return Replies.NotFound();
             if (!t.IsParticipant(me)) return Replies.Forbidden("Only the two people on this task can do that.");
             if (body.Action is FlowAction.Claim or FlowAction.Pay || !TaskFlow.Can(t, body.Action, me, DateTime.UtcNow)) return Replies.Conflict(FlowService.JustChanged);
@@ -133,38 +147,6 @@ public static class TaskEndpoints
                 throw;
             }
             return Results.Created($"/api/tasks/{id}/reviews/{review.Id}", review.ToDto());
-        });
-
-        // Until Midtrans is connected (step 9) there is only the test payment.
-        tasks.MapPost("/{id:int}/checkout", async (int id, CheckoutRequest body, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
-        {
-            var me = principal.UserId()!;
-            if (!testTools) return Replies.Conflict("Payments aren’t open yet.");
-            await flow.RunDueAsync(ct);
-            if (await flow.FindAsync(id, ct) is not { } t || !t.IsParticipant(me)) return Replies.NotFound();
-            var now = DateTime.UtcNow;
-            if (!TaskFlow.CanStartCheckout(t, me, now)) return Replies.Conflict("This task can’t be paid any more. Look at it again.");
-            if (await db.Checkouts.FirstOrDefaultAsync(c => c.TaskId == id && c.TaskerId == t.TaskerId && c.Status == CheckoutStatus.Pending && c.ExpiresAt > now, ct) is { } open) return Results.Ok(open);
-
-            var transfer = body.Method == PayMethod.VirtualAccount;
-            var session = new CheckoutSession
-            {
-                Id = $"GB-{id}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}", TaskId = id, TaskerId = t.TaskerId, Method = body.Method,
-                Bank = !transfer ? null : Catalog.Banks.Contains(body.Bank ?? "") ? body.Bank : "BCA",
-                VaNumber = transfer ? $"0000 0000 {id:0000} {t.Price / 1000 % 10000:0000}" : null,
-                Amount = t.Price, ExpiresAt = now + Catalog.CheckoutWindow, Status = CheckoutStatus.Pending,
-            };
-            db.Checkouts.Add(session);
-            t.CheckoutUntil = session.ExpiresAt;
-            return await flow.SaveAsync(ct) ? Results.Ok(session) : Replies.Conflict(FlowService.JustChanged);
-        });
-
-        tasks.MapPost("/{id:int}/checkout/stop", async (int id, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
-        {
-            if (await flow.FindAsync(id, ct) is not { } t || t.RequesterId != principal.UserId()) return Replies.NotFound();
-            foreach (var c in await db.Checkouts.Where(c => c.TaskId == id && c.Status == CheckoutStatus.Pending).ToListAsync(ct)) c.Status = CheckoutStatus.Expired;
-            t.CheckoutUntil = null;
-            return await flow.SaveAsync(ct) ? Results.NoContent() : Replies.Conflict(FlowService.JustChanged);
         });
 
         return app;

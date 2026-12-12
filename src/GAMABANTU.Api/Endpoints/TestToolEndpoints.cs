@@ -18,6 +18,7 @@ public static class TestToolEndpoints
         dev.MapPost("/checkouts/{id}/paid", async (string id, ClaimsPrincipal principal, AppDbContext db, FlowService flow, CancellationToken ct) =>
         {
             if (await db.Checkouts.FirstOrDefaultAsync(c => c.Id == id, ct) is not { } session) return Replies.NotFound();
+            if (session.ByMidtrans) return Replies.Conflict("Pay this one in the Midtrans simulator.");
             if (await flow.FindAsync(session.TaskId, ct) is not { } t || t.RequesterId != principal.UserId()) return Replies.NotFound();
             await flow.PaymentArrivedAsync(t, session, ct);
             return await flow.SaveAsync(ct) ? Results.NoContent() : Replies.Conflict(FlowService.JustChanged);

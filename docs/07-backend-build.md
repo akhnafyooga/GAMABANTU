@@ -105,8 +105,9 @@ Photos are sent inside the action for now. Sending them one at a time (section 9
 
 | | Endpoint | Does |
 |---|---|---|
-| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Test payments only. |
-| 🔨 | `POST /payments/webhook` | Midtrans tells us the result |
+| ✅ | `POST /tasks/{id}/checkout` · `/checkout/stop` | Start a payment or return the pending one, pay another way. Without a Midtrans key only the test payment works. |
+| ✅ | `GET /tasks/{id}/checkout/{payment}` | "Paid yet?" Asks Midtrans at most every 5 seconds. |
+| ✅ | `POST /payments/webhook` | Midtrans tells us the result |
 
 ### Earnings, chat, support
 
@@ -140,7 +141,7 @@ With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google)
 2. Our API asks Midtrans for a payment that expires in 15 minutes.
 3. The website shows the QR image or the account number.
 4. Customer pays.
-5. Midtrans calls our webhook. Our API checks it and moves the task to **Working**.
+5. Midtrans calls our webhook. Our API checks the signature, asks Midtrans for the status itself, and moves the task to **Working**.
 6. The website asks "paid yet?" every 3 seconds and moves on by itself.
 
 **The browser never decides that something is paid.**
@@ -176,10 +177,13 @@ With `TestTools=true` the API also has `POST /auth/dev` (sign in without Google)
 
 | Case | What we do |
 |---|---|
-| Webhook never arrives | `GET /payments/{ref}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
-| Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. |
+| Webhook never arrives | `GET /tasks/{id}/checkout/{payment}` asks Midtrans directly. This also makes local testing work, where Midtrans can't reach us. |
+| Cancel or release during a payment | Stop it at Midtrans first. If it was already paid, answer `409`. If Midtrans is down, cancel anyway: money that still comes in goes back. |
 | Money arrives too late | Don't change the task. Start a refund. |
-| Refund a QRIS payment | Through the Midtrans refund call |
+| A payment's time ran out, no news yet | The task waits up to an hour for Midtrans' answer before it closes |
+| Refund a QRIS payment | Through the Midtrans refund call, always with the same refund key, so it can't go out twice |
+| Midtrans is down during a refund | Try again after 1, 5, 30 minutes, then every 2 hours, when someone visits |
+| Midtrans refuses a refund 3 times | Ask for a bank account. Support sends it by hand. |
 | Refund a bank transfer | **Midtrans can't do this.** Support sends it back by hand. |
 
 ### Testing

@@ -144,11 +144,21 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Property<bool>("ByHand")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("CheckoutId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("NextTry")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Receipt")
                         .HasColumnType("text");
 
                     b.Property<string>("ReceiptFile")
                         .HasColumnType("text");
+
+                    b.Property<int>("Refusals")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("SentAt")
                         .HasColumnType("timestamp with time zone");
@@ -157,6 +167,7 @@ namespace GAMABANTU.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("State")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TaskId")
@@ -166,11 +177,18 @@ namespace GAMABANTU.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("Tries")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CheckoutId")
+                        .IsUnique();
 
                     b.HasIndex("UserId");
 
@@ -635,13 +653,26 @@ namespace GAMABANTU.Api.Data.Migrations
                     b.Property<string>("Bank")
                         .HasColumnType("text");
 
+                    b.Property<string>("BillerCode")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("ByMidtrans")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("CheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Method")
                         .HasColumnType("integer");
 
+                    b.Property<string>("QrUrl")
+                        .HasColumnType("text");
+
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("TaskId")
