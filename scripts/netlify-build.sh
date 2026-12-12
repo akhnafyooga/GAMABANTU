@@ -3,12 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-api="${API_URL:-}"
-api="${api%/}"
-if [[ ! "$api" =~ ^https://[A-Za-z0-9.-]+$ ]]; then
-  echo "Set API_URL on Netlify to the address of the API, like https://your-api.up.railway.app" >&2
-  exit 1
+# Takes the host out of API_URL, so spaces, quotes, a missing https:// or an extra /health don't stop the build.
+# The address isn't secret. Without API_URL we use the one that is online now.
+host="$(grep -oE '[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' <<< "${API_URL:-}" | head -n 1 || true)"
+if [[ -z "$host" ]]; then
+  host="gamabantu-production.up.railway.app"
+  echo "API_URL is empty or isn't an address."
 fi
+api="https://$host"
+echo "The website will use the API at $api"
 
 if ! command -v dotnet >/dev/null; then
   curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --install-dir "$HOME/.dotnet"

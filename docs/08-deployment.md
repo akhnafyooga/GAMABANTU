@@ -89,7 +89,7 @@ To test on your own computer, add `"Auth": { "Google": { "ClientId": "..." } }` 
 ### Netlify
 
 1. New site → import the GitHub repository. Choose the `development` branch. `netlify.toml` fills in the rest.
-2. Add one variable: `API_URL` = `https://YOUR-API.up.railway.app`. It isn't secret.
+2. Add one variable: `API_URL` = `https://YOUR-API.up.railway.app`. It isn't secret. If it's missing, the build uses the address in `scripts/netlify-build.sh`.
 
 ---
 
