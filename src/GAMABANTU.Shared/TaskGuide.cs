@@ -236,7 +236,7 @@ public sealed record TaskGuide
             RefundState.NeedsAccount => new()
             {
                 Step = 1, YourTurn = true, Turn = Yours, Title = $"Where should we send your {price}?", Action = "Add your bank account",
-                Text = $"{why}You paid by bank transfer, so we need an account to send it back to.",
+                Text = why + (t.PaidWith == PayMethod.Qris ? "We couldn’t send it back the way you paid, so we need a bank account." : "You paid by bank transfer, so we need an account to send it back to."),
             },
             RefundState.OnItsWay => new() { Step = 1, Turn = "Refund on its way", Title = $"{price} is on its way back to you", Text = $"{why}You don’t have to do anything." },
             RefundState.Sent => new() { Step = 1, Turn = "Refunded", Title = $"You got {price} back", Text = why.TrimEnd() },

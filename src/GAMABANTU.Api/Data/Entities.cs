@@ -98,6 +98,11 @@ public sealed class RefundEntity : Refund
     public string? ReceiptFile { get; set; }
     public string? SentBy { get; set; }
     public DateTime? SentAt { get; set; }
+    /// <summary>The payment this gives back. One payment is never refunded twice.</summary>
+    public string? CheckoutId { get; set; }
+    public int Tries { get; set; }
+    public int Refusals { get; set; }
+    public DateTime? NextTry { get; set; }
 }
 
 public sealed class ReportEntity

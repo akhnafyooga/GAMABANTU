@@ -5,6 +5,7 @@ using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Endpoints;
 using GAMABANTU.Api.Flow;
+using GAMABANTU.Api.Payments;
 using GAMABANTU.Api.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,11 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 
 builder.Services.AddSingleton<SupportTeam>();
 builder.Services.AddScoped<FlowService>();
+MidtransClient.AddressFrom(builder.Configuration); // Wrong address: don't start.
+builder.Services.AddHttpClient<MidtransClient>();
+builder.Services.AddScoped<PaymentService>();
+builder.Services.AddSingleton<PaymentWorker>();
+builder.Services.AddHostedService(s => s.GetRequiredService<PaymentWorker>());
 builder.Services.AddMemoryCache();
 
 // One person can't post, claim or send cards without end. Sign-in gets its own limit at deploy, when the real addresses are known.
@@ -82,6 +88,12 @@ app.Use(async (http, next) =>
         http.Response.Clear();
         await Results.Problem(PhotoStoreException.Sorry, statusCode: StatusCodes.Status503ServiceUnavailable).ExecuteAsync(http);
     }
+    catch (PaymentsDownException e) when (!http.Response.HasStarted)
+    {
+        app.Logger.LogError(e, "Midtrans failed.");
+        http.Response.Clear();
+        await Replies.Unavailable(PaymentsDownException.Sorry).ExecuteAsync(http);
+    }
 });
 app.UseAuthentication();
 app.UseAuthorization();
@@ -90,7 +102,8 @@ app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapMarketplace();
 app.MapUpdates(testTools);
-app.MapTasks(testTools);
+app.MapTasks();
+app.MapPayments(testTools);
 app.MapChat();
 app.MapEarnings();
 app.MapSupport();

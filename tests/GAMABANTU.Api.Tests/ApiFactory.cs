@@ -15,7 +15,7 @@ namespace GAMABANTU.Api.Tests;
 /// Runs the real API against a fresh database with the demo marketplace: SQLite in memory, or PostgreSQL when
 /// TEST_POSTGRES holds a connection string. Each test class gets its own database.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+public class ApiFactory : WebApplicationFactory<Program>
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -32,11 +32,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("TestTools", "true");
         builder.UseSetting("Support:Emails", "support@ugm.ac.id, Support2@ugm.ac.id");
         builder.UseSetting("Storage:PhotosPath", PhotosPath);
+        builder.UseSetting("Midtrans:ServerKey", Midtrans is null ? "" : FakeMidtrans.ServerKey);
+        builder.UseSetting("Midtrans:SignatureKey", Midtrans is null ? "" : FakeMidtrans.SignatureKey);
         builder.ConfigureTestServices(s =>
         {
             s.AddSingleton<IGoogleIdTokenValidator>(Google);
+            // Tests run the payment work themselves, at a known moment.
+            foreach (var worker in s.Where(d => d.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService) && d.ImplementationFactory?.Method.Module.Assembly == typeof(Program).Assembly).ToList()) s.Remove(worker);
+            if (Midtrans is { } midtrans) s.AddHttpClient<GAMABANTU.Api.Payments.MidtransClient>().ConfigurePrimaryHttpMessageHandler(() => midtrans).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
     }
+
+    /// <summary>Null: only the test payment.</summary>
+    public virtual FakeMidtrans? Midtrans => null;
 
     public FakeGoogle Google { get; } = new();
 

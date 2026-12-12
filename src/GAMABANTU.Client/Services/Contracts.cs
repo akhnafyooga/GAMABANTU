@@ -93,7 +93,10 @@ public interface IPaymentService
     CheckoutSession? Session(string id);
     /// <summary>The code that is still open, so closing the window doesn't lose it.</summary>
     CheckoutSession? OpenSession(int taskId);
-    Task StopCheckoutAsync(string id);
+    /// <summary>Asks if the payment arrived. The session changes when it did.</summary>
+    Task CheckCheckoutAsync(string id);
+    /// <summary>False when the payment can't be stopped, because it was just paid or the payment company is down.</summary>
+    Task<bool> StopCheckoutAsync(string id);
     /// <summary>Refunds that wait for my bank account.</summary>
     IReadOnlyList<Refund> RefundsWithoutAccount { get; }
     /// <summary>The receipt of a refund that support sent by hand.</summary>

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GAMABANTU.Api.Auth;
 using GAMABANTU.Api.Data;
 using GAMABANTU.Api.Flow;
+using GAMABANTU.Api.Payments;
 using GAMABANTU.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,10 +16,11 @@ public static class UpdateEndpoints
     public static IEndpointRouteBuilder MapUpdates(this IEndpointRouteBuilder app, bool testTools)
     {
         // "task" and "person" add one the page needs that isn't in the lists.
-        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, SupportTeam support, HttpResponse response, CancellationToken ct) =>
+        app.MapGet("/api/updates", async (int? task, string? person, ClaimsPrincipal principal, AppDbContext db, FlowService flow, SupportTeam support, PaymentWorker payments, HttpResponse response, CancellationToken ct) =>
         {
             response.Headers.CacheControl = "no-store";
             await flow.RunDueAsync(ct);
+            payments.Wake();
             db.ChangeTracker.Clear();
             var userId = principal.UserId();
             var user = userId is null ? null : await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct);

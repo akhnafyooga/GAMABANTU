@@ -343,8 +343,22 @@ public sealed class HttpBackend(HttpClient http, IJSRuntime js, ToastService toa
     public CheckoutSession? OpenSession(int taskId) =>
         state.Checkouts.Where(s => s.TaskId == taskId && s.TaskerId == Find(taskId)?.TaskerId).Select(s => Session(s.Id)).FirstOrDefault(s => s!.Status == CheckoutStatus.Pending);
 
-    public Task StopCheckoutAsync(string id) =>
-        Session(id) is { Status: CheckoutStatus.Pending } s ? SaveAsync(HttpMethod.Post, $"api/tasks/{s.TaskId}/checkout/stop") : Task.CompletedTask;
+    public async Task CheckCheckoutAsync(string id)
+    {
+        if (state.Checkouts.FirstOrDefault(s => s.Id == id) is not { ByMidtrans: true } s || s.Status == CheckoutStatus.Paid) return;
+        try
+        {
+            var news = await http.GetFromJsonAsync<CheckoutSession>($"api/tasks/{s.TaskId}/checkout/{id}", Json);
+            if (news!.Status != s.Status) await SyncAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            // It asks again in a few seconds.
+        }
+    }
+
+    public Task<bool> StopCheckoutAsync(string id) =>
+        Session(id) is { Status: CheckoutStatus.Pending } s ? SaveAsync(HttpMethod.Post, $"api/tasks/{s.TaskId}/checkout/stop") : Task.FromResult(true);
 
     public IReadOnlyList<Refund> RefundsWithoutAccount => [.. state.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
     public string? ReceiptFor(int taskId) => state.Refunds.FirstOrDefault(r => r.TaskId == taskId && r.Receipt is not null)?.Receipt;

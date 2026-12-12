@@ -425,12 +425,15 @@ public sealed class LocalBackend(IJSRuntime js) :
     public CheckoutSession? OpenSession(int taskId) =>
         data.Checkouts.Where(s => s.TaskId == taskId && s.TaskerId == Find(taskId)?.TaskerId).Select(s => Session(s.Id)).FirstOrDefault(s => s!.Status == CheckoutStatus.Pending);
 
-    public Task StopCheckoutAsync(string id)
+    public Task CheckCheckoutAsync(string id) => Task.CompletedTask;
+
+    public async Task<bool> StopCheckoutAsync(string id)
     {
-        if (Session(id) is not { Status: CheckoutStatus.Pending } s) return Task.CompletedTask;
+        if (Session(id) is not { Status: CheckoutStatus.Pending } s) return true;
         s.Status = CheckoutStatus.Expired;
         if (Find(s.TaskId) is { } t) t.CheckoutUntil = null;
-        return CommitAsync();
+        await CommitAsync();
+        return true;
     }
 
     public IReadOnlyList<Refund> RefundsWithoutAccount => [.. data.Refunds.Where(r => r.State == RefundState.NeedsAccount)];
